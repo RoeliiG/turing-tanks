@@ -1,4 +1,5 @@
-"""The six commanders. Each is a small language model that gives its own tank orders; driver.npz carries them out."""
+"""The four commanders. Each is a small language model that reads what is going on around its tank and says which rule of its coach counts now.
+Its driver carries that out."""
 import collections
 import json
 import math
@@ -7,65 +8,61 @@ import time
 import urllib.error
 import urllib.request
 
-from sim import ATTACK, GRAB, HIDE, HZ, ITEMS, TANKS, shots, way
+import numpy as np
+
+import tactics
+from sim import ATTACK, CLOSEST, CRATE_NEAR, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, GRAB, HELPLESS, HIDE, MANY_LEFT, ONE_LEFT, WEAPON, facts
 
 OLLAMA = 'http://127.0.0.1:11500'
 
 # Any Ollama tag works here, and so does a Hugging Face GGUF: 'hf.co/<user>/<repo>:<quant>'.
 ROSTER = [
-    {'name': 'QWEN', 'model': 'qwen3:0.6b', 'label': 'Qwen3 0.6B'},
-    {'name': 'GEMMA', 'model': 'gemma3:1b', 'label': 'Gemma 3 1B'},
-    {'name': 'LLAMA', 'model': 'llama3.2:1b-instruct-q4_K_M', 'label': 'Llama 3.2 1B'},
-    {'name': 'DEEPSEEK', 'model': 'deepseek-r1:1.5b', 'label': 'DeepSeek-R1 1.5B'},
+    {'name': 'QWEN', 'model': 'qwen3:0.6b', 'label': 'Qwen3 0.6B', 'coach': 'Qwen3 4B'},
+    {'name': 'GEMMA', 'model': 'gemma3:1b', 'label': 'Gemma 3 1B', 'coach': 'Gemma 3 4B'},
+    {'name': 'LLAMA', 'model': 'llama3.2:1b-instruct-q4_K_M', 'label': 'Llama 3.2 1B', 'coach': 'Llama 3.2 3B'},
+    {'name': 'DEEPSEEK', 'model': 'deepseek-r1:1.5b', 'label': 'DeepSeek-R1 1.5B', 'coach': 'DeepSeek-R1 8B'},
 ]
 WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb']  # in the order sim.py numbers them
 
 
-def report(gun, closest, others, weapon):
-    return f'Gun: {gun}\nClosest enemy: {closest}\nOther enemies: {others}\nWeapon nearby: {weapon}\nOrder:'
+def look(a, i, rules, e=0):
+    """What commander i reads about its tank in game e, only as much as its rules ask about. Also which rule counts, and for every rule
+    what it means right now: [what the driver has to do, its target], and that in words."""
+    true, power = np.zeros(len(tactics.IF), np.bool_), a.power[e]
+    foe, helpless, crate = facts(a.dist[e], a.tank[e], a.alive[e], power, a.shell[e], a.own[e], a.kind[e], a.item[e], i, true)
+    asks, name = {c for *when, _ in rules for c in when}, lambda j: ROSTER[j]['name']
+    kind = WEAPONS[int(a.item[e, crate, 2])] if crate >= 0 else 'none'
+    told = [f"Gun: {WEAPONS[power[i]] or ('empty' if true[EMPTY] else 'loaded')}",
+            f'Closest enemy: {name(foe)}' + (', near' if true[FOE_NEAR] else ', far') * bool(asks & {FOE_NEAR, FOE_FAR})
+            + (', cannot shoot' if true[FOE_EMPTY] else ', can shoot') * bool(asks & {FOE_EMPTY, FOE_LOADED})]
+    if any(order == HELPLESS for *_, order in rules):
+        told.append(f"Cannot shoot: {name(helpless) if helpless >= 0 else 'nobody'}")
+    if CRATE_NEAR in asks:
+        told.append(f"Weapon nearby: {kind if true[CRATE_NEAR] else 'none'}")
+    if any(order == WEAPON and CRATE_NEAR not in when for *when, order in rules):
+        told.append(f'Closest weapon: {kind}')
+    if asks & {ONE_LEFT, MANY_LEFT}:
+        told.append(f'Enemies left: {a.alive[e].sum() - 1}')
+    can = {CLOSEST: True, HELPLESS: helpless >= 0, WEAPON: crate >= 0}
+    counts = next(n for n, (x, y, order) in enumerate(rules) if true[x] and true[y] and can.get(order, True))
+    means = []
+    for *_, order in rules:
+        if order == WEAPON and crate >= 0:
+            means.append(((GRAB, crate), f'get {kind}'))
+        elif order in (CLOSEST, HELPLESS, WEAPON):  # what cannot be carried out becomes the closest enemy
+            target = helpless if order == HELPLESS and helpless >= 0 else foe
+            means.append(((ATTACK, target), f'attack {name(target)}'))
+        else:
+            means.append(((HIDE, 0), 'hide'))
+    return '\n'.join(told) + '\nRule #', counts, means
 
 
-def look(a, i):
-    """What commander i is told, and what each order it can give means to its driver."""
-    tank, item, power, dist = a.tank[0], a.item[0], a.power[0], a.dist[0]
-    away = lambda thing: way(dist, tank[i, 0], tank[i, 1], thing[0], thing[1])
-    foes = sorted((j for j in range(TANKS) if j != i and a.alive[0, j]), key=lambda j: away(tank[j]))
-    crates = [] if power[i] else sorted((k for k in range(ITEMS) if item[k, 2]), key=lambda k: away(item[k]))
-    names, kinds = [ROSTER[j]['name'] for j in foes], [WEAPONS[int(item[k, 2])] for k in crates]
-    orders = {f'attack {name}': (ATTACK, j) for name, j in zip(names, foes)} | {'hide': (HIDE, 0)}
-    for kind, k in zip(kinds, crates):
-        orders.setdefault(f'get {kind}', (GRAB, k))  # the closest of its kind
-    near = crates and away(item[crates[0]]) < away(tank[foes[0]])  # nobody is closer than the weapon
-    gun = WEAPONS[power[i]] or ('empty' if shots(a.shell[0], a.own[0], a.kind[0], i)[0] > HZ else 'loaded')
-    return report(gun, names[0], ', '.join(names[1:]) or 'none', kinds[0] if near else 'none'), orders
-
-
-# Everything a commander knows about its job. The rules are the ones that won the most rounds when tried out with these drivers.
-# Models this small follow examples far better than instructions, and a text to carry on far better than a chat.
-RULES = '''You command a tank in a maze battle against five other tanks. Your driver steers, dodges and shoots. You choose what the driver goes for.
-Gun loaded, or a weapon in the gun: attack the closest enemy.
-Gun empty and a weapon nearby: get that weapon.
-Gun empty and no weapon nearby: hide.'''
-EXAMPLES = [
-    ('loaded', 'QWEN', 'GEMMA', 'laser', 'attack QWEN'),
-    ('empty', 'LLAMA', 'DEEPSEEK, GEMMA', 'gatling', 'get gatling'),
-    ('loaded', 'DEEPSEEK', 'LLAMA, QWEN', 'none', 'attack DEEPSEEK'),
-    ('empty', 'QWEN', 'LLAMA, GEMMA', 'missile', 'get missile'),
-    ('empty', 'GEMMA', 'QWEN, LLAMA', 'none', 'hide'),
-    ('empty', 'DEEPSEEK', 'none', 'none', 'hide'),
-    ('empty', 'DEEPSEEK', 'LLAMA', 'bomb', 'get bomb'),
-    ('bomb', 'DEEPSEEK', 'LLAMA, QWEN', 'none', 'attack DEEPSEEK'),
-    ('loaded', 'LLAMA', 'none', 'none', 'attack LLAMA'),
-    ('empty', 'GEMMA', 'DEEPSEEK', 'laser', 'get laser'),
-    ('empty', 'DEEPSEEK', 'none', 'none', 'hide'),
-    ('empty', 'QWEN', 'LLAMA', 'none', 'hide'),
-    ('loaded', 'GEMMA', 'none', 'bomb', 'attack GEMMA'),
-    ('empty', 'LLAMA', 'GEMMA, DEEPSEEK', 'none', 'hide'),
-    ('empty', 'LLAMA', 'none', 'laser', 'get laser'),
-    ('gatling', 'QWEN', 'none', 'none', 'attack QWEN'),
-]
-# The same start for every question. Ollama reads it once and keeps it, so all of this costs nothing per order.
-BRIEFING = [RULES + '\n\n' + ''.join(f'{report(*told)} {order}\n\n' for *told, order in (EXAMPLES[n] for n in r.get('order', range(len(EXAMPLES))))) for r in ROSTER]
+def brief(rules, examples):
+    """The same start for every question. Ollama reads it once and keeps it, so all of this costs nothing per order.
+    Models this small follow examples far better than instructions, and a text to carry on far better than a chat."""
+    return ('You command a tank in a maze battle against three other tanks. Your driver steers, dodges and shoots. You choose what the driver goes for.\n'
+            'These are the rules of your coach. The first one that fits counts.\n' + tactics.say(rules) + '\n\n'
+            + ''.join(f'{told}{n + 1}: {tactics.DO[rules[n][2]]}\n\n' for told, n in examples))
 
 
 def post(path, body, timeout=30):
@@ -80,7 +77,7 @@ def write_on(i, text, timeout=30, options={}, **more):
     """Has model i carry on a text, as it is, without the chat around it. The window and the threads must be the same for every request:
     Ollama loads the model all over again when they change."""
     return json.load(post('/api/generate', {'model': ROSTER[i]['model'], 'prompt': text, 'raw': True, 'stream': False,
-                                            'options': {'num_ctx': 1024, 'num_thread': 3, **options}, **more}, timeout))
+                                            'options': {'num_ctx': 2048, 'num_thread': 3, **options}, **more}, timeout))
 
 
 def likely(token, words):
@@ -95,45 +92,38 @@ def likely(token, words):
     return {w: v / total for w, v in p.items()} if total else {}
 
 
-def ask(i, told, orders, timeout=30):
-    """Model i writes on after "Order:". Its first token settles what to do, the second whom to attack or what to get.
-    Returns the order or None, [[order, how likely]] with the likeliest first, and the seconds it took."""
-    started, order, chances = time.perf_counter(), None, {}
+def ask(i, briefing, told, rules, timeout=30):
+    """Model i writes on after "Rule #". The next thing it writes is the number of the rule that counts.
+    Returns how likely it finds each rule, or nothing when it gave no clear answer, and the seconds it took."""
+    started = time.perf_counter()
     try:
-        tokens = write_on(i, BRIEFING[i] + told, timeout, {'num_predict': 2, 'temperature': 0}, logprobs=True, top_logprobs=20).get('logprobs', [])
+        tokens = write_on(i, briefing + told, timeout, {'num_predict': 1, 'temperature': 0}, logprobs=True, top_logprobs=20).get('logprobs', [])
     except OSError:  # too slow, or Ollama stumbled: no order this time, and it is asked again in a moment
         tokens = []
-    if tokens:
-        chances = likely(tokens[0], {o.split()[0] for o in orders})
-    if chances:
-        order = max(chances, key=chances.get)
-        if order != 'hide':
-            sure, targets = chances.pop(order), likely(tokens[-1], [o.split()[1] for o in orders if o.startswith(order)])
-            chances |= {f'{order} {target}': sure * p for target, p in targets.items()}
-            order = f'{order} {max(targets, key=targets.get)}' if targets else None
-    return order, sorted(([o, round(p, 3)] for o, p in chances.items()), key=lambda c: -c[1]), time.perf_counter() - started
+    chances = likely(tokens[0], [str(n + 1) for n in range(len(rules))]) if tokens else {}
+    return [round(p, 3) for p in chances.values()], time.perf_counter() - started
 
 
 # Trash talk. A tank that is knocked out has nothing left to command, so it says what it thinks of that, and so does the winner.
 HITS = ['shot {}', 'hit {} with a laser', 'hit {} with a gatling gun', 'hit {} with a missile', 'hit {} with a bomb', 'hit {} with a bomb']  # by weapon
-SCENE = 'Six robot tanks fight in a maze: QWEN, GEMMA, LLAMA, DEEPSEEK, FALCON and MINICPM. After every round they trash-talk each other, one short and funny line each.\n\n'
+SCENE = 'Four robot tanks fight in a maze: QWEN, GEMMA, LLAMA and DEEPSEEK. After every round they trash-talk each other, one short and funny line each.\n\n'
 # By how it ended for the speaker. A model leans on what was said under its own name, and DeepSeek more than it should,
 # so most of these are DEEPSEEK's: with only two to choose from it said the same thing every other round.
 LINES = {
     'won': [
-        ('DEEPSEEK won. DEEPSEEK shot QWEN. DEEPSEEK shot FALCON.', 'QWEN and FALCON, thanks for the target practice.'),
+        ('DEEPSEEK won. DEEPSEEK shot QWEN. DEEPSEEK shot GEMMA.', 'QWEN and GEMMA, thanks for the target practice.'),
         ('QWEN won. QWEN hit LLAMA with a laser.', 'LLAMA never saw my laser coming. Next!'),
         ('DEEPSEEK won. DEEPSEEK hit QWEN with a bomb.', 'Boom! They are still sweeping up QWEN.'),
         ('DEEPSEEK won. DEEPSEEK shot GEMMA off a wall.', 'Did you skip geometry class, GEMMA?'),
         ('DEEPSEEK won. DEEPSEEK hit LLAMA with a missile.', 'I would say good game, LLAMA, but only one of us was playing.'),
-        ('DEEPSEEK won. DEEPSEEK hit MINICPM with a gatling gun.', 'Fifteen reasons to stay home, MINICPM.'),
+        ('DEEPSEEK won. DEEPSEEK hit GEMMA with a gatling gun.', 'Fifteen reasons to stay home, GEMMA.'),
     ],
     'lost': [
         ('DEEPSEEK lost. QWEN shot DEEPSEEK.', 'Lucky shot, QWEN. Sleep with one eye open.'),
         ('DEEPSEEK lost. DEEPSEEK shot LLAMA. GEMMA hit DEEPSEEK with a missile.', 'A missile, GEMMA? Fight me fair, coward.'),
-        ('DEEPSEEK lost. MINICPM hit DEEPSEEK with a gatling gun.', 'Fifteen bullets for one tank, MINICPM? I am flattered.'),
+        ('DEEPSEEK lost. LLAMA hit DEEPSEEK with a gatling gun.', 'Fifteen bullets for one tank, LLAMA? I am flattered.'),
         ('GEMMA lost. GEMMA shot LLAMA. QWEN shot GEMMA.', 'At least I took LLAMA with me. You are next, QWEN.'),
-        ('DEEPSEEK lost. FALCON shot DEEPSEEK off a wall.', 'The wall did all the work, FALCON.'),
+        ('DEEPSEEK lost. QWEN shot DEEPSEEK off a wall.', 'The wall did all the work, QWEN.'),
         ('DEEPSEEK lost. LLAMA hit DEEPSEEK with a laser.', 'Real tanks do not need a laser, LLAMA.'),
         ('DEEPSEEK lost. GEMMA hit DEEPSEEK with a bomb.', 'I was only parking there, GEMMA!'),
     ],

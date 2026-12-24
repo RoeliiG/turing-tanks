@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turing Tanks</title>
-<meta name="description" content="Six small language models fight each other in a tank maze. They give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop.">
+<meta name="description" content="Four small language models fight each other in a tank maze. They give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop.">
 <!-- What a chat or a social network shows when somebody shares the link. The picture needs its full address, the only one in here. -->
 <meta property="og:title" content="Turing Tanks">
-<meta property="og:description" content="Six small language models fight each other in a tank maze. They give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop.">
+<meta property="og:description" content="Four small language models fight each other in a tank maze. They give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop.">
 <meta property="og:image" content="https://roeliig.github.io/turing-tanks/img/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f6bd27' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23d81f1f' stroke='%23000' stroke-width='2' d='M4 8h18v16H4z'/%3E%3Cpath fill='%23d81f1f' stroke='%23000' stroke-width='2' d='M14 13h15v6H14z'/%3E%3C/svg%3E">
@@ -23,7 +23,7 @@ body { background: var(--page); color: var(--ink); font: 600 15px/1.35 Text, san
 main { --side: clamp(214px, 17vw, max(300px, 14.5vw)); height: 100dvh; padding: 8px 20px 12px; display: grid; justify-content: center; align-content: start; gap: 8px 20px;
   grid-template: auto auto minmax(108px, 320px) / var(--side) auto var(--side); }
 header { grid-column: 1 / -1; width: 0; min-width: 100%; min-height: 40px; display: flex; align-items: center; gap: 8px 24px; }
-h1, h2, .name, .wins, #notice, .pick:first-child { font-family: Display, sans-serif; font-weight: 800; font-style: italic; }
+h1, h2, .name, .wins, #notice { font-family: Display, sans-serif; font-weight: 800; font-style: italic; }
 h1 { font-size: 34px; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
 #pitch { color: var(--soft); font-size: 14px; line-height: 1.3; max-width: 64ch; text-wrap: pretty; }
 #pitch a { color: var(--ink); text-underline-offset: 2px; }
@@ -36,8 +36,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .buttons button[aria-pressed=true] { background: var(--ink); color: var(--page); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-#stage { grid-area: 2 / 2; position: relative; width: min(100vw - 2 * var(--side) - 80px, (100dvh - 186px) * 1.699); }
-#maze { display: block; width: 100%; aspect-ratio: 12.15 / 7.15; }
+#stage { grid-area: 2 / 2; position: relative; width: min(100vw - 2 * var(--side) - 80px, (100dvh - 186px) * 1.65); }
+#maze { display: block; width: 100%; aspect-ratio: 10.15 / 6.15; }
 #notice { position: absolute; inset: auto 0 8%; margin: auto; width: fit-content; max-width: 88%; padding: 8px 24px 10px; background: var(--ink); color: var(--page); font-size: clamp(20px, 2.6vw, 36px); line-height: 1.1; text-align: center; text-wrap: balance; }
 #notice.high { inset: 12% 0 auto; }
 #notice[hidden] { display: none; }
@@ -61,15 +61,15 @@ h2 { font-size: 1.28em; line-height: 1.1; margin-bottom: 2px; }
 #practice button[aria-pressed=false]:hover { background: #f6bd2733; }
 @media (max-width: 1000px) { #practice .buttons { width: 100%; } #practice button { flex: auto; min-height: 36px; } }
 
-/* Three on each side of the arena, their tanks facing it. A card measures its text against its own size, so it fills any screen. */
-#fighters { grid-area: 2 / 1 / 4 / 4; min-height: 0; list-style: none; padding: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / subgrid; grid-auto-flow: column; }
+/* Two on each side of the arena, their tanks facing it. A card measures its text against its own size, so it fills any screen. */
+#fighters { grid-area: 2 / 1 / 4 / 4; min-height: 0; list-style: none; padding: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / subgrid; grid-auto-flow: column; }
 li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
 .card { font-size: max(12.5px, min(5.73cqi, 6.8cqh)); width: 100%; height: 100%; padding: .64em .8em .48em; overflow: hidden; background: none; border: 0; border-top: 3px solid var(--ink); text-align: left; display: grid; align-items: center;
   grid: "wins name tank" auto "wins model tank" auto "mind mind mind" 1fr "facts facts facts" auto / auto minmax(0, 1fr) 4em; gap: 0 .64em; }
 @media (min-width: 1001px) {
-  li:nth-child(n+4) { grid-column: 3; }
-  li:nth-child(n+4) .card { grid: "tank name wins" auto "tank model wins" auto "mind mind mind" 1fr "facts facts facts" auto / 4em minmax(0, 1fr) auto; }
-  li:nth-child(n+4) svg { transform: scaleX(-1); }
+  li:nth-child(n+3) { grid-column: 3; }
+  li:nth-child(n+3) .card { grid: "tank name wins" auto "tank model wins" auto "mind mind mind" 1fr "facts facts facts" auto / 4em minmax(0, 1fr) auto; }
+  li:nth-child(n+3) svg { transform: scaleX(-1); }
 }
 .card:hover { background: #17140f12; }
 .card:focus-visible { outline-offset: -4px; }
@@ -82,29 +82,32 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
 .model { grid-area: model; }
 .wins { grid-area: wins; min-width: .93em; font-size: 2.24em; line-height: .95; text-align: center; }
 .wins small { display: block; font: 600 .393em/1 Text, sans-serif; color: var(--soft); }
-.picks { grid-area: mind; align-self: center; display: grid; gap: calc(2.2 * var(--h)); }
-.pick { display: grid; grid-template-columns: 1fr auto; font-size: 1.04em; line-height: 1.15; color: var(--soft); }
-.pick:first-child { font-size: min(1.9em, 10.7cqi); align-items: center; color: var(--ink); } /* the longest order just fits, its share stands at the end of the bar */
-.pick:first-child span:first-child { grid-column: 1 / -1; }
-.pick:first-child span + span { font-size: .66em; margin-left: .5em; }
-.pick i { grid-column: 1 / -1; height: .23em; margin-top: 1px; background: linear-gradient(var(--soft), var(--soft)) no-repeat 0 / calc(var(--p, 0) * 100%) var(--bar); transition: background-size .3s cubic-bezier(.16, 1, .3, 1); }
-.pick:first-child i { grid-area: 2 / 1; height: .28em; background-image: linear-gradient(var(--ink), var(--ink)); }
+.book { grid-area: mind; align-self: start; margin-top: .7em; display: grid; gap: calc(1.5 * var(--h)); }
+.order { font: italic 800 min(1.9em, 10.7cqi)/1.1 Display, sans-serif; } /* the longest one just fits */
+.by { color: var(--soft); line-height: 1.3; }
+.rule { display: grid; grid-template-columns: 1.15em 1fr; line-height: 1.2; color: var(--soft); }
+.rule b { font-weight: inherit; }
+.rule span + b, .rule i { grid-column: 2; }
+.rule i { height: .2em; margin-top: 1px; background: linear-gradient(var(--soft), var(--soft)) no-repeat 0 / calc(var(--p, 0) * 100%) var(--bar); transition: background-size .3s cubic-bezier(.16, 1, .3, 1); }
+.rule.on { color: var(--ink); }
+.rule.on i { height: .28em; background-image: linear-gradient(var(--ink), var(--ink)); }
+.rule.due > :first-child { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+@container (max-height: 330px) { .rule:not(.on) .when { display: none; } .rule b { grid-column: 2; } }
 .end { grid-area: mind; align-self: center; }
 .fate { display: block; font: italic 800 1.28em/1.15 Display, sans-serif; text-wrap: balance; }
 .card q { display: block; margin-top: .2em; font-size: clamp(1em, 86 * var(--h) / sqrt(var(--n)), 2em); line-height: 1.2; text-wrap: pretty; } /* the shorter, the louder */
 .card q:empty { display: none; }
 .manned::after { content: 'Human at the wheel'; grid-area: mind; align-self: start; margin-top: .4em; padding: .1em 0 .15em; background: var(--ink); color: var(--page); line-height: 1.2; text-align: center; }
-.manned .picks, .manned .end { margin-top: 1.9em; }
+.manned .book, .manned .end { margin-top: 1.9em; }
 @container (max-height: 230px) { .manned.says .facts { display: none; } } /* a long line needs the room */
 .facts { grid-area: facts; align-self: end; display: flex; justify-content: space-between; }
 .out svg, .out svg * { fill: none; }
 .out svg { opacity: .55; }
 .on.out svg { stroke: var(--ink); }
 .out .name { opacity: .55; }
-.out .picks, .says .picks, .card:not(.out) .fate { display: none; }
+.out .book, .says .book, .card:not(.out) .fate { display: none; }
 @container (min-height: 160px) { #driver div { width: 15em; } }
 @media (max-height: 620px) { .facts { display: none; } }
-@media (max-height: 580px) { .pick:last-child { display: none; } }
 @media (min-width: 1001px) and (max-width: 1180px) { #pitch span:first-child { display: none; } }
 @media (pointer: coarse) { #drive { display: none; } }
 @media (max-width: 1000px) {
@@ -114,12 +117,11 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
   #stage, #driver, #fighters { grid-area: auto; }
   #stage { width: 100%; }
   #driver { height: 176px; }
-  #fighters { grid: auto-flow / repeat(3, minmax(0, 1fr)); column-gap: 14px; }
+  #fighters { grid: auto-flow / repeat(2, minmax(0, 1fr)); column-gap: 14px; }
   li { grid-column: auto; container-type: inline-size; --h: 2.1px; }
   .card { min-height: 210px; }
-  .picks, .end { padding: .6em 0; }
+  .book, .end { padding: .6em 0; }
   .facts { display: flex; }
-  .pick:last-child { display: grid; }
 }
 @media (max-width: 600px), (min-width: 1001px) and (max-width: 1150px) and (min-height: 700px) { /* too narrow for the report beside the network */
   #driver { flex-direction: column; gap: 10px; }
@@ -132,7 +134,6 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
   #driver { height: auto; container-type: inline-size; }
   #driver > * { font-size: 14px; }
   #brain { flex: none; height: 92px; }
-  #fighters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   li { --h: 1.9px; }
   .wins { justify-self: end; }
   .card svg { width: 3.4em; }
@@ -156,11 +157,11 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
     </div>
   </header>
   <div id="stage">
-    <canvas id="maze" role="img" aria-label="Maze with six tanks. What each one is ordered to do is listed beside it."></canvas>
+    <canvas id="maze" role="img" aria-label="Maze with four tanks. What each one is ordered to do is listed beside it."></canvas>
     <p id="notice" role="status" hidden><span></span><q></q><small></small></p>
   </div>
   <section id="driver">
-    <div><h2></h2><p></p><p>Order: <b></b></p></div>
+    <div><h2></h2><p></p><p><b></b></p></div>
     <figure>
       <p id="practice" hidden>Drivers after this many moves <span class="buttons"></span></p>
       <canvas id="brain" role="img" aria-label="The driver network at work: what it senses, its neurons, and the keys it presses."></canvas>
@@ -170,14 +171,15 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
 </main>
 <script type="module">
 // Chosen to stay apart for colour-blind eyes too: they differ in brightness wherever their hues could be confused.
-const COLORS = ['#d81f1f', '#1238c8', '#0b7a12', '#b03be8', '#ff8a00', '#0fa3c4'], DARK = ['#8a0d0d', '#081f7d', '#04430a', '#6b1696', '#9c4f00', '#075f73'];
-const LIGHT = ['#ff6a5c', '#7da2ff', '#45d95a', '#d48bff', '#ffab4a', '#5fd7f0']; // the same six, readable on ink
-const LETTER = ['#fff', '#fff', '#fff', '#fff', '#000', '#000'];
+const COLORS = ['#d81f1f', '#1238c8', '#0b7a12', '#b03be8'], DARK = ['#8a0d0d', '#081f7d', '#04430a', '#6b1696'];
+const LIGHT = ['#ff6a5c', '#7da2ff', '#45d95a', '#d48bff']; // the same four, readable on ink
 const INK = '#000', WALL = '#4d4d4d', FLOOR = '#e6e6e6', EDGE = 0.0475;
 const BODY_L = 0.235, BODY_W = 0.185, TIP = 0.34, BARREL_W = 0.05; // the same hull the physics uses
 const [SHELL, LASER, GATLING, MISSILE, BOMB, SHARD] = [0, 1, 2, 3, 4, 5], WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb'];
 const FATES = [['Shot itself', 'Shot by'], ['Lasered itself', 'Lasered by'], ['Ran into its own bullets', 'Gunned down by'], ['Caught by its own missile', 'Caught by a missile from'],
   ['Blew itself up', 'Blown up by'], ['Hit by its own shrapnel', 'Hit by shrapnel from']];
+const WHEN = ['', 'gun loaded', 'gun empty', 'weapon in the gun', 'weapon nearby', 'enemy near', 'enemy far', 'enemy cannot shoot', 'enemy can shoot', 'one enemy left', 'three enemies left'];
+const THEN = ['attack the closest', 'attack one that cannot shoot', 'get a weapon', 'hide']; // the tactics in short, numbered as in sim.py
 const LAG = 3; // frames kept in hand, so a late one never shows
 const SLOW = 0.4, BEFORE = 45, AFTER = 26; // the replay: how slow, and which ticks around the kill
 const $ = (id) => document.getElementById(id);
@@ -185,7 +187,7 @@ const maze = $('maze'), g = maze.getContext('2d'), brain = $('brain'), b = brain
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lerp = (from, to, k) => from + (to - from) * k, clamp = (k) => Math.min(1, Math.max(0, k)), ease = (k) => 1 - (1 - clamp(k)) ** 3;
 
-let W = 12, H = 7, HZ = 30, roster = [], net = null, walls = null, round = 0;
+let W = 10, H = 6, HZ = 30, roster = [], nets = [], walls = null, round = 0;
 let source = null, lamp = null, paused = false, setup = '', lost = false, over = null;
 const live = { list: [], at: 0 }; // frames still to show, and the tick on screen
 let past = [], film = null, lastKill = null; // frames already shown, and the replay cut from them
@@ -205,12 +207,12 @@ function connect() {
     if (m.type === 'frame') { if (live.list.push(m) < 2) show(m, m); return; } // the first of a round stays up until the orders are in
     if (m.type === 'hello') {
       ({ roster, setup, hz: HZ, w: W, height: H } = m);
-      practise(m.brain, m.stages);
+      practise(m.brains, m.stages);
       build();
       startRound(m);
       sit(m.page);
       if (m.frame) { live.list.push(m.frame); show(m.frame, m.frame); }
-    } else if (m.type === 'driver') practise(m.brain);
+    } else if (m.type === 'driver') practise(m.brains);
     else if (m.type === 'setup') setup = m.text;
     else if (m.type === 'round') startRound(m);
     else if (m.type === 'mind') showMind(m.i, m.mind);
@@ -263,7 +265,7 @@ function startRound(m) {
     built = now; cam = { x: W / 2, y: H / 2, z: 1 };
     dirt.fillStyle = FLOOR; dirt.fillRect(0, 0, ground.width, ground.height);
     follow = seat ?? picked ?? follow; alike = [0, 0];
-    rows().forEach((li) => fill(li, null));
+    rows().forEach((li, i) => fill(li, null, i));
   }
   round = m.round; walls = m; over = null;
   showScore(m.score);
@@ -293,7 +295,7 @@ function build() {
   if (rows().length) return;
   $('fighters').innerHTML = roster.map((r, i) => `<li><button class="card" style="fill:${COLORS[i]};--dark:${DARK[i]}">${TANK}
     <span class="name">${r.name}</span><span class="wins"></span><span class="model">${r.label}</span>
-    <span class="picks">${'<span class="pick"><span></span><span></span><i></i></span>'.repeat(3)}</span><span class="end"><span class="fate"></span><q></q></span>
+    <span class="book"><span class="order"></span><span class="by"></span>${r.rules.map(([a, b, then], n) => `<span class="rule"><span>${n + 1}</span><span class="when">${[...new Set([a, b])].filter(Boolean).map((c) => WHEN[c]).join(', ') || (n ? 'otherwise' : 'always')}</span><b>${THEN[then]}</b><i></i></span>`).join('')}</span><span class="end"><span class="fate"></span><q></q></span>
     <span class="facts"><span></span><span></span></span></button></li>`).join('');
   rows().forEach((li, i) => { li.firstChild.onclick = () => { picked = follow = i; drawBrain(); }; });
 }
@@ -301,22 +303,23 @@ const rows = () => [...$('fighters').children];
 const text = (node, words) => { if (node.textContent !== words) node.textContent = words; };
 function showScore(score) {
   rows().forEach((li, i) => {
-    const { wins, kills, own } = score[i];
+    const { wins, kills, own, calls, right } = score[i];
     li.querySelector('.wins').innerHTML = `${wins}<small>${wins === 1 ? 'win' : 'wins'}</small>`;
     text(li.querySelector('.facts span'), `${kills} ${kills === 1 ? 'kill' : 'kills'}${own ? `, ${own} own ${own === 1 ? 'goal' : 'goals'}` : ''}`);
+    text(li.querySelector('.facts').lastChild, calls ? `obeys ${Math.round(100 * right / calls)}%` : '');
   });
 }
-function fill(li, mind) {
-  const options = mind?.order ? mind.options : [[mind ? 'no clear answer, carries on' : 'attack closest', 0]];
-  li.querySelectorAll('.pick').forEach((row, n) => {
-    const [name, p] = options[n] ?? ['', 0];
-    text(row.children[0], name || ' '); text(row.children[1], p ? `${Math.round(p * 100)}%` : '');
-    row.children[2].style.setProperty('--p', p); row.children[2].style.visibility = p ? '' : 'hidden';
+function fill(li, mind, i) {
+  const strays = mind && mind.rule !== mind.counts; // it is a small model, and does not always do what its coach says
+  text(li.querySelector('.order'), mind ? mind.order ?? 'no clear answer' : 'attack closest');
+  text(li.querySelector('.by'), strays ? `Its coach says rule ${mind.counts + 1}` : `Tactics by ${roster[i].coach}`);
+  li.querySelectorAll('.rule').forEach((row, n) => {
+    row.classList.toggle('on', n === mind?.rule); row.classList.toggle('due', !!strays && n === mind.counts);
+    row.lastChild.style.setProperty('--p', mind?.chances[n] ?? 0);
   });
-  text(li.querySelector('.facts').lastChild, mind ? `answered in ${(mind.ms / 1000).toFixed(1)} s` : '');
   li.title = mind?.asked ?? '';
 }
-const showMind = (i, mind) => { minds[i] = mind; fill(rows()[i], mind); };
+const showMind = (i, mind) => { minds[i] = mind; fill(rows()[i], mind, i); };
 function showTanks(a) {
   rows().forEach((li, i) => {
     const card = li.firstChild, gun = a.k[i]?.[3] ?? 0;
@@ -333,8 +336,8 @@ function showTanks(a) {
   // The very text the followed model was asked to finish, and how it did.
   const [title, report, answer] = $('driver').firstElementChild.children, { name } = roster[follow], mind = minds[follow];
   text(title, `${name} reads`);
-  text(report, mind ? mind.asked.replace('\nOrder:', '') : `Nothing yet. Its driver goes for the closest enemy until ${name} gives an order.`);
-  text(answer.lastChild, mind?.order ?? 'no clear answer'); answer.hidden = !mind;
+  text(report, mind ? mind.asked.replace('\nRule #', '') : `Nothing yet. Its driver goes for the closest enemy until ${name} gives an order.`);
+  text(answer.lastChild, mind?.order ? `Rule ${mind.rule + 1}, ${mind.order}` : 'no clear answer'); answer.hidden = !mind;
   text($('clock'), `Round ${round}, ${Math.floor(a.t / HZ)} s`);
 }
 function notice() {
@@ -344,7 +347,7 @@ function notice() {
   text(aside, told ? told.aside : over && !lost && !paused ? verdict() : '');
   $('notice').hidden = !news.textContent;
   $('notice').classList.toggle('high', told ? told.y > H / 2 : !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
-  text($('pitch').firstChild, setup ? `${setup}.${setup.includes('. ') ? '' : ' A tank without orders goes for the closest enemy.'}` : tape ? 'Six language models give the orders, a self-taught neural network drives and shoots.' : net ? `Six language models on this laptop give the orders. A neural network that ${net.moves ? `taught itself over ${millions(net.moves)} million moves` : 'has not learned anything yet'} drives, dodges and shoots.` : '');
+  text($('pitch').firstChild, setup ? `${setup}.${setup.includes('. ') ? '' : ' A tank without orders goes for the closest enemy.'}` : tape ? 'Four language models give the orders, self-taught neural networks drive and shoot.' : nets.length ? `Four language models on this laptop give the orders. Neural networks that ${nets[0].moves ? `taught themselves over ${millions(nets[0].moves)} million moves` : 'have not learned anything yet'} drive, dodge and shoot.` : '');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.
@@ -403,7 +406,7 @@ function drawTank(i, x, y, a, weapon, empty, gunless) {
     if (weapon !== MISSILE && !gunless) drawGun(i, weapon, empty);
     shape(ring(8, 0.125), c, 0.022); shape(ring(8, 0.09), '#ffffff2e');
     if (weapon === MISSILE) drawGun(i, weapon, empty);
-    g.rotate(-a); g.fillStyle = LETTER[i]; g.font = 'italic 800 0.16px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.rotate(-a); g.fillStyle = '#fff'; g.font = 'italic 800 0.16px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (weapon !== MISSILE) g.fillText(roster[i].name[0], -0.006, 0.012);
   });
 }
@@ -561,7 +564,7 @@ function drawSenses(a, tx, ty, turn) {
   // The last sixteen senses: how soon a shot in each direction would reach an enemy. A blade for each that would, and the soonest way that takes a wall.
   let best = null, first = 0.1;
   for (let r = 0; r < 16 && !ways; r++) {
-    const soon = (scan.charCodeAt(net.sizes[0] - 16 + r) - 35) / 45 - 1, way = turn + r * Math.PI / 8;
+    const soon = (scan.charCodeAt(nets[follow].sizes[0] - 16 + r) - 35) / 45 - 1, way = turn + r * Math.PI / 8;
     if (soon < 0.1) continue;
     at(tx, ty, way, () => shape([[0.4, -0.06], [0.46 + 0.16 * soon, 0], [0.4, 0.06]], c, 0.018));
     const [shot] = [-1, 0, 1].map((n) => flight(a, tx, ty, way + n * Math.PI / 24)).filter(Boolean).sort((p, q) => q[0] - p[0]);
@@ -593,6 +596,7 @@ function fit(canvas) {
 }
 let shown = null; // the frame the strip shows
 function drawBrain(f = shown) {
+  const net = nets[follow];
   if (!f || !net) return;
   shown = f; fit(brain);
   const w = brain.width, h = brain.height, tank = f.k[follow], scan = seen?.[follow]?.[4];
@@ -648,16 +652,16 @@ function drawBrain(f = shown) {
   }
 }
 
-// ---- the time machine: drivers with less practice, for all six tanks at once
+// ---- the time machine: drivers with less practice, for all four tanks at once
 const millions = (moves) => (moves < 1e6 ? +(moves / 1e6).toFixed(1) : Math.round(moves / 1e6));
-function practise(brain, stages) {
-  net = { ...brain, weights: brain.weights.map((w) => Int8Array.from(atob(w), (c) => c.charCodeAt(0))) };
+function practise(brains, stages) {
+  nets = brains.map((brain) => ({ ...brain, weights: brain.weights.map((w) => Int8Array.from(atob(w), (c) => c.charCodeAt(0))) }));
   const buttons = $('practice').lastElementChild;
   if (stages?.length > 1 && !tape) { // a recording cannot switch drivers
     buttons.innerHTML = stages.map((n) => `<button value="${n}">${millions(n)}${n ? 'M' : ''}</button>`).join('');
     $('practice').hidden = false;
   }
-  for (const button of buttons.children) button.ariaPressed = +button.value === net.moves;
+  for (const button of buttons.children) button.ariaPressed = +button.value === nets[0].moves;
 }
 $('practice').onclick = ({ target }) => {
   if (!target.value) return;
@@ -723,7 +727,7 @@ function compare(did, [go, turn, fire], first) { // a tap turns on the first tic
 }
 const verdict = () => (seat !== null && alike[1] ? `The network would have done the same ${Math.round(100 * alike[0] / alike[1])}% of the time.` : '');
 function paint(words, y, size, color, alpha) { // on the floor: there it can be as big as the arena and still cover nothing
-  g.font = 'italic 800 1px Display'; g.font = `italic 800 ${Math.min(size, 11.4 / g.measureText(words).width)}px Display`;
+  g.font = 'italic 800 1px Display'; g.font = `italic 800 ${Math.min(size, 0.95 * W / g.measureText(words).width)}px Display`;
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.globalAlpha = alpha; g.fillText(words, W / 2, y); g.globalAlpha = 1;
 }
 function drawOrder(a) {
@@ -731,9 +735,9 @@ function drawOrder(a) {
   const stands = verb === 'attack' ? a.k[roster.findIndex((r) => r.name === what)] : verb === 'get' ? !a.k[seat][3] && a.c.some((c) => WEAPONS[c[2]] === what) : verb;
   if (!stands) order = null; else if (order?.said !== said) order = { said, at: now };
   const alpha = 0.22 + (order && !calm ? 0.6 * (1 - ease((now - order.at) / 20)) : 0), color = COLORS[seat]; // every new order flashes up
-  paint(`${roster[seat].name} ${order ? 'orders' : 'is thinking'}`, 0.75, 0.9, color, alpha);
-  if (order) paint(what ? verb.toUpperCase() : `${verb.toUpperCase()}!`, what ? 2.65 : 4, 2.6, color, alpha);
-  if (order && what) paint(`${what.toUpperCase()}!`, 5.25, 2.6, COLORS[roster.findIndex((r) => r.name === what)] ?? color, alpha);
+  paint(`${roster[seat].name} ${order ? 'orders' : 'is thinking'}`, 0.65, 0.8, color, alpha);
+  if (order) paint(what ? verb.toUpperCase() : `${verb.toUpperCase()}!`, what ? 2.3 : 3.4, 2.3, color, alpha);
+  if (order && what) paint(`${what.toUpperCase()}!`, 4.5, 2.3, COLORS[roster.findIndex((r) => r.name === what)] ?? color, alpha);
 }
 $('drive').onclick = drive;
 addEventListener('keydown', (e) => {

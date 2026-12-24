@@ -1,6 +1,7 @@
 """The coaches: a bigger version of each commander writes its tactics and improves them from practice.
 
-python coach.py <sessions>   goes on where coaches.json stops
+python coach.py <sessions>   the coaches write, practise and improve. Goes on where coaches.json stops
+python coach.py drill        the commanders learn the best tactics of their coach, which writes tactics.json for the game
 python coach.py show         prints what a coach gets to read
 
 They are only needed for this. In a match nobody has the time for models of this size.
@@ -11,10 +12,11 @@ import sys
 import time
 import urllib.request
 
-from sim import ALWAYS, ARMED, CLOSEST, COVER, CRATE_NEAR, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, HELPLESS, LOADED, MANY_LEFT, NOTHING, ONE_LEFT, RULES, SENSIBLE, TANKS, WEAPON
-from tactics import DO, IF, load, np, play, say
+import commander
+from sim import ALWAYS, ARMED, CLOSEST, COVER, CRATE_NEAR, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, HELPLESS, LOADED, MANY_LEFT, NOTHING, ONE_LEFT, RULES, SENSIBLE, TANKS, WEAPON, Arena
+from tactics import DO, FILE, IF, say, tidy
+from train import FILE as DRIVER, Driver, np, torch
 
-URL = os.environ.get('COACHES', 'http://127.0.0.1:11500')
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, 'coaches.json')
 COACHES = {'QWEN': 'qwen3:4b', 'GEMMA': 'gemma3:4b', 'LLAMA': 'llama3.2:3b', 'DEEPSEEK': 'deepseek-r1:8b'}
@@ -50,9 +52,39 @@ and an order:
 Write the tactics with which your tank wins the most rounds.'''
 NONE_ELSE = 'nothing else'
 SCHEMA = {'type': 'object', 'required': ['thoughts', 'rules'], 'properties': {
-    'thoughts': {'type': 'string', 'maxLength': 500},
+    'thoughts': {'type': 'string', 'maxLength': 300},
     'rules': {'type': 'array', 'minItems': 2, 'maxItems': RULES, 'items': {'type': 'object', 'required': ['if', 'and', 'then'], 'properties': {
         'if': {'type': 'string', 'enum': IF}, 'and': {'type': 'string', 'enum': [NONE_ELSE, *IF[1:]]}, 'then': {'type': 'string', 'enum': DO}}}}}}
+
+
+def load(file=DRIVER):
+    """A driver as it plays in the game: a little chance in its fingers."""
+    net = Driver()
+    net.load_state_dict({k: torch.from_numpy(w) for k, w in np.load(file).items() if k != 'moves'})
+
+    @torch.no_grad()
+    def drive(obs):
+        return np.stack([(p.numpy() + 0.3 * np.random.gumbel(size=p.shape)).argmax(1) for p in net.heads(torch.from_numpy(obs))], 1)
+    return drive
+
+
+def play(table, who, drives, decisions, slip=0.0):
+    """who[e, i]: which tactic of the table sits in seat i of game e. drives: one driver per tactic, or one for all.
+    Returns per tactic: rounds won, decided rounds it was in, all rounds, kills, deaths, own goals, and how often each of its rules gave the order."""
+    a = Arena(len(who))
+    a.tactic[:], a.slip = np.asarray(table)[who], slip
+    a.advance(np.zeros((*who.shape, 3), np.int64))
+    a.tally[:], a.used[:] = 0, 0
+    for _n in range(decisions):
+        keys, live = np.zeros((*who.shape, 3), np.int64), a.alive > 0
+        for n, drive in enumerate(drives):
+            mine = live & (who == n) if len(drives) > 1 else live
+            if mine.any():
+                keys[mine] = drive(a.obs[mine])
+        a.advance(keys)
+    decided = np.repeat(a.tally[:, :, 3].sum(1), TANKS)
+    add = lambda x: np.bincount(who.ravel(), np.asarray(x).ravel(), len(table))
+    return add(a.tally[:, :, 3]), add(decided), add(np.repeat(a.tally[:, 0, 4], TANKS)), add(a.tally[:, :, 0]), add(a.tally[:, :, 1]), add(a.tally[:, :, 2]), np.stack([add(a.used[:, :, r]) for r in range(RULES + 1)], 1)
 
 
 def share(s):
@@ -82,13 +114,17 @@ def ask(model, sessions, seed):
         text += ('\n\nPRACTICE SO FAR, against sparring partners and the best tactics of the other coaches. An average tank wins about 23% of the rounds.\n'
                  + '\n'.join(f'Session {n + 1}{" (your best so far)" if n == top else ""}: {result(sessions[n])}' for n in shown)
                  + '\n\nNow improve your tactics. Look at which rules gave the orders and what came of it. Keep what works, change what does not, and do not hand in the same tactics again.')
-    text += '\nFirst write down your thoughts in two or three sentences, then the rules.'
-    body = {'model': model, 'messages': [{'role': 'user', 'content': text}], 'stream': False, 'format': SCHEMA, 'keep_alive': 0,
-            'options': {'num_ctx': 4096, 'num_thread': 4, 'temperature': 0.7, 'seed': seed, 'num_predict': 700}}
-    if model.startswith(('qwen3', 'deepseek')):
+    text += '\nFirst write down your thoughts in two or three English sentences, then the rules.'
+    path, body = '/api/chat', {'model': model, 'messages': [{'role': 'user', 'content': text}], 'stream': False, 'format': SCHEMA, 'keep_alive': 0,
+                               'options': {'num_ctx': 4096, 'num_thread': 4, 'temperature': 0.7, 'seed': seed, 'num_predict': 700}}
+    if model.startswith('qwen3'):
         body['think'] = False
-    with urllib.request.urlopen(urllib.request.Request(URL + '/api/chat', json.dumps(body).encode(), {'content-type': 'application/json'}), timeout=900) as answer:
-        said = json.loads(json.load(answer)['message']['content'])
+    if model.startswith('deepseek'):  # it thinks for many minutes even when told not to, so its thinking is ended for it
+        path, body['raw'], body['prompt'] = '/api/generate', True, f'<｜User｜>{text}<｜Assistant｜><think>\n\n</think>\n\n'
+        del body['messages']
+    with urllib.request.urlopen(urllib.request.Request(commander.OLLAMA + path, json.dumps(body).encode(), {'content-type': 'application/json'}), timeout=900) as answer:
+        said = json.load(answer)
+    said = json.loads(said['response'] if 'response' in said else said['message']['content'])
     rules = [[IF.index(r['if']), ALWAYS if r['and'] == NONE_ELSE else IF.index(r['and']), DO.index(r['then'])] for r in said['rules']]
     return said['thoughts'], (rules + [_] * RULES)[:RULES]
 
@@ -131,6 +167,7 @@ def main(sessions):
             began = time.time()
             new[name] = hand_in(name, tries)
             new[name]['seconds'] = round(time.time() - began)
+            print(f"  {name} hands in after {new[name]['seconds']} s", flush=True)
         # the new ones and the best so far, in the same games. The best of the others are among the partners.
         champions = {name: best(tries) for name, tries in log.items() if tries}
         tests = [*new.values(), *champions.values()]
@@ -139,9 +176,10 @@ def main(sessions):
                 s[k] = np.add(s[k], v).tolist() if k in s else v
         for name, s in new.items():
             log[name].append(s)
-            print(f"\nSession {n + 1}, {name} ({s['seconds']} s): {s['thoughts']}\n{result(s)}\n   +-{error(s):.1f}, best so far {100 * share(best(log[name])):.1f}%", flush=True)
         json.dump(log, open(LOG + '.tmp', 'w'), indent=1)
         os.replace(LOG + '.tmp', LOG)
+        for name, s in new.items():
+            print(f"\nSession {n + 1}, {name} ({s['seconds']} s): {s['thoughts']}\n{result(s)}\n   +-{error(s):.1f}, best so far {100 * share(best(log[name])):.1f}%", flush=True)
     final = {name: best(tries)['tactic'] for name, tries in log.items()}
     match = [tactic for name, tactic in final.items() if name != DICE]
     print('\nThe best tactics of each in new games, because the best of several tries is always a bit lucky:')
@@ -154,8 +192,59 @@ def main(sessions):
         print(f'  {name:9} {100 * w / rounds[0]:.1f}% won, {k / rounds[0]:.2f} destroyed a round', flush=True)
 
 
+def situations(match, rules, i):
+    """What commander i would read in practice matches, by the rule that counts there."""
+    a, drive, found = Arena(64), load(), [set() for _rule in rules]
+    a.tactic[:] = match
+    a.advance(np.zeros((64, TANKS, 3), np.int64))
+    for n in range(4000):
+        a.advance(drive(a.obs.reshape(-1, a.obs.shape[-1])).reshape(64, TANKS, 3))
+        if n % 25 == 0:
+            for e in np.flatnonzero((a.alive[:, i] > 0) & (a.alive.sum(1) > 1)):
+                told, counts, _means = commander.look(a, i, rules, e)
+                found[counts].add(told)
+    return [sorted(told) for told in found]
+
+
+def pick(found, count, rng):
+    """That many situations in which every rule has its say about equally often."""
+    some = [n for n, told in enumerate(found) if told]
+    chosen = [(str(rng.choice(found[n])), n) for n in (some * count)[:count]]
+    return [chosen[k] for k in rng.permutation(count)]
+
+
+def drill():
+    """Every commander gets the sixteen examples with which it makes the fewest mistakes."""
+    log, known = json.load(open(LOG)), {}
+    match = [best(log[r['name']])['tactic'] for r in commander.ROSTER]
+    for i, r in enumerate(commander.ROSTER):
+        s, rng = best(log[r['name']]), np.random.default_rng(1)
+        rules = tidy(s['tactic'], s['used'])
+        found = situations(match, rules, i)
+        test, final, top = pick(found, 40, rng), pick(found, 80, rng), (-1, None)
+
+        def right(briefing, questions):
+            hits = 0
+            for told, counts in questions:
+                chances, _took = commander.ask(i, briefing, told, rules)
+                hits += bool(chances) and chances.index(max(chances)) == counts
+            return hits / len(questions)
+        for _set in range(6):
+            examples = pick(found, 16, rng)
+            top = max(top, (right(commander.brief(rules, examples), test), examples), key=lambda x: x[0])
+        obeys = right(commander.brief(rules, top[1]), final)
+        known[r['name']] = {'rules': rules, 'examples': top[1], 'obeys': obeys}
+        print(f"\n{r['name']} finds the right rule in {100 * obeys:.0f}% of new situations ({100 * top[0]:.0f}% of those it was chosen by)\n{say(rules)}", flush=True)
+    with open(FILE, 'w', encoding='utf8') as file:
+        json.dump(known, file, indent=1)
+
+
 if __name__ == '__main__':
+    commander.OLLAMA = os.environ.get('COACHES', commander.OLLAMA)
+    sys.stdout.reconfigure(encoding='utf-8')  # DeepSeek falls into Chinese now and then
     if sys.argv[1] == 'show':
         print(BRIEF)
+    elif sys.argv[1] == 'drill':
+        drill()
     else:
         main(int(sys.argv[1]))
