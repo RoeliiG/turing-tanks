@@ -29,7 +29,7 @@ def load(file=FILE):
 
 def play(table, who, drives, decisions, slip=0.0):
     """who[e, i]: which tactic of the table sits in seat i of game e. drives: one driver per tactic, or one for all.
-    Returns per tactic: rounds won, decided rounds it was in, kills, deaths, own goals, and how often each of its rules gave the order."""
+    Returns per tactic: rounds won, decided rounds it was in, all rounds, kills, deaths, own goals, and how often each of its rules gave the order."""
     a = Arena(len(who))
     a.tactic[:], a.slip = np.asarray(table)[who], slip
     a.advance(np.zeros((*who.shape, 3), np.int64))
@@ -43,4 +43,4 @@ def play(table, who, drives, decisions, slip=0.0):
         a.advance(keys)
     decided = np.repeat(a.tally[:, :, 3].sum(1), TANKS)
     add = lambda x: np.bincount(who.ravel(), np.asarray(x).ravel(), len(table))
-    return add(a.tally[:, :, 3]), add(decided), add(a.tally[:, :, 0]), add(a.tally[:, :, 1]), add(a.tally[:, :, 2]), np.stack([add(a.used[:, :, r]) for r in range(RULES + 1)], 1)
+    return add(a.tally[:, :, 3]), add(decided), add(np.repeat(a.tally[:, 0, 4], TANKS)), add(a.tally[:, :, 0]), add(a.tally[:, :, 1]), add(a.tally[:, :, 2]), np.stack([add(a.used[:, :, r]) for r in range(RULES + 1)], 1)
