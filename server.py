@@ -419,6 +419,9 @@ def play_round():
             while (waited := time.perf_counter() - clock) < READY[0] or waited < READY[1] and any(minds[i] is None for i in awake):
                 time.sleep(0.05)
             clock = time.perf_counter()
+            with lock:
+                for seat in filter(None, wheel.values()):
+                    seat[2] = [0, 0, 0]  # a key that was tapped during the wait is forgotten, or Space would fire at the start
         # Like AZ, play on for a moment: the last tank can still be caught by a shell in the air.
         if ending is None and (left <= 1 or arena.clock[0, 0] >= ROUND):
             ending = arena.clock[0, 0] + AFTER

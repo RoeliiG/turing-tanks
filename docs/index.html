@@ -203,7 +203,6 @@ function connect() {
       build();
       startRound(m);
       sit(m.page);
-      m.minds.forEach((mind, i) => mind && showMind(i, mind));
       if (m.frame) { live.list.push(m.frame); show(m.frame, m.frame); }
     } else if (m.type === 'driver') practise(m.brain);
     else if (m.type === 'setup') setup = m.text;
@@ -262,6 +261,7 @@ function startRound(m) {
   }
   round = m.round; walls = m; over = null;
   showScore(m.score);
+  m.minds.forEach((mind, i) => mind && showMind(i, mind)); // most of them have planned this round during the break
 }
 
 function replay(m) {
