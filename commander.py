@@ -17,7 +17,6 @@ ROSTER = [
     {'name': 'DEEPSEEK', 'model': 'deepseek-r1:1.5b', 'label': 'DeepSeek-R1 1.5B'},
 ]
 WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb']  # in the order sim.py numbers them
-NEARBY = 3  # steps to a weapon worth a detour, as long as no enemy is closer
 
 
 def report(gun, closest, others, weapon):
@@ -35,7 +34,7 @@ def look(a, i):
     orders = {f'attack {name}': (ATTACK, j) for name, j in zip(names, foes)} | {'hide': (HIDE, 0)}
     for kind, k in zip(kinds, crates):
         orders.setdefault(f'get {kind}', (GRAB, k))  # the closest of its kind
-    near = crates and away(item[crates[0]]) <= NEARBY and away(item[crates[0]]) < away(tank[foes[0]])
+    near = crates and away(item[crates[0]]) < away(tank[foes[0]])  # nobody is closer than the weapon
     gun = WEAPONS[power[i]] or ('empty' if shots(a.shell[0], a.own[0], a.kind[0], i)[0] > HZ else 'loaded')
     return report(gun, names[0], ', '.join(names[1:]) or 'none', kinds[0] if near else 'none'), orders
 
@@ -43,26 +42,26 @@ def look(a, i):
 # Everything a commander knows about its job. The rules are the ones that won the most rounds when tried out with these drivers.
 # Models this small follow examples far better than instructions, and a text to carry on far better than a chat.
 RULES = '''You command a tank in a maze battle against three other tanks. Your driver steers, dodges and shoots. You choose what the driver goes for.
-Weapon nearby: get that weapon.
-No weapon nearby and the gun loaded, or a weapon in the gun: attack the closest enemy.
-No weapon nearby and the gun empty: hide.'''
+Gun loaded, or a weapon in the gun: attack the closest enemy.
+Gun empty and a weapon nearby: get that weapon.
+Gun empty and no weapon nearby: hide.'''
 EXAMPLES = [
-    ('loaded', 'LLAMA', 'QWEN, GEMMA', 'none', 'attack LLAMA'),
-    ('empty', 'QWEN', 'DEEPSEEK', 'laser', 'get laser'),
-    ('empty', 'GEMMA', 'LLAMA, QWEN', 'none', 'hide'),
-    ('missile', 'DEEPSEEK', 'GEMMA', 'none', 'attack DEEPSEEK'),
-    ('loaded', 'QWEN', 'LLAMA', 'bomb', 'get bomb'),
-    ('loaded', 'GEMMA', 'none', 'none', 'attack GEMMA'),
-    ('empty', 'DEEPSEEK', 'QWEN, LLAMA', 'gatling', 'get gatling'),
-    ('empty', 'LLAMA', 'none', 'none', 'hide'),
-    ('loaded', 'QWEN', 'GEMMA, DEEPSEEK', 'none', 'attack QWEN'),
-    ('empty', 'GEMMA', 'none', 'missile', 'get missile'),
-    ('empty', 'QWEN', 'DEEPSEEK, GEMMA', 'none', 'hide'),
-    ('laser', 'LLAMA', 'DEEPSEEK, QWEN', 'none', 'attack LLAMA'),
-    ('loaded', 'DEEPSEEK', 'LLAMA, GEMMA', 'laser', 'get laser'),
-    ('loaded', 'DEEPSEEK', 'QWEN', 'none', 'attack DEEPSEEK'),
-    ('empty', 'LLAMA', 'GEMMA', 'bomb', 'get bomb'),
-    ('empty', 'DEEPSEEK', 'LLAMA', 'none', 'hide'),
+    ('loaded', 'QWEN', 'GEMMA', 'laser', 'attack QWEN'),
+    ('empty', 'LLAMA', 'DEEPSEEK, GEMMA', 'gatling', 'get gatling'),
+    ('loaded', 'DEEPSEEK', 'LLAMA, QWEN', 'none', 'attack DEEPSEEK'),
+    ('empty', 'QWEN', 'LLAMA, GEMMA', 'missile', 'get missile'),
+    ('empty', 'GEMMA', 'QWEN, LLAMA', 'none', 'hide'),
+    ('empty', 'DEEPSEEK', 'none', 'none', 'hide'),
+    ('empty', 'DEEPSEEK', 'LLAMA', 'bomb', 'get bomb'),
+    ('bomb', 'DEEPSEEK', 'LLAMA, QWEN', 'none', 'attack DEEPSEEK'),
+    ('loaded', 'LLAMA', 'none', 'none', 'attack LLAMA'),
+    ('empty', 'GEMMA', 'DEEPSEEK', 'laser', 'get laser'),
+    ('empty', 'DEEPSEEK', 'none', 'none', 'hide'),
+    ('empty', 'QWEN', 'LLAMA', 'none', 'hide'),
+    ('loaded', 'GEMMA', 'none', 'bomb', 'attack GEMMA'),
+    ('empty', 'LLAMA', 'GEMMA, DEEPSEEK', 'none', 'hide'),
+    ('empty', 'LLAMA', 'none', 'laser', 'get laser'),
+    ('gatling', 'QWEN', 'none', 'none', 'attack QWEN'),
 ]
 # The same start for every question. Ollama reads it once and keeps it, so all of this costs nothing per order.
 BRIEFING = RULES + '\n\n' + ''.join(f'{report(*told)} {order}\n\n' for *told, order in EXAMPLES)
