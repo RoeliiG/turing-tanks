@@ -1,6 +1,6 @@
 """The coaches: a bigger version of each commander writes its tactics and improves them from practice.
 
-python coach.py <sessions>   the coaches write, practise and improve. Goes on where coaches.json stops
+python coach.py <sessions>   the coaches write, practise and improve, that many times more. Without coaches.json they start from nothing
 python coach.py drill        the commanders learn the best tactics of their coach, which writes tactics.json for the game
 python coach.py show         prints what a coach gets to read
 
@@ -161,7 +161,8 @@ def hand_in(name, tries):
 
 def main(sessions):
     log = json.load(open(LOG)) if os.path.exists(LOG) else {name: [] for name in [*COACHES, DICE]}
-    for n in range(min(map(len, log.values())), sessions):
+    done = min(map(len, log.values()))
+    for n in range(done, done + sessions):
         new = {}
         for name, tries in log.items():
             began = time.time()
@@ -240,7 +241,13 @@ def drill():
 
 
 if __name__ == '__main__':
-    commander.OLLAMA = os.environ.get('COACHES', commander.OLLAMA)
+    if 'COACHES' in os.environ:  # an Ollama that is already running
+        commander.OLLAMA = os.environ['COACHES']
+    elif sys.argv[1] != 'show':
+        import server
+        server.start_ollama()
+        for model in [r['model'] for r in commander.ROSTER] if sys.argv[1] == 'drill' else COACHES.values():
+            server.pull(model, model)
     sys.stdout.reconfigure(encoding='utf-8')  # DeepSeek falls into Chinese now and then
     if sys.argv[1] == 'show':
         print(BRIEF)
