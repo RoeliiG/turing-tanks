@@ -4,6 +4,7 @@ import json
 import math
 import re
 import time
+import urllib.error
 import urllib.request
 
 from sim import ATTACK, GRAB, HIDE, HZ, ITEMS, TANKS, shots, way
@@ -72,7 +73,10 @@ BRIEFING = [RULES + '\n\n' + ''.join(f'{report(*told)} {order}\n\n' for *told, o
 
 def post(path, body, timeout=30):
     request = urllib.request.Request(OLLAMA + path, json.dumps(body).encode(), {'content-type': 'application/json'})
-    return urllib.request.urlopen(request, timeout=timeout)
+    try:
+        return urllib.request.urlopen(request, timeout=timeout)
+    except urllib.error.HTTPError as error:  # what is wrong, such as too little memory, stands in the answer
+        raise OSError(json.load(error).get('error', error)) from None
 
 
 def write_on(i, text, timeout=30, options={}, **more):

@@ -96,6 +96,7 @@ class Page(BaseHTTPRequestHandler):
         self.end_headers()
 
     def stream(self):
+        self.close_connection = True  # when this ends, or a page that was dropped would wait for more instead of asking again
         self.send_response(200)
         self.send_header('content-type', 'text/event-stream')
         self.send_header('cache-control', 'no-store')
@@ -179,20 +180,19 @@ def tie(process):
     kernel.AssignProcessToJobObject(job, ctypes.c_void_p(int(process._handle)))
 
 
-def pull_models():
+def pull(model, label):
     have = [m['name'] for m in json.load(urllib.request.urlopen(OLLAMA + '/api/tags', timeout=30))['models']]
-    for r in ROSTER:
-        if r['model'] in have:
-            continue
-        shown = -1
-        for line in commander.post('/api/pull', {'model': r['model']}, timeout=600):
-            p = json.loads(line)
-            if p.get('error'):
-                raise RuntimeError(f"Could not download {r['label']}: {p['error']}")
-            pct = 100 * p.get('completed', 0) // p['total'] if p.get('total') else 0
-            if pct != shown:
-                shown = pct
-                setup(f"Downloading {r['label']}: {pct}%")
+    if model in have:
+        return
+    shown = -1
+    for line in commander.post('/api/pull', {'model': model}, timeout=600):
+        p = json.loads(line)
+        if p.get('error'):
+            raise OSError(p['error'])
+        pct = 100 * p.get('completed', 0) // p['total'] if p.get('total') else 0
+        if pct != shown:
+            shown = pct
+            setup(f'Downloading {label}: {pct}%')
 
 
 # ---- the two halves of a player
@@ -251,19 +251,26 @@ def react(i, won, hits):
 
 
 def wake():
-    """Gets the models ready while the match is already on. Until a commander is awake its driver goes for the nearest enemy."""
+    """Gets the models ready while the match is already on, one at a time. Until a commander is awake its driver goes for the nearest enemy."""
+    missing = []
     try:
         setup('Starting Ollama')
         start_ollama()
-        pull_models()
-        setup('Waking the six models')
-        for i in range(TANKS):  # one at a time: the first question loads the model and has it read its briefing
-            commander.ask(i, '', {}, timeout=300)
+        for i, r in enumerate(ROSTER):
+            try:
+                pull(r['model'], r['label'])
+                setup(f"Waking {r['label']}")
+                commander.write_on(i, commander.BRIEFING[i], timeout=300, options={'num_predict': 1})  # loads it and has it read its briefing
+            except OSError as error:  # no internet, or too little memory: the others can still play
+                print(f"{r['label']}: {error}", flush=True)
+                missing.append(r['label'])
+                why = str(error).rsplit(': ', 1)[-1]
+                continue
             awake.append(i)
             threading.Thread(target=command, args=(i,), daemon=True).start()
-        setup('')
+        setup(f"{', '.join(missing)} can't join: {why}. Start the game again for another try" if missing else '')
     except Exception as error:
-        setup(f'{error}. The drivers play on without orders.')
+        setup(str(error))
 
 
 class Driver:

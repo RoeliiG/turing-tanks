@@ -344,7 +344,7 @@ function notice() {
   text(aside, told ? told.aside : over && !lost && !paused ? verdict() : '');
   $('notice').hidden = !news.textContent;
   $('notice').classList.toggle('high', told ? told.y > H / 2 : !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
-  text($('pitch').firstChild, setup ? `${setup}. Until then every driver goes for the closest enemy.` : tape ? 'Six language models give the orders, a self-taught neural network drives and shoots.' : net ? `Six language models on this laptop give the orders. A neural network that ${net.moves ? `taught itself over ${millions(net.moves)} million moves` : 'has not learned anything yet'} drives, dodges and shoots.` : '');
+  text($('pitch').firstChild, setup ? `${setup}.${setup.includes('. ') ? '' : ' A tank without orders goes for the closest enemy.'}` : tape ? 'Six language models give the orders, a self-taught neural network drives and shoots.' : net ? `Six language models on this laptop give the orders. A neural network that ${net.moves ? `taught itself over ${millions(net.moves)} million moves` : 'has not learned anything yet'} drives, dodges and shoots.` : '');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.
@@ -751,7 +751,7 @@ for (const away of ['blur', 'contextmenu']) addEventListener(away, () => { held.
 // ---- controls
 const press = {
   xray() { xray = !xray; }, pause() { paused = !paused; sync(); notice(); },
-  full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); },
+  full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); },
   sound() {
     if (audio) { audio.close(); audio = null; }
     else { audio = new AudioContext(); master = new DynamicsCompressorNode(audio); master.connect(audio.destination); hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate); hiss.getChannelData(0).forEach((_, n, d) => { d[n] = Math.random() * 2 - 1; }); sound('got'); }
@@ -762,6 +762,7 @@ function act(name) {
   $('xray').ariaPressed = xray; $('sound').ariaPressed = !!audio; $('pause').ariaPressed = paused;
 }
 for (const name in press) $(name).onclick = () => act(name);
+$('full').hidden = !document.fullscreenEnabled; // an iPhone cannot do it
 document.onkeydown = (e) => { const name = { x: 'xray', m: 'sound', f: 'full', p: 'pause' }[e.key.toLowerCase()]; if (name && !e.ctrlKey && !e.metaKey && !e.altKey) act(name); };
 $('xray').ariaPressed = true; $('sound').ariaPressed = $('pause').ariaPressed = false;
 
