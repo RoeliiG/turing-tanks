@@ -196,7 +196,7 @@ function connect() {
   source.onmessage = ({ data }) => {
     const m = JSON.parse(data);
     lost = false;
-    if (m.type === 'frame') return live.list.push(m);
+    if (m.type === 'frame') { if (live.list.push(m) < 2) show(m, m); return; } // the first of a round stays up until the orders are in
     if (m.type === 'hello') {
       ({ roster, setup, hz: HZ, w: W, height: H } = m);
       practise(m.brain, m.stages);
@@ -716,18 +716,18 @@ function compare(did, [go, turn, fire], first) { // a tap turns on the first tic
   alike[1]++; alike[0] += did[0] === go && did[1] === (turn < 3 ? turn : first ? turn - 2 : 0) && did[2] === fire;
 }
 const verdict = () => (seat !== null && alike[1] ? `The network would have done the same ${Math.round(100 * alike[0] / alike[1])}% of the time.` : '');
-function drawOrder(a) { // painted on the floor: it can be as big as the arena and still cover nothing
+function paint(words, y, size, color, alpha) { // on the floor: there it can be as big as the arena and still cover nothing
+  g.font = 'italic 800 1px Display'; g.font = `italic 800 ${Math.min(size, 11.4 / g.measureText(words).width)}px Display`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.globalAlpha = alpha; g.fillText(words, W / 2, y); g.globalAlpha = 1;
+}
+function drawOrder(a) {
   const said = minds[seat] && (minds[seat].order ?? order?.said), [verb, what] = said?.split(' ') ?? [];
   const stands = verb === 'attack' ? a.k[roster.findIndex((r) => r.name === what)] : verb === 'get' ? !a.k[seat][3] && a.c.some((c) => WEAPONS[c[2]] === what) : verb;
   if (!stands) order = null; else if (order?.said !== said) order = { said, at: now };
-  const fresh = order && !calm ? 1 - ease((now - order.at) / 20) : 0, write = (words, y, size) => {
-    g.font = `italic 800 1px Display`; size = Math.min(size, 11.4 / g.measureText(words).width);
-    g.font = `italic 800 ${size}px Display`; g.fillText(words, W / 2, y);
-  };
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = COLORS[seat]; g.globalAlpha = 0.22 + 0.6 * fresh;
-  write(`${roster[seat].name} ${order ? 'orders' : 'is thinking'}`, 0.75, 0.9);
-  if (order) { write(verb.toUpperCase() + (what ? '' : '!'), what ? 2.65 : 4, 2.6); if (what) { g.fillStyle = COLORS[roster.findIndex((r) => r.name === what)] ?? COLORS[seat]; write(`${what.toUpperCase()}!`, 5.25, 2.6); } }
-  g.globalAlpha = 1;
+  const alpha = 0.22 + (order && !calm ? 0.6 * (1 - ease((now - order.at) / 20)) : 0), color = COLORS[seat]; // every new order flashes up
+  paint(`${roster[seat].name} ${order ? 'orders' : 'is thinking'}`, 0.75, 0.9, color, alpha);
+  if (order) paint(what ? verb.toUpperCase() : `${verb.toUpperCase()}!`, what ? 2.65 : 4, 2.6, color, alpha);
+  if (order && what) paint(`${what.toUpperCase()}!`, 5.25, 2.6, COLORS[roster.findIndex((r) => r.name === what)] ?? color, alpha);
 }
 $('drive').onclick = drive;
 addEventListener('keydown', (e) => {
@@ -807,6 +807,7 @@ function frame(t) {
   if (a) {
     const mine = a.k[follow] ? place(follow) : [];
     if (a.k[seat] && !film) drawOrder(a);
+    if (live.at < 14 && !film && !(a.k[seat] && order)) paint(`ROUND ${round}`, H / 2, 2.6, WALL, 0.5 * clamp((14 - live.at) / 13)); // every round waits at its first tick for the first orders
     if (xray && !film) drawPlan(a, ...mine);
     for (const key of crates.keys()) if (!a.c.some((c) => `${c[0]},${c[1]}` === key)) crates.delete(key);
     for (const c of a.c) drawCrate(...c);
