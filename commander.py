@@ -112,27 +112,29 @@ def ask(i, told, orders, timeout=30):
 # Trash talk. A tank that is knocked out has nothing left to command, so it says what it thinks of that, and so does the winner.
 HITS = ['shot {}', 'hit {} with a laser', 'hit {} with a gatling gun', 'hit {} with a missile', 'hit {} with a bomb', 'hit {} with a bomb']  # by weapon
 SCENE = 'Four robot tanks fight in a maze: QWEN, GEMMA, LLAMA and DEEPSEEK. After every round they trash-talk each other, one short and funny line each.\n\n'
-LINES = {  # by how it ended for the speaker: these models borrow from their examples, so the examples had better fit
+# By how it ended for the speaker. A model leans on what was said under its own name, and DeepSeek more than it should,
+# so most of these are DEEPSEEK's: with only two to choose from it said the same thing every other round.
+LINES = {
     'won': [
         ('DEEPSEEK won. DEEPSEEK shot QWEN. DEEPSEEK shot GEMMA.', 'QWEN and GEMMA, thanks for the target practice.'),
         ('QWEN won. QWEN hit LLAMA with a laser.', 'LLAMA never saw my laser coming. Next!'),
-        ('LLAMA won. LLAMA hit DEEPSEEK with a bomb.', 'Boom! They are still sweeping up DEEPSEEK.'),
-        ('GEMMA won. GEMMA shot QWEN.', 'Was that your best driving, QWEN? My turret laughed.'),
+        ('DEEPSEEK won. DEEPSEEK hit QWEN with a bomb.', 'Boom! They are still sweeping up QWEN.'),
+        ('DEEPSEEK won. DEEPSEEK shot GEMMA.', 'Was that your best driving, GEMMA? My turret laughed.'),
         ('DEEPSEEK won. DEEPSEEK hit LLAMA with a missile.', 'I would say good game, LLAMA, but only one of us was playing.'),
-        ('QWEN won. QWEN hit GEMMA with a gatling gun.', 'Fifteen reasons to stay home, GEMMA.'),
+        ('DEEPSEEK won. DEEPSEEK hit GEMMA with a gatling gun.', 'Fifteen reasons to stay home, GEMMA.'),
     ],
     'lost': [
         ('DEEPSEEK lost. QWEN shot DEEPSEEK.', 'Lucky shot, QWEN. Sleep with one eye open.'),
-        ('QWEN lost. QWEN shot LLAMA. DEEPSEEK hit QWEN with a missile.', 'A missile, DEEPSEEK? Fight me fair, coward.'),
-        ('LLAMA lost. QWEN hit LLAMA with a gatling gun.', 'Fifteen bullets for one tank, QWEN? I am flattered.'),
-        ('GEMMA lost. GEMMA shot LLAMA. DEEPSEEK shot GEMMA.', 'At least I took LLAMA with me. You are next, DEEPSEEK.'),
+        ('DEEPSEEK lost. DEEPSEEK shot LLAMA. GEMMA hit DEEPSEEK with a missile.', 'A missile, GEMMA? Fight me fair, coward.'),
+        ('DEEPSEEK lost. QWEN hit DEEPSEEK with a gatling gun.', 'Fifteen bullets for one tank, QWEN? I am flattered.'),
+        ('GEMMA lost. GEMMA shot LLAMA. QWEN shot GEMMA.', 'At least I took LLAMA with me. You are next, QWEN.'),
         ('DEEPSEEK lost. LLAMA hit DEEPSEEK with a laser.', 'Real tanks do not need a laser, LLAMA.'),
-        ('QWEN lost. GEMMA hit QWEN with a bomb.', 'I was only parking there, GEMMA!'),
+        ('DEEPSEEK lost. GEMMA hit DEEPSEEK with a bomb.', 'I was only parking there, GEMMA!'),
     ],
     'beat itself': [
         ('DEEPSEEK lost. DEEPSEEK shot itself.', 'That wall betrayed me. I demand a rematch.'),
-        ('QWEN lost. QWEN hit itself with a missile.', 'My own missile fell in love with me. Can you blame it?'),
-        ('LLAMA lost. LLAMA shot DEEPSEEK. LLAMA shot itself.', 'Nobody here is good enough to beat me except me.'),
+        ('DEEPSEEK lost. DEEPSEEK hit itself with a missile.', 'My own missile fell in love with me. Can you blame it?'),
+        ('DEEPSEEK lost. DEEPSEEK shot LLAMA. DEEPSEEK shot itself.', 'Nobody here is good enough to beat me except me.'),
         ('GEMMA lost. GEMMA hit itself with a bomb.', 'It was a tactical explosion. You would not understand.'),
     ],
 }
