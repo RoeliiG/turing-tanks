@@ -187,11 +187,13 @@ def hull(dx, dy, c, s):
 
 @njit(cache=True)
 def struck(tank, alive, x, y, r):
+    """Who is hit there. Tanks can stand on top of each other: then it is the one whose middle is closest."""
+    who, best = -1, 0.4 ** 2
     for j in range(TANKS):
         dx, dy = x - tank[j, 0], y - tank[j, 1]
-        if alive[j] and abs(dx) < 0.4 and abs(dy) < 0.4 and hull(dx, dy, np.cos(tank[j, 2]), np.sin(tank[j, 2])) < r:
-            return j
-    return -1
+        if alive[j] and dx * dx + dy * dy < best and hull(dx, dy, np.cos(tank[j, 2]), np.sin(tank[j, 2])) < r:
+            who, best = j, dx * dx + dy * dy
+    return who
 
 
 @njit(cache=True)
@@ -271,16 +273,23 @@ def shots(shell, own, kind, i):
 
 
 @njit(cache=True)
+def way(dist, x, y, to_x, to_y):
+    """How far it is by road, in cells. The straight line decides between two that are equally far:
+    otherwise the first tank in the list would be everybody's favourite target."""
+    return dist[cell_of(x, y), cell_of(to_x, to_y)] + np.hypot(to_x - x, to_y - y) / 100
+
+
+@njit(cache=True)
 def steer(nxt, dist, tank, alive, x, y, vx, vy):
     """A missile hunts whoever is nearest by road, the tank that fired it included."""
-    here, best, target = cell_of(x, y), 99, -1
+    here, best, target = cell_of(x, y), 99.0, -1
     for j in range(TANKS):
-        if alive[j] and dist[here, cell_of(tank[j, 0], tank[j, 1])] < best:
-            best, target = dist[here, cell_of(tank[j, 0], tank[j, 1])], j
+        if alive[j] and way(dist, x, y, tank[j, 0], tank[j, 1]) < best:
+            best, target = way(dist, x, y, tank[j, 0], tank[j, 1]), j
     if target < 0:
         return vx, vy, target
     tx, ty = tank[target, 0], tank[target, 1]
-    if best > 0:
+    if cell_of(tx, ty) != here:
         c = nxt[here, cell_of(tx, ty)]
         tx, ty = c % W + 0.5, c // W + 0.5
     turn = np.arctan2(ty - y, tx - x) - np.arctan2(vy, vx)
@@ -644,7 +653,7 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
         order = np.full(TANKS, 1e9)
         for j in range(TANKS):
             if j != i and alive[j]:
-                order[j] = dist[here, cell_of(tank[j, 0], tank[j, 1])] + 0.01 * j
+                order[j] = way(dist, x, y, tank[j, 0], tank[j, 1])
                 if goal[i, 0] == ATTACK and goal[i, 1] == j:
                     order[j] = -1
         for q in range(TANKS - 1):

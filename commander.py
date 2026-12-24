@@ -5,7 +5,7 @@ import re
 import time
 import urllib.request
 
-from sim import ATTACK, GRAB, HIDE, HZ, ITEMS, TANKS, cell_of, shots
+from sim import ATTACK, GRAB, HIDE, HZ, ITEMS, TANKS, shots, way
 
 OLLAMA = 'http://127.0.0.1:11500'
 
@@ -26,8 +26,7 @@ def report(gun, closest, others, weapon):
 def look(a, i):
     """What commander i is told, and what each order it can give means to its driver."""
     tank, item, power, dist = a.tank[0], a.item[0], a.power[0], a.dist[0]
-    here = cell_of(tank[i, 0], tank[i, 1])
-    away = lambda thing: dist[here, cell_of(thing[0], thing[1])]
+    away = lambda thing: way(dist, tank[i, 0], tank[i, 1], thing[0], thing[1])
     foes = sorted((j for j in range(TANKS) if j != i and a.alive[0, j]), key=lambda j: away(tank[j]))
     crates = [] if power[i] else sorted((k for k in range(ITEMS) if item[k, 2]), key=lambda k: away(item[k]))
     names, kinds = [ROSTER[j]['name'] for j in foes], [WEAPONS[int(item[k, 2])] for k in crates]
@@ -72,6 +71,13 @@ def post(path, body, timeout=30):
     return urllib.request.urlopen(request, timeout=timeout)
 
 
+def write_on(i, text, timeout=30, options={}, **more):
+    """Has model i carry on a text, as it is, without the chat around it. The window and the threads must be the same for every request:
+    Ollama loads the model all over again when they change."""
+    return json.load(post('/api/generate', {'model': ROSTER[i]['model'], 'prompt': text, 'raw': True, 'stream': False,
+                                            'options': {'num_ctx': 1024, 'num_thread': 3, **options}, **more}, timeout))
+
+
 def likely(token, words):
     """How likely the model finds each word, judging by its candidates for one token. That is often just a start ("DE"), which is enough."""
     p = dict.fromkeys(words, 0.0)
@@ -89,10 +95,7 @@ def ask(i, told, orders, timeout=30):
     Returns the order or None, [[order, how likely]] with the likeliest first, and the seconds it took."""
     started, order, chances = time.perf_counter(), None, {}
     try:
-        tokens = json.load(post('/api/generate', {
-            'model': ROSTER[i]['model'], 'prompt': BRIEFING + told, 'raw': True, 'stream': False, 'logprobs': True, 'top_logprobs': 20,
-            'options': {'num_predict': 2, 'temperature': 0, 'num_ctx': 1024, 'num_thread': 3},
-        }, timeout)).get('logprobs', [])
+        tokens = write_on(i, BRIEFING + told, timeout, {'num_predict': 2, 'temperature': 0}, logprobs=True, top_logprobs=20).get('logprobs', [])
     except OSError:  # too slow, or Ollama stumbled: no order this time, and it is asked again in a moment
         tokens = []
     if tokens:
@@ -106,25 +109,50 @@ def ask(i, told, orders, timeout=30):
     return order, sorted(([o, round(p, 3)] for o, p in chances.items()), key=lambda c: -c[1]), time.perf_counter() - started
 
 
-# Between rounds a model has nothing to command, so it says what it thinks of the last one.
-SPIRIT = 'You are {}, a proud robot tank in a maze battle. After each round you say one short line of trash talk, at most 10 words. Mention what just happened.'
-LINES = [
-    ('You won. You hit LLAMA with a laser.', 'LLAMA never saw my laser coming. Next!'),
-    ('You lost. GEMMA shot you.', 'Lucky shot, GEMMA. Sleep with one eye open.'),
-    ('You lost. You shot yourself.', 'That wall betrayed me. I demand a rematch.'),
-    ('You won. You shot DEEPSEEK. You shot QWEN.', 'DEEPSEEK and QWEN, thanks for the target practice.'),
-    ('You lost. You shot GEMMA. QWEN hit you with a missile.', 'A missile, QWEN? Fight me fair, coward.'),
-]
+# Trash talk. A tank that is knocked out has nothing left to command, so it says what it thinks of that, and so does the winner.
+HITS = ['shot {}', 'hit {} with a laser', 'hit {} with a gatling gun', 'hit {} with a missile', 'hit {} with a bomb', 'hit {} with a bomb']  # by weapon
+SCENE = 'Four robot tanks fight in a maze: QWEN, GEMMA, LLAMA and DEEPSEEK. After every round they trash-talk each other, one short and funny line each.\n\n'
+LINES = {  # by how it ended for the speaker: these models borrow from their examples, so the examples had better fit
+    'won': [
+        ('DEEPSEEK won. DEEPSEEK shot QWEN. DEEPSEEK shot GEMMA.', 'QWEN and GEMMA, thanks for the target practice.'),
+        ('QWEN won. QWEN hit LLAMA with a laser.', 'LLAMA never saw my laser coming. Next!'),
+        ('LLAMA won. LLAMA hit DEEPSEEK with a bomb.', 'Boom! They are still sweeping up DEEPSEEK.'),
+        ('GEMMA won. GEMMA shot QWEN.', 'Was that your best driving, QWEN? My turret laughed.'),
+        ('DEEPSEEK won. DEEPSEEK hit LLAMA with a missile.', 'I would say good game, LLAMA, but only one of us was playing.'),
+        ('QWEN won. QWEN hit GEMMA with a gatling gun.', 'Fifteen reasons to stay home, GEMMA.'),
+    ],
+    'lost': [
+        ('DEEPSEEK lost. QWEN shot DEEPSEEK.', 'Lucky shot, QWEN. Sleep with one eye open.'),
+        ('QWEN lost. QWEN shot LLAMA. DEEPSEEK hit QWEN with a missile.', 'A missile, DEEPSEEK? Fight me fair, coward.'),
+        ('LLAMA lost. QWEN hit LLAMA with a gatling gun.', 'Fifteen bullets for one tank, QWEN? I am flattered.'),
+        ('GEMMA lost. GEMMA shot LLAMA. DEEPSEEK shot GEMMA.', 'At least I took LLAMA with me. You are next, DEEPSEEK.'),
+        ('DEEPSEEK lost. LLAMA hit DEEPSEEK with a laser.', 'Real tanks do not need a laser, LLAMA.'),
+        ('QWEN lost. GEMMA hit QWEN with a bomb.', 'I was only parking there, GEMMA!'),
+    ],
+    'beat itself': [
+        ('DEEPSEEK lost. DEEPSEEK shot itself.', 'That wall betrayed me. I demand a rematch.'),
+        ('QWEN lost. QWEN hit itself with a missile.', 'My own missile fell in love with me. Can you blame it?'),
+        ('LLAMA lost. LLAMA shot DEEPSEEK. LLAMA shot itself.', 'Nobody here is good enough to beat me except me.'),
+        ('GEMMA lost. GEMMA hit itself with a bomb.', 'It was a tactical explosion. You would not understand.'),
+    ],
+}
 
 
-def react(i, news):
-    """One line from model i about its round. It may ramble or stop halfway, so only its first sentence counts, or two if that one is tiny."""
-    messages = [{'role': 'system', 'content': SPIRIT.format(ROSTER[i]['name'])}]
-    for told, said in LINES:
-        messages += [{'role': 'user', 'content': told}, {'role': 'assistant', 'content': said}]
-    reply = json.load(post('/api/chat', {
-        'model': ROSTER[i]['model'], 'messages': messages + [{'role': 'user', 'content': news}], 'stream': False, 'think': False,
-        'options': {'num_predict': 24, 'temperature': 0.9, 'num_ctx': 1024, 'num_thread': 3, 'stop': ['\n']},
-    }))
-    sentences = re.findall(r'[^.!?]+[.!?]+', re.sub(r'["“”*_#]', '', reply['message']['content']))
-    return ''.join(sentences[:2 if sentences and len(sentences[0].strip()) < 18 else 1]).strip()
+def react(i, won, hits):
+    """One line from model i about its round, given every hit in it as (victim, killer, weapon)."""
+    name = lambda j: ROSTER[j]['name']
+    news = f"{name(i)} {'won' if won else 'lost'}."
+    for victim, killer, kind in hits:
+        if i in (victim, killer):
+            news += f" {name(killer)} {HITS[kind].format('itself' if victim == killer else name(victim))}."
+    examples = LINES['won' if won else 'beat itself' if 'itself' in news else 'lost']
+    text = SCENE + ''.join(f'{told} {told.split()[0]} says: "{said}"\n' for told, said in examples) + f'{news} {name(i)} says: "'
+    for _ in range(4):  # the smallest ones, DeepSeek above all, often break off after a word or two
+        said = write_on(i, text, options={
+            'num_predict': 32, 'stop': ['"', '\n', '”'], 'temperature': 0.9, 'min_p': 0.05,
+            'repeat_last_n': 400, 'repeat_penalty': 1, 'presence_penalty': 1, 'frequency_penalty': 0.3,  # or they just repeat an example
+        })['response']
+        said = re.match(r'(.*[.!?])?', re.sub(r'["“”*_#]', '', said).strip())[0]  # whole sentences only
+        if len(said) > 14:
+            break
+    return said

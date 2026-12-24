@@ -21,14 +21,13 @@ import numpy as np
 import commander
 from commander import OLLAMA, ROSTER, WEAPONS
 from sim import (AFTER, AT_DODGE, ATTACK, BOMB, CAN_FIRE, CELLS, DODGE, H, HOMING, HOMING_AFTER, HOMING_LIFE, HZ, LASER, MUZZLE, NONE, ROUND, SHARD,
-                 SHELL_LIFE, SHELL_V, STEP, TANKS, W, Arena, cell_of, corners, futures, goal_cell, shots, steer)
+                 SHELL_LIFE, SHELL_V, STEP, TANKS, W, Arena, cell_of, corners, futures, goal_cell, shots, steer, way)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 4177
 URL = f'http://localhost:{PORT}'
 THINK_EVERY = 2.0  # seconds between orders; the rest of the CPU keeps the game smooth
-BREAK = 7.0  # seconds between rounds, while the page replays the last kill in slow motion and the models have their say
-HITS = ['shot {}', 'hit {} with a laser', 'hit {} with a gatling gun', 'hit {} with a missile', 'hit {} with a bomb', 'hit {} with a bomb']  # by weapon
+BREAK = 7.0  # seconds between rounds, while the page replays the last kill in slow motion and the winner has its say
 
 arena = Arena()
 lock = threading.Lock()
@@ -161,9 +160,8 @@ def pull_models():
 # ---- the two halves of a player
 
 def nearest_enemy(i):
-    here = cell_of(*arena.tank[0, i, :2])
     others = [j for j in range(TANKS) if j != i and arena.alive[0, j]]
-    return min(others, key=lambda j: arena.dist[0, here, cell_of(*arena.tank[0, j, :2])], default=None)
+    return min(others, key=lambda j: way(arena.dist[0], *arena.tank[0, i, :2], *arena.tank[0, j, :2]), default=None)
 
 
 def valid(i):
@@ -193,17 +191,16 @@ def command(i):
             time.sleep(0.05)
 
 
-def react(i, winner, hits):
-    """Tells model i how the round went for it and passes on what it has to say."""
-    who = lambda j: 'you' if j == i else ROSTER[j]['name']
-    news = ['You won.' if winner == i else 'You lost.' if winner is not None else 'Nobody won.']
-    for victim, killer, kind in hits:
-        if i in (victim, killer):
-            news.append(f"{'You' if killer == i else who(killer)} {HITS[kind].format('yourself' if victim == killer else who(victim))}.")
+def react(i, won, hits):
+    """Passes on what model i has to say about its round, unless the next one has begun by then."""
+    this_round = state['round']
     try:
-        send('line', i=i, text=commander.react(i, ' '.join(news)))
+        said = commander.react(i, won, hits)
     except OSError:
-        pass  # no line, then
+        return
+    with lock:
+        if state['round'] == this_round:
+            send('line', i=i, text=said)
 
 
 def wake():
@@ -327,6 +324,8 @@ def play_round():
                     score[k]['own' if k == i else 'kills'] += 1
                     hits.append((i, k, int(killer[i]) // TANKS))
                     events.append(['kill', *hits[-1]])
+                    if i in awake:
+                        threading.Thread(target=react, args=(i, False, hits[:]), daemon=True).start()
             t = arena.tank[0]
             frame = {
                 't': int(arena.clock[0, 0]),
@@ -358,8 +357,8 @@ def play_round():
     if winner is not None:
         score[winner]['wins'] += 1
     send('over', winner=winner, score=score)
-    for i in awake:
-        threading.Thread(target=react, args=(i, winner, hits), daemon=True).start()
+    if winner in awake:
+        threading.Thread(target=react, args=(winner, True, hits), daemon=True).start()
     time.sleep(BREAK)
 
 
