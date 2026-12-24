@@ -17,9 +17,6 @@ ROSTER = [
     {'name': 'GEMMA', 'model': 'gemma3:1b', 'label': 'Gemma 3 1B'},
     {'name': 'LLAMA', 'model': 'llama3.2:1b-instruct-q4_K_M', 'label': 'Llama 3.2 1B'},
     {'name': 'DEEPSEEK', 'model': 'deepseek-r1:1.5b', 'label': 'DeepSeek-R1 1.5B'},
-    {'name': 'FALCON', 'model': 'hf.co/tiiuae/Falcon-H1-0.5B-Instruct-GGUF:Q4_K_M', 'label': 'Falcon-H1 0.5B',
-     'order': (2, 7, 12, 4, 0, 11, 15, 14, 5, 9, 10, 6, 3, 8, 1, 13)},  # of the examples: it follows them better this way, 83 times out of 100 instead of 73
-    {'name': 'MINICPM', 'model': 'hf.co/openbmb/MiniCPM5-1B-GGUF:Q4_K_M', 'label': 'MiniCPM5 1B'},
 ]
 WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb']  # in the order sim.py numbers them
 
