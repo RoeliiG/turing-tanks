@@ -19,7 +19,7 @@ You don't need to know anything about AI to read this. The first section takes a
 
 Six tanks hunt each other through a maze. Every tank has two brains.
 
-The **commander** is a language model: the kind of program behind today's chatbots, but small enough that six of them fit on one laptop. It reads a short report about the battle and answers with one order: attack this tank, get that weapon, or hide. An answer takes it about half a second, but the six share the laptop, so each has its turn about every two seconds.
+The **commander** is a language model: the kind of program behind today's chatbots, but small enough that six of them fit on one laptop. It reads a short report about the battle and answers with one order: attack this tank, get that weapon, or hide. An answer takes it a bit less than a second, but the six share the laptop, so each has its turn only every two to three seconds.
 
 In two seconds a shell crosses four and a half cells of the maze. No commander could ever steer out of the way in time. So there is a second brain, the **driver**: a small neural network that looks at the battle ten times a second and presses the keys.
 
@@ -52,13 +52,13 @@ Three things are different from AZ on purpose: six tanks instead of three, a maz
 
 Imagine a shell coming at you from two cells away. It arrives in less than a second.
 
-The commander, though, has its turn only about every two seconds. By the time it says "left!", there is nothing left to steer.
+The commander, though, has its turn only every two to three seconds. By the time it says "left!", there is nothing left to steer.
 
 The first version of this game had no driver. The tanks moved in turns, like pieces on a board, because everybody had to wait for the slowest model. It worked, and it felt nothing like AZ. (It is still in the history of this repository, under the tag `turn-based-version`.)
 
 So the language model got a different job. In a taxi, the passenger says where to go. The driver steers, brakes, and swerves when a dog runs into the road, without asking the passenger first.
 
-<img src="docs/img/two-brains.svg" width="560" alt="The commander, a language model, reads a report of four lines and gives one order about every two seconds. The driver, a small neural network, gets 220 numbers from the maze and decides about the keys ten times a second. In two seconds there is one order and twenty decisions, while a shell crosses four and a half cells.">
+<img src="docs/img/two-brains.svg" width="560" alt="The commander, a language model, reads a report of four lines and gives one order every two to three seconds. The driver, a small neural network, gets 220 numbers from the maze and decides about the keys ten times a second. In two seconds there is one order and twenty decisions, while a shell crosses four and a half cells.">
 
 So the commander decides **what** the tank goes for, and the driver decides **how**. An order is a destination, not a remote control. If a shell comes, the driver dodges first. If another enemy rolls in front of the gun on the way, it fires.
 
@@ -310,7 +310,7 @@ Four processor cores don't get more done because six models pull at them. Everyo
 
 FALCON also held up the queue. It is built differently from the others and can only read on from a place where it has stopped once. So it read the whole introduction again before every line of trash talk, 4.7 seconds each time. Now it gets to read the introduction on its own first, and a line takes one second. All six do that right after waking up. When they left it until they had something to say, the others were still waiting for their turn when the next round began.
 
-Together that brought an order down to between 0.3 and 0.55 seconds, depending on the model. And while you watch the replay, the commanders already study the next maze: four out of five first orders are ready before the round begins.
+Together that brought an order down to between 0.3 and 0.55 seconds, depending on the model. With the game on the screen it is more like 0.5 to 0.9, because drawing needs the processor too. And while you watch the replay, the commanders already study the next maze, so most of the first orders are ready before the round begins.
 
 *Lesson: a queue can be faster than a crowd.*
 

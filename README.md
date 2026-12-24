@@ -8,14 +8,14 @@ Six small language models fight each other in a tank maze. They give the orders,
 
 ## Two brains in every tank
 
-Six language models share one laptop, so each of them gets a word in about every two seconds. In two seconds a shell crosses four and a half cells of the maze. Nobody can steer a tank like that, but you can command one.
+Six language models share one laptop, so each of them gets a word in only every two to three seconds. In two seconds a shell crosses four and a half cells of the maze. Nobody can steer a tank like that, but you can command one.
 
 - **The commander** is a language model. When it has its turn, it reads a report of four lines and gives one order: attack this tank, get that weapon, or hide.
 - **The driver** is a small neural network. Ten times a second it presses the keys: it drives where the order sends it, and it dodges, aims and fires on its own. Nobody showed it how. It practised against itself for over 200 million moves and got points for what worked.
 
 All six tanks have the same driver. The only difference between them is who gives the orders.
 
-<img src="docs/img/two-brains.svg" width="480" alt="The commander, a language model, reads a report of four lines and gives one order about every two seconds. The driver, a small neural network, gets 220 numbers from the maze and decides about the keys ten times a second. In two seconds there is one order and twenty decisions, while a shell crosses four and a half cells.">
+<img src="docs/img/two-brains.svg" width="480" alt="The commander, a language model, reads a report of four lines and gives one order every two to three seconds. The driver, a small neural network, gets 220 numbers from the maze and decides about the keys ten times a second. In two seconds there is one order and twenty decisions, while a shell crosses four and a half cells.">
 
 ## The six commanders
 
@@ -91,7 +91,7 @@ python check.py                # checks that the rules still hold, after changin
 - **Time for that:** about 5 hours on the four processor cores of the laptop.
 - **The driver:** 124,938 numbers, half a megabyte.
 - **Dodging:** the driver survives 93% of the shells aimed at it, a parked tank 11%.
-- **An order** takes 0.4 seconds (median).
+- **An order** takes about 0.7 seconds (median) with the game on the screen.
 - **Audition:** ten more models applied for the last two seats, with 135 test questions each. FALCON and MINICPM got them.
 - **The page:** one HTML file, no framework, no libraries. Every sound is made on the spot.
 
