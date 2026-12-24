@@ -1,9 +1,11 @@
 """Teaches the driver by reinforcement learning (PPO self-play): python train.py <minutes> [--resume]
 
 All seats share one network. In a quarter of the games half of them are driven by an older copy of it, so the
-driver has to beat its past selves too instead of chasing its own latest habit. Writes driver.npz.
+driver has to beat its past selves too instead of chasing its own latest habit. Writes driver.npz, and on the way
+the stages in drivers/ that the page can put in its place.
 """
 import os
+import shutil
 import sys
 import time
 
@@ -22,6 +24,7 @@ GAMMA, LAMBDA, CLIP = 0.995, 0.95, 0.2  # looks about 20 seconds ahead: a shell 
 WEAPONS = ('shell', 'laser', 'gatling', 'missile', 'bomb', 'shard')
 WIDTH = 256
 KEYS = (3, 5, 2)  # forward/back, left/right/tap left/tap right, fire
+STAGES = (0, 0.5, 1, 2, 4, 10)  # million moves after which a copy stays behind. Later ones win more, but look the same.
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'driver.npz')
 
 torch.set_num_threads(4)
@@ -71,6 +74,15 @@ def save(net, moves):
     os.replace(FILE + '.tmp.npz', FILE)  # never half a file
 
 
+def keep(net, moves, name):
+    """Leaves a stage behind: only the half that plays, in half the precision."""
+    folder = os.path.join(os.path.dirname(FILE), 'drivers')
+    if not moves:  # a new driver has a new past
+        shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder, exist_ok=True)
+    np.savez_compressed(os.path.join(folder, name), moves=moves, **{k: v.numpy().astype(np.float16) for k, v in net.pi.state_dict(prefix='pi.').items()})
+
+
 def bot(obs):
     """The yardstick: follows the route it is given and shoots when that would hit an enemy and not come back."""
     angle = np.arctan2(obs[:, AT_WAY + 1], obs[:, AT_WAY])
@@ -116,8 +128,10 @@ def main(minutes, resume):
     B |= {k: torch.zeros(shape) for k in ('logp', 'value', 'reward', 'done', 'live')}
     ours = torch.ones(GAMES, TANKS, dtype=torch.bool)
     ours[-OLD_GAMES:, HALF:] = False
-    start, steps, it = time.time(), 0, 0
+    start, steps, it, stages = time.time(), 0, 0, [m for m in STAGES if m * 1e6 >= before]
     while (spent := (time.time() - start) / 60 / minutes) < 1:
+        if stages and before + steps >= stages[0] * 1e6:
+            keep(net, before + steps, f'{stages.pop(0)}M.npz')
         rate = 3e-4 * heat * (1 - 0.85 * spent)
         opt.param_groups[0]['lr'] = rate
         entropy = 0.012 * heat * (1 - spent) + 0.002

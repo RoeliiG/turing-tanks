@@ -46,6 +46,14 @@ h2 { font-size: 1.28em; line-height: 1.1; margin-bottom: 2px; }
 #driver p { line-height: 1.18; color: #cbb06a; white-space: pre-line; }
 #driver b { font: italic 800 1.2em/1 Display, sans-serif; color: var(--page); }
 #brain { flex: 1; min-width: 0; height: 100%; }
+#driver figure { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+#driver figure canvas { width: 100%; min-height: 0; }
+#practice { --ink: #f6bd27; --page: #17140f; font-size: clamp(12.5px, 1.7cqi, 1em); position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; } /* relative: or the empty middle of #fighters takes its clicks */
+#practice[hidden] { display: none; }
+#practice .buttons { gap: 4px; }
+#practice button { min-height: 1.76em; padding: 0 .4em; border-width: 1px; }
+#practice button[aria-pressed=false]:hover { background: #f6bd2733; }
+@media (max-width: 1000px) { #practice .buttons { width: 100%; } #practice button { flex: auto; min-height: 36px; } }
 
 /* Three on each side of the arena, their tanks facing it. A card measures its text against its own size, so it fills any screen. */
 #fighters { grid-area: 2 / 1 / 4 / 4; min-height: 0; list-style: none; padding: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / subgrid; grid-auto-flow: column; }
@@ -147,7 +155,10 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
   </div>
   <section id="driver">
     <div><h2></h2><p></p><p>Order: <b></b></p></div>
-    <canvas id="brain" role="img" aria-label="The driver network at work: what it senses, its neurons, and the keys it presses."></canvas>
+    <figure>
+      <p id="practice" hidden>Drivers after this many moves <span class="buttons"></span></p>
+      <canvas id="brain" role="img" aria-label="The driver network at work: what it senses, its neurons, and the keys it presses."></canvas>
+    </figure>
   </section>
   <ol id="fighters"></ol>
 </main>
@@ -188,13 +199,14 @@ function connect() {
     if (m.type === 'frame') return live.list.push(m);
     if (m.type === 'hello') {
       ({ roster, setup, hz: HZ, w: W, height: H } = m);
-      net = { ...m.brain, weights: m.brain.weights.map((w) => Int8Array.from(atob(w), (c) => c.charCodeAt(0))) };
+      practise(m.brain, m.stages);
       build();
       startRound(m);
       sit(m.page);
       m.minds.forEach((mind, i) => mind && showMind(i, mind));
       if (m.frame) { live.list.push(m.frame); show(m.frame, m.frame); }
-    } else if (m.type === 'setup') setup = m.text;
+    } else if (m.type === 'driver') practise(m.brain);
+    else if (m.type === 'setup') setup = m.text;
     else if (m.type === 'round') startRound(m);
     else if (m.type === 'mind') showMind(m.i, m.mind);
     else if (m.type === 'line') lines[m.i] = m.text;
@@ -326,7 +338,7 @@ function notice() {
   text(aside, told ? told.aside : over && !lost && !paused ? verdict() : '');
   $('notice').hidden = !news.textContent;
   $('notice').classList.toggle('high', told ? told.y > H / 2 : !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
-  text($('pitch').firstChild, setup ? `${setup}. Until then every driver goes for the closest enemy.` : tape ? 'Six language models give the orders, a self-taught neural network drives and shoots.' : net ? `Six language models on this laptop give the orders. A neural network that taught itself over ${Math.round(net.moves / 1e6)} million moves drives, dodges and shoots.` : '');
+  text($('pitch').firstChild, setup ? `${setup}. Until then every driver goes for the closest enemy.` : tape ? 'Six language models give the orders, a self-taught neural network drives and shoots.' : net ? `Six language models on this laptop give the orders. A neural network that ${net.moves ? `taught itself over ${millions(net.moves)} million moves` : 'has not learned anything yet'} drives, dodges and shoots.` : '');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.
@@ -629,6 +641,23 @@ function drawBrain(f = shown) {
     if (wish) { b.fillStyle = color; b.font = `600 ${Math.min(key * 0.52, 14 * devicePixelRatio)}px Text`; b.fillText(who, room + aside + pad / 2, head - key * 0.4); }
   }
 }
+
+// ---- the time machine: drivers with less practice, for all six tanks at once
+const millions = (moves) => (moves < 1e6 ? +(moves / 1e6).toFixed(1) : Math.round(moves / 1e6));
+function practise(brain, stages) {
+  net = { ...brain, weights: brain.weights.map((w) => Int8Array.from(atob(w), (c) => c.charCodeAt(0))) };
+  const buttons = $('practice').lastElementChild;
+  if (stages?.length > 1 && !tape) { // a recording cannot switch drivers
+    buttons.innerHTML = stages.map((n) => `<button value="${n}">${millions(n)}${n ? 'M' : ''}</button>`).join('');
+    $('practice').hidden = false;
+  }
+  for (const button of buttons.children) button.ariaPressed = +button.value === net.moves;
+}
+$('practice').onclick = ({ target }) => {
+  if (!target.value) return;
+  if (paused) act('pause');
+  fetch(`driver/${target.value}`, { method: 'POST' }).catch(() => {}); // without a server the page says so already
+};
 
 // ---- sound, all made on the spot: [wave, from Hz, to Hz, seconds, loudness, delay]
 const SOUNDS = {

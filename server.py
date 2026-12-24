@@ -2,6 +2,7 @@
 import atexit
 import base64
 import ctypes
+import glob
 import json
 import math
 import os
@@ -82,7 +83,10 @@ class Page(BaseHTTPRequestHandler):
         """Any website open in this browser can post to this port, so only our own page is listened to."""
         host, size = self.headers.get('host'), self.headers.get('content-length', '')
         ours = host in (f'localhost:{PORT}', f'127.0.0.1:{PORT}') and self.headers.get('origin') == f'http://{host}'
-        ok = self.path == '/drive' and ours and size.isdecimal() and int(size) < 200 and drive(self.rfile.read(int(size)))
+        ok = ours and size.isdecimal() and int(size) < 200
+        if ok:
+            body = self.rfile.read(int(size))
+            ok = drive(body) if self.path == '/drive' else change_driver(self.path)
         self.send_response(204 if ok else 400)
         if not ok:
             self.send_header('connection', 'close')  # its body may still be waiting to be read
@@ -96,7 +100,7 @@ class Page(BaseHTTPRequestHandler):
         q = queue.Queue(HZ * 5)
         with lock:
             hello = {'type': 'hello', 'roster': ROSTER, 'setup': state['setup'], 'minds': minds, 'w': W, 'height': H, 'hz': HZ, 'brain': driver.brain,
-                     'frame': state['frame'], 'page': id(q), **scene()}
+                     'stages': [d.brain['moves'] for d in stages], 'page': id(q), 'frame': state['frame'], **scene()}
             viewers.add(q)
             wheel[id(q)] = None
         try:
@@ -253,9 +257,9 @@ def wake():
 class Driver:
     """The network trained by train.py, in plain numpy."""
 
-    def __init__(self):
-        w = np.load(os.path.join(HERE, 'driver.npz'))
-        self.layers = [(w[f'pi.{n}.weight'].T, w[f'pi.{n}.bias']) for n in (0, 2, 4)]
+    def __init__(self, file):
+        w = np.load(file)
+        self.layers = [(w[f'pi.{n}.weight'].T.astype(np.float32), w[f'pi.{n}.bias'].astype(np.float32)) for n in (0, 2, 4)]
         # The page draws the strongest signals running through the network, so it needs the weights too. One byte each will do.
         self.brain = {'sizes': [len(self.layers[0][0])] + [len(b) for _, b in self.layers], 'moves': int(w['moves']) if 'moves' in w else 0,
                       'weights': [base64.b64encode((m / abs(m).max() * 127).round().astype(np.int8).tobytes()).decode() for m, _ in self.layers]}
@@ -281,7 +285,23 @@ class Driver:
         return (35.5 + 45 * (1 + np.concatenate([layer[i] for layer in self.seen]).clip(-1, 1))).astype(np.uint8).tobytes().decode()
 
 
-driver = Driver()
+driver = Driver(os.path.join(HERE, 'driver.npz'))
+# What the page can put into all six tanks, least practised first. The files in the repository are the early days of a second driver, which started from zero in this
+# arena and stopped at 10 million moves. They are not the past of driver.npz: that one grew up with four tanks and fewer senses, so its early days cannot drive here.
+stages = sorted(map(Driver, glob.glob(os.path.join(HERE, 'drivers', '*.npz'))), key=lambda d: d.brain['moves']) + [driver]
+
+
+def change_driver(path):
+    """Puts the driver with that much practice into all six tanks: /driver/<moves>"""
+    global driver
+    for stage in stages:
+        if path == f"/driver/{stage.brain['moves']}":
+            with lock:
+                driver = stage
+                send('driver', brain=stage.brain)
+            return True
+
+
 line, line9 = np.empty((12, 2)), np.empty((9, DODGE // 2 + 1, 2))
 
 
