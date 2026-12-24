@@ -1,6 +1,7 @@
 """Runs the match and streams it to the page: python server.py"""
 import atexit
 import base64
+import contextlib
 import ctypes
 import glob
 import json
@@ -269,6 +270,11 @@ def wake():
             awake.append(i)
             threading.Thread(target=command, args=(i,), daemon=True).start()
         setup(f"{', '.join(missing)} can't join: {why}. Start the game again for another try" if missing else '')
+        for how in ('lost', 'won'):  # they need this for their first lines, and to read it then would hold up everybody's orders for the next round
+            for i in awake:
+                time.sleep(1)  # the others want their turn as well
+                with contextlib.suppress(OSError), turn:
+                    commander.rehearse(i, how)
     except Exception as error:
         setup(str(error))
 

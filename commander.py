@@ -153,6 +153,16 @@ known = set()  # the beginnings that a model has read
 lately = [collections.deque(maxlen=5) for _ in ROSTER]  # what each of them said, without the names
 
 
+def rehearse(i, how):
+    """The beginning of the trash talk. Model i reads it on its own the first time, because Falcon can only go on from where it stopped
+    reading once. Without this stop it reads all of it again for every line."""
+    start = SCENE + ''.join(f'{told} {told.split()[0]} says: "{said}"\n' for told, said in LINES[how])
+    if (i, how) not in known:
+        write_on(i, start, options={'num_predict': 1})
+        known.add((i, how))
+    return start
+
+
 def react(i, won, hits):
     """One line from model i about its round, given every hit in it as (victim, killer, weapon, bounces)."""
     name = lambda j: ROSTER[j]['name']
@@ -161,11 +171,7 @@ def react(i, won, hits):
         if i in (victim, killer):
             wall = ' off a wall' if bounces and kind <= 2 and victim != killer else ''
             news += f" {name(killer)} {HITS[kind].format('itself' if victim == killer else name(victim))}{wall}."
-    how = 'won' if won else 'beat itself' if 'itself' in news else 'lost'
-    start = SCENE + ''.join(f'{told} {told.split()[0]} says: "{said}"\n' for told, said in LINES[how])
-    if (i, how) not in known:  # Falcon can only go on from where it stopped reading once. Without this stop it reads all of it again for every line.
-        write_on(i, start, options={'num_predict': 1})
-        known.add((i, how))
+    start = rehearse(i, 'won' if won else 'beat itself' if 'itself' in news else 'lost')
     for _ in range(3):  # the smallest ones, DeepSeek above all, often break off after a word or two, or say the same thing again
         said = write_on(i, start + f'{news} {name(i)} says: "', options={
             'num_predict': 32, 'stop': ['"', '\n', '”'], 'temperature': 0.9, 'min_p': 0.05,
