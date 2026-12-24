@@ -51,6 +51,7 @@ AT_HUNT = AT_CRATE + 7
 AT_HABIT = AT_HUNT + 3
 OBS = AT_HABIT + 2
 FORESEE, DODGE = 30, 24  # ticks of shell flight a driver sees ahead, and ticks of its own driving
+REACT = 10  # ticks before a driver notices somebody else's shot, about as long as a person needs. Without it long shots never land.
 
 
 # ---- walls. v[y, x] is the wall on grid line x beside row y; h[y, x] the wall on grid line y over column x.
@@ -566,6 +567,7 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
         if shell[n, 4] <= 0:
             continue
         x, y, vx, vy, life = shell[n]
+        fresh = kind[n] != SHARD and life > (BULLET_LIFE if kind[n] == GATLING else SHELL_LIFE) - REACT
         for t in range(int(min(FORESEE, life))):
             if kind[n] == HOMING and life - t < HOMING_LIFE - HOMING_AFTER:
                 vx, vy, after[n] = steer(nxt, dist, tank, alive, x, y, vx, vy)
@@ -573,7 +575,7 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
             path[n, t, 0], path[n, t, 1] = x, y
             for j in range(TANKS):
                 dx, dy = x - tank[j, 0], y - tank[j, 1]
-                if alive[j] and abs(dx) < 2 and abs(dy) < 2:
+                if alive[j] and abs(dx) < 2 and abs(dy) < 2 and (own[n] == j or not fresh):
                     d = hull(dx, dy, cs[j], sn[j])
                     if d < near[n, j] - 1e-6:
                         near[n, j], when[n, j] = d, t
@@ -655,7 +657,8 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
             o[k + 5], o[k + 6] = (move[j, 0] * c + move[j, 1] * s) / FORWARD, (-move[j, 0] * s + move[j, 1] * c) / FORWARD
             o[k + 7] = dist[here, cell_of(tank[j, 0], tank[j, 1])] / 10
             o[k + 8] = sees(v, h, x, y, tank[j, 0], tank[j, 1])
-            o[k + 9], o[k + 10] = left[j] == 0, left[j] / SHELL_LIFE
+            reload = left[j] if left[j] <= SHELL_LIFE - REACT else 0
+            o[k + 9], o[k + 10] = reload == 0, reload / SHELL_LIFE
             if power[j] or burst[j]:
                 o[k + 10 + (power[j] if power[j] else GATLING)] = 1
             o[k + 15] = aimed[j] == i
@@ -735,9 +738,10 @@ def progress(dist, tank, alive, power, item, goal, i):
         for j in range(TANKS):
             if j != i and alive[j]:
                 close = min(close, dist[here, cell_of(tank[j, 0], tank[j, 1])])
-        return 0.07 * close
+        return 0.12 * close
     target = goal_cell(dist, tank, alive, power, item, goal, i)
-    return 0.0 if target < 0 else -0.07 * min(12, dist[here, target])
+    # Two cells is close enough to an enemy. Rewarded all the way, drivers ram each other and fire at contact.
+    return 0.0 if target < 0 else -0.12 * max(2 if goal[i, 0] == ATTACK else 0, min(12, dist[here, target]))
 
 
 @njit(parallel=True, cache=True)
@@ -767,6 +771,8 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                 continue
             if stuck[e, i]:
                 reward[e, i] -= 0.01
+            if np.hypot(move[e, i, 0], move[e, i, 1]) < FORWARD / 4:
+                reward[e, i] -= 0.015  # or two tanks sit waiting for each other to come round the corner
             if got[i]:
                 reward[e, i] += 0.5 if goal[e, i, 0] == GRAB and item[e, goal[e, i, 1], 2] == 0 else 0.1
             if alive[e, i]:
@@ -781,7 +787,8 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                     tally[e, i, 2] += 1
                     tally[e, i, 12 + what] += 1
                 else:
-                    reward[e, k] += 1.5 if goal[e, k, 0] == ATTACK and goal[e, k, 1] == i else 1.0
+                    far = np.hypot(tank[e, k, 0] - tank[e, i, 0], tank[e, k, 1] - tank[e, i, 1])  # long shots pay more: they are worth watching
+                    reward[e, k] += min(1.5, max(0.2, far - 0.5)) * (1.5 if goal[e, k, 0] == ATTACK and goal[e, k, 1] == i else 1.0)
                     tally[e, k, 0] += 1
                     tally[e, k, 6 + what] += 1
         left = alive[e].sum()

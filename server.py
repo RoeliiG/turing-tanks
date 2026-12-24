@@ -118,7 +118,7 @@ def start_ollama():
     process = subprocess.Popen([exe, 'serve'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={
         **os.environ, 'OLLAMA_HOST': OLLAMA.split('//')[1], 'OLLAMA_MAX_LOADED_MODELS': '4', 'OLLAMA_NUM_PARALLEL': '1', 'OLLAMA_KEEP_ALIVE': '30m',
         'LLAMA_ARG_SWA_FULL': '1',  # without it Gemma re-reads its whole prompt every time, 10 times slower
-    }, creationflags=getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0))  # the models get what the game and the browser leave over
+    })
     tie(process)
     for _ in range(60):
         if up():
@@ -128,12 +128,14 @@ def start_ollama():
 
 
 def tie(process):
-    """Ends Ollama together with this program, however that ends. Its model processes hold gigabytes and outlive a plain kill."""
+    """Ends Ollama together with this program, however that ends: its model processes hold gigabytes and outlive a plain kill.
+    Also keeps those processes below normal priority. Left alone they raise themselves above the game and the browser."""
     if sys.platform != 'win32':
         atexit.register(process.terminate)
         return
-    kernel, limits = ctypes.windll.kernel32, bytearray(144)  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION, with only its LimitFlags set:
-    struct.pack_into('<I', limits, 16, 0x2000)  # KILL_ON_JOB_CLOSE. Windows closes the job when we are gone, even if the window was just shut.
+    kernel, limits = ctypes.windll.kernel32, bytearray(144)  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION, with only these set:
+    struct.pack_into('<I', limits, 16, 0x2000 | 0x20)  # KILL_ON_JOB_CLOSE, which also works when our window is just shut, and PRIORITY_CLASS:
+    struct.pack_into('<I', limits, 56, 0x4000)  # below normal
     kernel.CreateJobObjectW.restype = ctypes.c_void_p
     job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
     kernel.SetInformationJobObject(job, 9, (ctypes.c_char * 144).from_buffer(limits), 144)
@@ -175,18 +177,17 @@ def command(i):
             ready = state['live'] and viewers and arena.alive[0, i] and arena.alive[0].sum() > 1
             if ready:
                 this_round = state['round']
-                me, options = commander.look(arena, i)
+                told, orders = commander.look(arena, i)
         if not ready:
             time.sleep(0.05)
             continue
         started = time.perf_counter()
-        order, took, asked = commander.ask(i, me, options)
+        order, chances, took = commander.ask(i, told, orders)
         with lock:
             if state['round'] == this_round and arena.alive[0, i]:
                 if order:
-                    arena.goal[0, i] = order['goal']
-                minds[i] = {'order': order and order['name'], 'ms': round(took * 1000), 'asked': asked,
-                            'options': [[o['name'], round(o['p'], 3)] for o in sorted(options, key=lambda o: -o['p'])[:3]]}
+                    arena.goal[0, i] = orders[order]
+                minds[i] = {'order': order, 'ms': round(took * 1000), 'asked': told, 'options': chances[:3]}
                 send('mind', i=i, mind=minds[i])
         while time.perf_counter() - started < THINK_EVERY and valid(i) and state['round'] == this_round:
             time.sleep(0.05)
@@ -212,10 +213,8 @@ def wake():
         start_ollama()
         pull_models()
         setup('Waking the four models')
-        for i in range(TANKS):  # one at a time: the first answer includes loading the model and reading its briefing
-            with lock:
-                me, options = commander.look(arena, i)
-            commander.ask(i, me, options, timeout=300)
+        for i in range(TANKS):  # one at a time: the first question loads the model and has it read its briefing
+            commander.ask(i, '', {}, timeout=300)
             awake.append(i)
             threading.Thread(target=command, args=(i,), daemon=True).start()
         setup('')

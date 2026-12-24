@@ -13,7 +13,7 @@
 ::selection { background: var(--ink); color: var(--page); }
 body { background: var(--page); color: var(--ink); font: 600 15px/1.35 Text, sans-serif; font-variant-numeric: tabular-nums; }
 main { height: 100dvh; padding: 12px 24px 16px; display: grid; justify-content: center; gap: 12px 24px;
-  grid-template: auto auto minmax(96px, 150px) / auto minmax(330px, 480px); align-content: start; }
+  grid-template: auto auto minmax(112px, 150px) / auto minmax(330px, 480px); align-content: start; }
 header { grid-column: 1 / -1; min-height: 44px; display: flex; align-items: center; gap: 8px 24px; }
 h1, h2, .name, .wins, #notice, .pick:first-child { font-family: Display, sans-serif; font-weight: 800; font-style: italic; }
 h1 { font-size: 34px; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
@@ -26,7 +26,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .buttons button[aria-pressed=true] { background: var(--ink); color: var(--page); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-#stage { position: relative; width: min(100vw - 402px, (100dvh - 192px) / .606); max-width: 1640px; }
+#stage { position: relative; width: min(100vw - 402px, (100dvh - 208px) / .606); max-width: 1640px; }
 #maze { display: block; width: 100%; aspect-ratio: 10.15 / 6.15; }
 #notice { position: absolute; inset: auto 0 8%; margin: auto; width: fit-content; max-width: 88%; padding: 8px 24px 10px; background: var(--ink); color: var(--page); font-size: clamp(20px, 2.6vw, 36px); line-height: 1.1; text-align: center; text-wrap: balance; }
 #notice[hidden] { display: none; }
@@ -34,9 +34,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #notice q:empty { display: none; }
 
 #driver { grid-column: 1; width: 0; min-width: 100%; background: var(--ink); color: var(--page); padding: 10px 14px; display: flex; gap: 20px; }
-#driver div { width: 186px; flex: none; align-self: center; }
-h2 { font-size: 20px; line-height: 1.1; }
-#driver p { margin-top: 5px; font-size: 13px; line-height: 1.35; color: #cbb06a; }
+#driver div { width: 204px; flex: none; align-self: center; }
+h2 { font-size: 16px; line-height: 1.1; margin-bottom: 2px; }
+#driver p { font-size: 13px; line-height: 1.2; color: #cbb06a; white-space: pre-line; }
+#driver b { font: italic 800 15px/1 Display, sans-serif; color: var(--page); }
 #brain { flex: 1; min-width: 0; height: 100%; }
 
 #fighters { grid-area: 2 / 2 / 4; min-height: 0; list-style: none; padding: 0; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); }
@@ -102,7 +103,7 @@ li { min-height: 0; }
     <p id="notice" role="status" hidden><span></span><q></q></p>
   </div>
   <section id="driver">
-    <div><h2></h2><p></p></div>
+    <div><h2></h2><p></p><p>Order: <b></b></p></div>
     <canvas id="brain" role="img" aria-label="The driver network at work: what it senses, its neurons, and the keys it presses."></canvas>
   </section>
   <ol id="fighters"></ol>
@@ -127,7 +128,7 @@ let source = null, paused = false, setup = '', lost = false, over = null;
 const live = { list: [], at: 0 }; // frames still to show, and the tick on screen
 let past = [], film = null, lastKill = null; // frames already shown, and the replay cut from them
 let now = 0, last = 0, built = 0; // show time in ticks: a replay slows it down
-let bits = [], fx = [], scorch = [], trails = new Map(), crates = new Map(), kick = [0, 0, 0, 0], fate = [], lines = [], shake = 0;
+let bits = [], fx = [], scorch = [], trails = new Map(), crates = new Map(), kick = [0, 0, 0, 0], fate = [], lines = [], minds = [], shake = 0;
 let seen = null, follow = 0, picked = null, xray = true, audio = null, master = null, hiss = null;
 let cam = { x: W / 2, y: H / 2, z: 1 };
 const ground = new OffscreenCanvas(W * 160, H * 160), dirt = ground.getContext('2d'); // the floor and the tracks left on it
@@ -164,7 +165,7 @@ document.addEventListener('visibilitychange', sync);
 function startRound(m) {
   if (m.round !== round) {
     Object.assign(live, { list: [], at: 0 });
-    past = []; bits = []; fx = []; scorch = []; fate = []; lines = []; film = lastKill = null;
+    past = []; bits = []; fx = []; scorch = []; fate = []; lines = []; minds = []; film = lastKill = null;
     trails.clear(); crates.clear();
     built = now; cam = { x: W / 2, y: H / 2, z: 1 };
     dirt.fillStyle = FLOOR; dirt.fillRect(0, 0, ground.width, ground.height);
@@ -221,7 +222,7 @@ function fill(li, mind) {
   text(li.querySelector('.facts').lastChild, mind ? `answered in ${(mind.ms / 1000).toFixed(1)} s` : '');
   li.title = mind?.asked ?? '';
 }
-const showMind = (i, mind) => fill(rows()[i], mind);
+const showMind = (i, mind) => { minds[i] = mind; fill(rows()[i], mind); };
 function showTanks(a) {
   rows().forEach((li, i) => {
     const card = li.firstChild, gun = a.k[i]?.[3] ?? 0;
@@ -232,8 +233,11 @@ function showTanks(a) {
     text(li.querySelector('.fate'), fate[i] ?? 'Out'); text(li.querySelector('q'), lines[i] ?? '');
     card.classList.toggle('says', !!lines[i]);
   });
-  text($('driver').querySelector('h2'), `${roster[follow].name}'s driver`);
-  text($('driver').querySelector('p'), `${net.sizes[0]} senses, ${net.sizes[1] + net.sizes[2]} neurons, 5 keys.${net.moves ? ` Taught itself over ${Math.round(net.moves / 1e6)} million moves.` : ''}`);
+  // The very text the followed model was asked to finish, and how it did.
+  const [title, report, answer] = $('driver').firstElementChild.children, { name } = roster[follow], mind = minds[follow];
+  text(title, `${name} reads`);
+  text(report, mind ? mind.asked.replace('\nOrder:', '') : `Nothing yet. Its driver goes for the closest enemy until ${name} gives an order.`);
+  text(answer.lastChild, mind?.order ?? 'no clear answer'); answer.hidden = !mind;
   text($('clock'), `Round ${round}, ${Math.floor(a.t / HZ)} s`);
 }
 function notice() {
@@ -241,7 +245,7 @@ function notice() {
   text(news, lost ? 'Lost the server. Start it again and this page reconnects.' : paused ? 'Paused' : over ? (over.winner === null ? 'Nobody survives this one' : `${roster[over.winner].name} wins the round`) : '');
   text(line, (over && !lost && !paused && lines[over.winner]) || '');
   $('notice').hidden = !news.textContent;
-  text($('pitch'), setup ? `${setup}. Until then every driver goes for the nearest enemy.` : 'Four language models on this laptop give the orders. A neural network that taught itself to drive presses the keys.');
+  text($('pitch'), setup ? `${setup}. Until then every driver goes for the nearest enemy.` : net ? `Four language models on this laptop give the orders. A neural network that taught itself over ${Math.round(net.moves / 1e6)} million moves drives, dodges and shoots.` : '');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.
