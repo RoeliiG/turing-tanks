@@ -25,8 +25,8 @@ canvas { display: block; width: 100%; aspect-ratio: 8.2 / 6.2; border-radius: 14
 #notice { position: absolute; inset: auto 0 9%; margin: auto; width: fit-content; max-width: 88%; padding: 10px 24px 12px; border-radius: 10px; background: var(--ink); color: var(--box); font: italic 800 clamp(20px, 2.6vw, 34px)/1.15 Display, sans-serif; text-align: center; text-wrap: balance; }
 #notice:empty { display: none; }
 ol { list-style: none; padding: 0; }
-li { padding: 14px 0 16px; border-top: 2px solid var(--box-deep); display: grid; grid-template-columns: 44px 1fr auto; gap: 0 12px; align-items: center; min-height: 176px; align-content: start; }
-li:first-child { border-top: 0; padding-top: 0; }
+li { padding: 14px 0 16px; border-top: 2px solid var(--box-deep); display: grid; grid-template-columns: 44px 1fr auto; gap: 0 12px; align-items: center; min-height: 198px; align-content: start; }
+li:first-child { border-top: 0; padding-top: 0; min-height: 184px; }
 .badge { width: 44px; height: 36px; border-radius: 8px; color: #fff; display: grid; place-items: center; font: italic 800 22px/1 Display, sans-serif; }
 h2 { font: italic 800 21px/1.1 Display, sans-serif; }
 .model, .facts { color: var(--ink-soft); font-size: 14px; }
@@ -45,7 +45,7 @@ li.out .picks { display: none; }
 @media (max-width: 1000px) {
   main { grid-template-columns: minmax(0, 1fr); padding: 14px 14px 24px; }
   h1 { font-size: 30px; width: 100%; }
-  li { min-height: 0; }
+  li, li:first-child { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .pick i { transition: none; } }
 </style>
@@ -65,7 +65,7 @@ li.out .picks { display: none; }
   <ol id="fighters"></ol>
 </main>
 <script type="module">
-import { W, H, TICKS, MAX_TURNS, DIRS, TANK_R, beginTurn, tick } from '/game.mjs';
+import { W, H, TICKS, MAX_TURNS, SUDDEN_DEATH, DIRS, beginTurn, tick } from '/game.mjs';
 
 const COLORS = ['#d5302c', '#1463d6', '#0b7f58', '#8433c4'];
 const INK = '#231f1a';
@@ -118,7 +118,8 @@ $('replay').onclick = () => {
 };
 function stopReplay() {
   queue = replaying.live; now = replaying.resume; if (now) now.at = null;
-  replaying = false; effects = []; treads = []; pose = [];
+  replaying = false; effects = []; treads = [];
+  pose = now ? now.s.tanks.map((k) => ({ angle: k.angle, turret: k.turret })) : [];
   $('pause').disabled = false; $('replay').textContent = 'Replay last round';
   if (now) showMinds(now.turn);
   sync(); notice();
@@ -135,7 +136,7 @@ function showStats(list) {
   document.querySelectorAll('.wins').forEach((el, i) => { el.innerHTML = `${list[i].wins}<small>${list[i].wins === 1 ? 'win' : 'wins'}</small>`; });
 }
 function showMinds(turn) {
-  $('clock').textContent = `Round ${turn.round}, turn ${turn.state.turn + 1} of ${MAX_TURNS}${replaying ? ', replay' : ''}`;
+  $('clock').textContent = `Round ${turn.round}, turn ${turn.state.turn + 1} of ${MAX_TURNS}${turn.state.turn >= SUDDEN_DEATH ? ', sudden death: lasers for all' : ''}${replaying ? ', replay' : ''}`;
   [...$('fighters').children].forEach((li, i) => {
     const mind = turn.minds[i];
     li.classList.toggle('out', !mind);
@@ -150,6 +151,7 @@ function showMinds(turn) {
 }
 function notice() {
   let text = setup;
+  if (!now) $('clock').textContent = setup ? 'Getting ready' : 'Round starting';
   if (!text && now?.done && now.turn.over) text = now.turn.winner === null ? 'Nobody survives this one' : `${roster[now.turn.winner].name} wins the round`;
   else if (!text && !now && !queue.length) text = 'The models are choosing their first move';
   if (!text && paused) text = 'Paused';
@@ -242,7 +244,7 @@ function drawTank(k, i, f) {
   box(-0.28, -0.25, 0.56, 0.5, 0.07, INK); g.shadowColor = 'transparent';
   box(-0.26, -0.17, 0.53, 0.34, 0.06, COLORS[i]);
   g.restore(); g.save(); g.rotate(p.turret);
-  box(0, -0.05, 0.4, 0.1, 0.03, k.power ? '#f6bd27' : INK);
+  box(0, -0.055, 0.45, 0.11, 0.03, k.power ? '#f6bd27' : INK);
   g.restore();
   g.fillStyle = COLORS[i]; g.strokeStyle = INK; g.lineWidth = 0.035;
   g.beginPath(); g.arc(0, 0, 0.155, 0, 7); g.fill(); g.stroke();

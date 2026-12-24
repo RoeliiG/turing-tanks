@@ -2,14 +2,15 @@
 // Units are maze cells and turns. State is plain JSON, and a turn is deterministic given the actions.
 export const W = 8, H = 6;
 export const TICKS = 30; // per turn
-export const TANK_R = 0.3;
+const TANK_R = 0.3;
 const FIRE_TICK = 5; // the turret swings round before it fires
 const SHELL_R = 0.06;
 const SHELL_SPEED = 2 / TICKS; // twice as fast as a tank
 const SHELL_LIFE = 5 * TICKS;
 const LASER_STEPS = 7 * TICKS;
 const MAX_SHELLS = 3;
-export const MAX_TURNS = 50;
+export const SUDDEN_DEATH = 20; // good dodgers can circle forever, so from this turn everyone has a laser
+export const MAX_TURNS = 40;
 export const POWERS = ['laser', 'spread', 'shield'];
 export const DIRS = { north: [0, -1, 1], east: [1, 0, 2], south: [0, 1, 4], west: [-1, 0, 8] };
 const OPPOSITE = { 1: 4, 2: 8, 4: 1, 8: 2 };
@@ -50,7 +51,9 @@ export function newRound(count = 4) {
 
 export const legalMoves = (s, t) => Object.keys(DIRS).filter((d) => isOpen(s, t.x, t.y, DIRS[d][2]));
 
-export function spawnItem(s) {
+// Call before each turn.
+export function resupply(s) {
+  if (s.turn >= SUDDEN_DEATH) for (const t of s.tanks) t.power = 'laser';
   if (s.items.length >= 2 || s.turn % 4 !== 2) return;
   const free = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)

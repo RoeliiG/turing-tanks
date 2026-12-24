@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
-import { isOver, newRound, playTurn, spawnItem } from './game.mjs';
+import { isOver, newRound, playTurn, resupply } from './game.mjs';
 import { OLLAMA, ROSTER, decide } from './agents.mjs';
 
 const PORT = 4177;
@@ -102,7 +102,7 @@ async function playRound() {
   log = [];
   while (!isOver(s)) {
     await viewer();
-    spawnItem(s);
+    resupply(s);
     const started = performance.now();
     const minds = await Promise.all(s.tanks.map((t, i) => (t.alive ? decide(s, i) : null)));
     const ms = Math.round(performance.now() - started);
