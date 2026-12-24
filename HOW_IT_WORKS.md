@@ -19,9 +19,9 @@ You don't need to know anything about AI to read this. The first section takes a
 
 Six tanks hunt each other through a maze. Every tank has two brains.
 
-The **commander** is a language model: the kind of program behind today's chatbots, but small enough that six of them fit on one laptop. It reads a short report about the battle and answers with one order: attack this tank, get that weapon, or hide. An answer takes it about a second.
+The **commander** is a language model: the kind of program behind today's chatbots, but small enough that six of them fit on one laptop. It reads a short report about the battle and answers with one order: attack this tank, get that weapon, or hide. An answer takes it about half a second, but the six share the laptop, so each has its turn about every two seconds.
 
-In that second a shell crosses more than two cells of the maze. No commander could ever steer out of the way in time. So there is a second brain, the **driver**: a small neural network that looks at the battle ten times a second and presses the keys.
+In two seconds a shell crosses four and a half cells of the maze. No commander could ever steer out of the way in time. So there is a second brain, the **driver**: a small neural network that looks at the battle ten times a second and presses the keys.
 
 Nobody programmed the driver to aim, to dodge or to shoot off a wall. It began by pressing random keys. It got points when things went well, lost points when they didn't, and practised against itself for [[million moves]] million moves. The rest it worked out on its own.
 
@@ -46,21 +46,23 @@ Every three seconds or so a crate with a special weapon appears:
 | Missile | Flies straight for two seconds, then hunts whoever is nearest by road. That can be the tank that fired it. |
 | Bomb | Flies like a shell until you press fire again. Then it bursts into 24 splinters. |
 
-Two things are different from AZ on purpose: there are six tanks instead of three, and so the maze is bigger, 12 by 7 cells. It is a new one every round.
+Three things are different from AZ on purpose: six tanks instead of three, a maze of 12 by 7 cells, and crates that come a little more often. The maze is a new one every round.
 
 ## Why every tank has two brains
 
 Imagine a shell coming at you from two cells away. It arrives in less than a second.
 
-A language model on a laptop needs about that long to say anything at all. By the time it has said "left!", there is nothing left to steer.
+The commander, though, has its turn only about every two seconds. By the time it says "left!", there is nothing left to steer.
 
-You could look for a faster model. It is better to give it a different job. In a taxi, the passenger says where to go. The driver steers, brakes, and swerves when a dog runs into the road, without asking the passenger first.
+The first version of this game had no driver. The tanks moved in turns, like pieces on a board, because everybody had to wait for the slowest model. It worked, and it felt nothing like AZ. (It is still in the history of this repository, under the tag `turn-based-version`.)
+
+So the language model got a different job. In a taxi, the passenger says where to go. The driver steers, brakes, and swerves when a dog runs into the road, without asking the passenger first.
 
 <img src="docs/img/two-brains.svg" width="560" alt="The commander, a language model, reads a report of four lines and gives one order about every two seconds. The driver, a small neural network, gets 220 numbers from the maze and decides about the keys ten times a second. In two seconds there is one order and twenty decisions, while a shell crosses four and a half cells.">
 
 So the commander decides **what** the tank goes for, and the driver decides **how**. An order is a destination, not a remote control. If a shell comes, the driver dodges first. If another enemy rolls in front of the gun on the way, it fires.
 
-And while a commander is still thinking, or when its order has become pointless because the target is already gone? Then the driver goes for the nearest enemy until the next order arrives.
+And if the first order hasn't come yet, or an order has become pointless because the target is already gone? Then the driver goes for the nearest enemy until the next one arrives.
 
 ## The commander: getting an order out of a text
 
@@ -88,6 +90,8 @@ Weapon nearby: laser
 Order: attack QWEN
 ```
 
+(FALCON gets the same examples in another order. [Why?](#small-models-dont-listen-they-imitate))
+
 After the examples comes the report about the battle as it is right now. This one is from a real match:
 
 ```
@@ -108,13 +112,13 @@ A language model never has just one next word in mind. It has odds for every wor
 
 The likeliest order is the one the driver gets. The bars on the cards in the game are exactly these numbers, new for every order.
 
-Reading the odds is quicker than waiting for a written answer, because two tokens are enough: the first settles what to do, the second whom to attack or what to get. And the model never gets the chance to ramble.
+Reading the odds is quicker than waiting for a written answer, because two tokens are enough: the first settles what to do, the second whom to attack or what to get. And the model never gets the chance to ramble. Now and then FALCON ends its answer without a word. Then its tank keeps its last order until FALCON's next turn.
 
 ### Not much of a decision?
 
-True: the report says "Closest enemy: LLAMA", so the distances have been compared already. Models of this size can't do that themselves (more about that [below](#small-models-dont-listen-they-imitate)). What is left for them is to read four lines and draw the right conclusion, and even that is not a given. On situations they had never seen, the six give the order that the rules ask for in [[right orders, all six]]% of cases: from [[best model]] ([[its right orders]]%) to [[weakest model]] ([[its right orders too]]%).
+True: the report says "Closest enemy: LLAMA", so the distances have been compared already. Models of this size [can't do that themselves](#small-models-dont-listen-they-imitate). What is left is to read four lines and draw the right conclusion, and even that is not a given. Each model got 60 situations it had never seen, many of them traps, such as a weapon nearby although the gun is loaded. On average they gave the order that the rules ask for in 88% of cases, from QWEN (100%) down to GEMMA (82%), give or take ten points. Real matches are easier: in the latest test match, each of them was right at least nine times out of ten.
 
-Nobody trained them for this. All six are used as they were published. What this project gives them is the text. Trying out another model means changing one line in `commander.py`.
+Trying out another model means changing one line in `commander.py`.
 
 ### Trash talk
 
@@ -126,11 +130,11 @@ Whatever comes next is what you read on the card. Nobody writes these lines. A f
 >
 > LLAMA: You guys are like the Avengers... of dirt?
 >
-> QWEN: I was parked, GEMMA!
+> QWEN: I don't know where my bomb is.
 
 And sometimes a very small model loses the thread completely:
 
-> DEEPSEEK: You... the... ... ... ... ... ...
+> DEEPSEEK: Lattice point... Lattice point! Lattice point! Lattice point!
 
 ## The driver: what a neural network is
 
@@ -182,6 +186,8 @@ The numbers in the picture are made up to be easy. In the real driver, a neuron 
 
 <img src="docs/img/network.svg" width="560" alt="The whole driver. At the top the 220 senses, below them two rows of 256 neurons, at the bottom ten answers in three groups: forward or back, left or right, fire or not. The lines are the strongest signals behind the keys it is pressing.">
 
+Every small square is one number: bright when it is above zero, sand-coloured when it is below. The lines are the strongest signals behind the keys. The game shows this live, in the dark strip below the arena.
+
 256 of these neurons look at the 220 senses. Another 256 look at the results of the first row. Ten outputs look at the second row. Everything is connected to everything in the row before, which makes 220 × 256 + 256 × 256 + 256 × 10 lines, and every line has a weight of its own. Add one more number per neuron, a kind of head start, and you get **124,938 numbers**.
 
 That is the whole driver. It takes up half a megabyte, less than a photo on your phone.
@@ -195,10 +201,6 @@ The ten outputs form three groups, and in each group the highest one gets its wa
 A tap turns the tank by 8 degrees instead of 25. That is what aiming takes.
 
 A language model is a neural network too, by the way, only a far bigger one of a different build. The smallest commander, FALCON, has 521 million weights. That is four thousand times as many as the driver has.
-
-### Watch it think
-
-The dark strip below the arena shows this network at work, live, for the tank you are following. Every small square is one of its numbers: bright in the colour of the tank when it is above zero, sand-coloured when it is below. The lines are the strongest signals that led to the keys it is pressing at that moment.
 
 ## How the driver learned
 
@@ -246,37 +248,25 @@ One move is a tenth of a second at the keys. [[million moves]] million moves are
 
 After 121 million moves, the game grew from four tanks to six. The driver didn't have to start all over. It got a bigger brain: more senses and more neurons, connected with weights of zero. Zero means "I don't care", so on its first day the bigger network drove exactly like the small one. Then it learned to use its new parts.
 
-### Slower than it could be
-
-A computer could react to a shot at once. Ours isn't allowed to: a driver notices somebody else's shot only after a third of a second, about as long as a person needs. Without that delay a shot from far away never hits anything, so nobody bothers to try one.
-
 ### Go back in time
 
 ![How good the driver was after how much practice](docs/img/learning.svg)
 
 [[what the chart shows, in two sentences]]
 
-You can watch this happen. The time machine in the game puts drivers with less practice into all six tanks: none at all, half a million moves, one, two, four or ten million, and then today's driver again. The orders stay as good as ever. The driving does not.
+You can watch this happen: the time machine in the game puts drivers with less practice into all six tanks, from none at all to ten million moves. The orders stay as good as ever. The driving does not.
 
-The early stages belong to a second driver, which started from zero with six tanks. The first one can't show them, because it grew up in the smaller game.
+These stages belong to a second driver that started from zero with six tanks, because the first one grew up in the smaller game.
 
 ## What went wrong, and what it taught
 
 Most of the work was seeing something odd and finding out why. Six examples.
 
-### The first version was the wrong game
-
-In the first version the language models did everything themselves. The tanks moved cell by cell and in turns, like pieces on a board, because everybody had to wait until the slowest model had answered. It worked, and it felt nothing like AZ.
-
-So the original was recorded and measured: how fast, how far, how long. Then everything was built again in real time, with the two brains. The first version is still in the history of this repository, under the tag `turn-based-version`.
-
-*Lesson: before you copy something, measure it.*
-
 ### The tanks rammed each other
 
 Early drivers were rewarded for kills and for getting closer to the enemy. They took that seriously. They drove up until the barrel all but touched the other tank, and then they fired. Two out of three deadly shells had been in the air for less than a tenth of a second.
 
-Three changes fixed it: a driver no longer sees a shot the moment it is fired, a kill from far away is worth more, and nobody gets points for coming closer than two cells. After eight minutes of practice with the new points, the typical distance at the kill had gone from 0.67 cells to 1.23.
+Three changes fixed it. A kill from far away is worth more. Nobody gets points for coming closer than two cells. And a driver notices somebody else's shot only after a third of a second, about as long as a person needs, because against perfect reflexes a shot from far away never hits. After eight minutes of practice with the new points, the typical distance at the kill had gone from 0.67 cells to 1.23.
 
 *Lesson: a network does what you reward, not what you meant.*
 
@@ -290,9 +280,11 @@ The reason was a tie. When two enemies were equally far away, every tank picked 
 
 ### Small models don't listen, they imitate
 
-At first the models got a list of all enemies and weapons with their distances, and clear instructions on how to choose. In a test with about 40 situations from real games for each of them, the four models of that time gave the right order in only 16 to 29% of the cases. QWEN said "hide" every single time. The other three wanted a weapon in two cases out of three, though it was hardly ever the right thing to do. Finding the smallest number in a list was too much for them.
+At first the models got a list of all enemies and weapons with their distances, and clear instructions on how to choose. In a test with about 40 real situations each, the four models of that time gave the right order in only 16 to 29% of the cases. QWEN said "hide" every single time. The other three wanted a weapon in two cases out of three, though it was hardly ever right. Finding the smallest number in a list was too much for them.
 
 So the program now does the comparing and hands over finished roles, "Closest enemy" and "Weapon nearby". The chat became a text to carry on. The examples became the real teachers, and they matter more than one would like: sets of examples that look equally good to a person made the difference between 79% and 91%.
+
+Even their order seems to count. With the same sixteen in another order, FALCON was right in 83% of 60 new situations instead of 73%. Some of that may be luck, but it now has an order of its own. With GEMMA, 14 orders gained nothing.
 
 *Lesson: with small models, show, don't tell. And measure, because you can't see which examples are good.*
 
@@ -300,9 +292,21 @@ So the program now does the comparing and hands over finished roles, "Closest en
 
 DEEPSEEK had found a favourite line. In one test it said "Real tanks do not need a laser" six times out of sixteen, even after it had been hit by a bomb.
 
-The line was ours. The trash talk examples included two for each occasion that were spoken by a tank called DEEPSEEK, and the model stuck to what it had supposedly said before. With more examples under its name it varies its lines, and it even began to invent: "Real tanks do not need missiles, LLAMA."
+The line was ours. For each occasion there were just two examples spoken by a tank called DEEPSEEK, and the model stuck to what it had supposedly said before. With more of them it even began to invent: "Real tanks do not need missiles, LLAMA."
 
 *Lesson: a language model takes the text it is given for the truth, also about itself.*
+
+### Everybody talked at once
+
+At first all six commanders thought at the same time. In their first real match an order took 1 to 2.4 seconds, depending on the model, and the first one of a round 3 to 8. FALCON spoke up when half the round was over.
+
+Four processor cores don't get more done because six models pull at them. Everyone just gets slower. So now they take turns: one thinks, the others wait.
+
+FALCON also held up the queue. It is built differently from the others and can only read on from a place where it has stopped once. So it read the whole introduction again before every line of trash talk, 4.7 seconds each time. Now it gets to read the introduction on its own first, and a line takes one second.
+
+Together that brought an order down to between 0.2 and 0.65 seconds. And while you watch the replay, the commanders already study the next maze: three out of four first orders are ready before the round begins.
+
+*Lesson: a queue can be faster than a crowd.*
 
 ### The duel that never ended
 
@@ -316,22 +320,22 @@ Two small things ended that. Standing still now costs a little in training. And 
 
 All of this runs, and was trained, on one laptop with four processor cores, 16 GB of memory and no graphics card worth mentioning. What makes that possible:
 
-- **Small models, packed tightly.** The six have between 0.5 and 1.8 billion weights each. Most of these are stored in 4 bits instead of 16, which costs a little precision and saves two thirds of the space. All six together are 4.3 GB on the disk.
+- **Small models, packed tightly.** The six have between 0.5 and 1.8 billion weights each. Most of these are stored in 4 bits instead of 16, which costs a little precision and saves two thirds of the space. All six together take 4.3 GB on the disk and 5.6 GB of memory.
 - **The long page is read only once.** The rules and examples are the same for every question. [Ollama](https://ollama.com), the program that runs the models, remembers how far it had read, so an order only costs the five new lines.
 - **The game comes first.** Windows gives the models less priority than the game and the picture. If the processor is busy, an order comes a little later, but nothing stutters.
-- **Compiled rules.** The rules are written in Python, which is slow, and turned into fast machine code when the game first starts. That is what the half minute of waiting is for.
-- **Nobody watching, nobody playing.** When no page is open, the match stands still.
+- **Compiled rules.** At its first start the game turns its rules from slow Python into fast machine code. That is what the half minute of waiting is for.
 
 The internet is needed once, to download the models. After that you can pull the plug.
 
 ## What you see on the screen
 
 - **The cards** left and right of the arena, one per tank: its order, the odds, how long the answer took, wins and kills. Click a card to follow that tank.
-- **X-ray** (`X`): the dotted road to where the order sends the tank, the line a shot would take right now, and, when a shell is coming, the nine ways out it is weighing. A way that ends in a square is safe. A way that ends in a cross is not.
+- **X-ray** (`X`): the dotted road to where the order sends the tank, the line a shot would take right now, small arrows for every direction in which one would reach somebody, and, when a shell is coming, the nine ways out it is weighing. A way that ends in a square is safe. A way that ends in a cross is not.
 - **The dark strip**: on the left the very text the commander is reading, on the right the network at work.
-- **The replay**: after a round, the last kill once more in slow motion.
-- **Drive** (`Enter`): take the wheel of the tank you are following, with `W` `A` `S` `D` or the arrow keys and the space bar. Its language model stays in command and now gives the orders to you, in big letters on the floor. Beside your keys you see what the network would have pressed. `Enter` or `Esc` hands the wheel back.
-- **The time machine**: puts drivers with less practice into all six tanks.
+- **The replay**: after a round, the last kill once more in slow motion, while the commanders study the next maze.
+- **The start**: six tanks standing still for 1.5 seconds, or for up to 4 if an order is still missing.
+- **Drive** (`Enter`): take the wheel of the tank you are following, with `W` `A` `S` `D` or the arrow keys and the space bar. Its language model now gives its orders to you, in big letters on the floor, and beside your keys you see what the network would have pressed. `Enter` or `Esc` hands the wheel back.
+- **The time machine**: drivers with less practice, [as above](#go-back-in-time).
 - **Sound** (`M`), **full screen** (`F`) and **pause** (`P`).
 
 ## If somebody asks
@@ -343,7 +347,7 @@ Half of it. The language model decides what to go for. The driving, dodging and 
 The driver, from random numbers, on the laptop. The six language models were not trained. They are used as published, and the work was in finding out how to talk to them.
 
 **"Which model is the best?"**
-This game can't tell you. A round depends a lot on luck, and the rules the commanders follow are the same for all. What you can see is how sure each one is, how fast, and how often it gets the rules right.
+This game can't tell you. A round depends a lot on luck, and the rules are the same for all. What you can see is how sure each one is, how fast, and how often it gets the rules right.
 
 **"Does it learn while I watch?"**
 No. The training is finished. The network stays as it is while you watch, and the commanders remember nothing from one order to the next.
@@ -365,14 +369,12 @@ It gets help. The game calculates for it where shells are going to fly. In retur
 | **Weight** | One of the adjustable numbers. It says how much an input counts. |
 | **Training** | Turning the weights, bit by bit, until the results are good. |
 | **Reinforcement learning** | Training by trial and error, with points instead of explanations. |
-| **PPO** | The recipe for step 4, the nudging. Its trick is to keep every nudge small, so that one lucky game can't ruin what the network already knows. Short for "proximal policy optimization". |
+| **PPO** | The recipe for step 4, the nudging: keep every nudge small, so that one lucky game can't ruin what the network already knows. Short for "proximal policy optimization". |
 | **Self-play** | Practising against yourself. |
-| **0.6B, 1B, 1.5B** | How many billion weights a language model has. |
+| **0.6B, 1B, 1.5B** | Roughly how many billion weights a language model has. |
 | **Bank shot** | A shot that reaches its target off a wall. |
 | **Own goal** | Being killed by your own shot. |
 | **Cell** | One square of the maze. All distances and speeds are measured in cells. |
-| **Tick** | The smallest step of the game, a thirtieth of a second. The driver decides on every third. |
-| **Ollama** | A free program that runs language models on your own computer. |
 
 ## Where to look in the code
 
@@ -382,11 +384,9 @@ It gets help. The game calculates for it where shells are going to fly. In retur
 | the 220 senses | `observe()` in [sim.py](sim.py) |
 | the points | `advance()` and `progress()` in [sim.py](sim.py) |
 | the training loop | `main()` in [train.py](train.py) |
-| the size of the network | `Driver` in [train.py](train.py) |
 | what the commanders are told | `RULES`, `EXAMPLES` and `look()` in [commander.py](commander.py) |
 | how an order is read from the odds | `ask()` and `likely()` in [commander.py](commander.py) |
 | the trash talk | `LINES` and `react()` in [commander.py](commander.py) |
 | a match from start to end | `play_round()` in [server.py](server.py) |
 | the driver at work, in a few lines | `Driver` in [server.py](server.py) |
-| the picture of the network | `drawBrain()` in [docs/index.html](docs/index.html) |
 | proof that the rules are kept | [check.py](check.py) |

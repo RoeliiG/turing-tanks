@@ -8,9 +8,9 @@ Six small language models fight each other in a tank maze. They give the orders,
 
 ## Two brains in every tank
 
-A language model on a laptop needs about a second for an answer. In that second a shell crosses more than two cells of the maze, so a language model can't steer a tank. It can command one.
+Six language models share one laptop, so each of them gets a word in about every two seconds. In two seconds a shell crosses four and a half cells of the maze. Nobody can steer a tank like that, but you can command one.
 
-- **The commander** is a language model. About every two seconds it reads a report of four lines and gives one order: attack this tank, get that weapon, or hide.
+- **The commander** is a language model. When it has its turn, it reads a report of four lines and gives one order: attack this tank, get that weapon, or hide.
 - **The driver** is a small neural network. Ten times a second it presses the keys: it drives where the order sends it, and it dodges, aims and fires on its own. Nobody showed it how. It practised against itself for [[million moves]] million moves and got points for what worked.
 
 All six tanks have the same driver. The only difference between them is who gives the orders.
@@ -21,14 +21,14 @@ All six tanks have the same driver. The only difference between them is who give
 
 | Tank | Language model | Right orders | Rounds won |
 |---|---|---|---|
-| **QWEN**, red | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba, 0.52 GB | [[right orders of QWEN]] | [[wins of QWEN]] |
-| **GEMMA**, blue | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google, 0.81 GB | [[right orders of GEMMA]] | [[wins of GEMMA]] |
-| **LLAMA**, green | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | [[right orders of LLAMA]] | [[wins of LLAMA]] |
-| **DEEPSEEK**, purple | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | [[right orders of DEEPSEEK]] | [[wins of DEEPSEEK]] |
-| **FALCON**, orange | [Falcon-H1 0.5B](https://huggingface.co/tiiuae/Falcon-H1-0.5B-Instruct-GGUF) by the Technology Innovation Institute in Abu Dhabi, 0.31 GB | [[right orders of FALCON]] | [[wins of FALCON]] |
-| **MINICPM**, teal | [MiniCPM5 1B](https://huggingface.co/openbmb/MiniCPM5-1B-GGUF) by OpenBMB, 0.69 GB | [[right orders of MINICPM]] | [[wins of MINICPM]] |
+| **QWEN**, red | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba, 0.52 GB | 100% | [[wins of QWEN]] |
+| **GEMMA**, blue | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google, 0.81 GB | 82% | [[wins of GEMMA]] |
+| **LLAMA**, green | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | 83% | [[wins of LLAMA]] |
+| **DEEPSEEK**, purple | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | 88% | [[wins of DEEPSEEK]] |
+| **FALCON**, orange | [Falcon-H1 0.5B](https://huggingface.co/tiiuae/Falcon-H1-0.5B-Instruct-GGUF) by the Technology Innovation Institute in Abu Dhabi, 0.31 GB | 83% | [[wins of FALCON]] |
+| **MINICPM**, teal | [MiniCPM5 1B](https://huggingface.co/openbmb/MiniCPM5-1B-GGUF) by OpenBMB, 0.69 GB | 90% | [[wins of MINICPM]] |
 
-The number in a name says roughly how many billion weights a model has. "Right orders" is a test with [[number of situations]] situations the models had never seen: how often did they do what their rules ask for? "Rounds won" is one match over [[number of rounds]] rounds, and mostly shows how much luck there is in a round.
+The number in a name says roughly how many billion weights a model has. "Right orders" is a test with 60 situations the models had never seen, many of them traps: how often did they do what their rules ask for? Such a figure can be off by ten points. "Rounds won" is one match over [[number of rounds]] rounds, and mostly shows how much luck there is in a round.
 
 They also talk. Whoever is hit, or wins, says something about it, and nobody writes these lines for them. From test matches:
 
@@ -36,19 +36,19 @@ They also talk. Whoever is hit, or wins, says something about it, and nobody wri
 >
 > **LLAMA:** You guys are like the Avengers... of dirt?
 >
-> **QWEN:** I was parked, GEMMA!
+> **QWEN:** I don't know where my bomb is.
 
 ## What there is to see
 
 - **Shots around the corner.** Shells bounce off walls, and the drivers have learned to use that. [[kills off a wall]]% of their kills come off a wall.
-- **X-ray.** See what a tank sees: the road it is taking, where a shot would go right now, the nine ways out it weighs when a shell is coming, the report its commander is reading, and its neural network at work.
+- **X-ray.** See what a tank sees: the road it is taking, where a shot would go right now, in which directions one would reach somebody, the nine ways out it weighs when a shell is coming, the report its commander is reading, and its neural network at work.
 - **Take the wheel.** Drive one of the tanks yourself. Its language model stays in command and gives the orders to you, in big letters on the floor. Beside your keys you see what the network would have pressed.
 - **A time machine.** Put drivers with 0, half a million, 1, 2, 4 or 10 million moves of practice into all six tanks and watch what they can do by then. At 0 they mostly shoot themselves.
-- **Slow motion.** After every round, the last kill once more.
+- **Slow motion.** After every round, the last kill once more. Meanwhile the commanders already study the next maze.
 
 ## Run it yourself
 
-You need Windows, about [[GB of free memory]] GB of free memory, [Python](https://www.python.org) and [Ollama](https://ollama.com), the free program that runs the language models. Then, in the folder of this project:
+You need Windows, about 7 GB of free memory, [Python](https://www.python.org) and [Ollama](https://ollama.com), the free program that runs the language models. Then, in the folder of this project:
 
 ```
 pip install numpy numba
@@ -89,7 +89,7 @@ python check.py                # checks that the rules still hold, after changin
 
 ![How good the driver was after how much practice](docs/img/learning.svg)
 
-What went wrong on the way is the best part of the story: tanks that rammed each other, a seat that won too often, models that imitate instead of listening. [Read it here.](HOW_IT_WORKS.md#what-went-wrong-and-what-it-taught)
+What went wrong on the way is the best part of the story: tanks that rammed each other, a seat that won too often, six models that only slowed each other down. [Read it here.](HOW_IT_WORKS.md#what-went-wrong-and-what-it-taught)
 
 ## What it is not
 
