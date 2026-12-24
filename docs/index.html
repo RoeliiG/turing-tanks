@@ -18,6 +18,8 @@ header { grid-column: 1 / -1; width: 0; min-width: 100%; min-height: 40px; displ
 h1, h2, .name, .wins, #notice, .pick:first-child { font-family: Display, sans-serif; font-weight: 800; font-style: italic; }
 h1 { font-size: 34px; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
 #pitch { color: var(--soft); font-size: 14px; line-height: 1.3; max-width: 64ch; text-wrap: pretty; }
+#pitch a { color: var(--ink); text-underline-offset: 2px; }
+#pitch a:hover { background: #17140f1f; }
 #clock { margin-left: auto; white-space: nowrap; }
 .buttons { display: flex; gap: 6px; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -85,7 +87,7 @@ li:nth-child(n+4) svg { transform: scaleX(-1); }
 .out .picks, .says .picks, .card:not(.out) .fate { display: none; }
 @media (max-height: 620px) { .facts { display: none; } }
 @media (max-height: 580px) { .pick:last-child { display: none; } }
-@media (max-width: 1180px) { #pitch { display: none; } }
+@media (min-width: 1001px) and (max-width: 1180px) { #pitch span:first-child { display: none; } }
 @media (max-width: 1000px) {
   main { height: auto; padding: 14px 14px 24px; grid-template: none / minmax(0, 1fr); }
   header { flex-wrap: wrap; }
@@ -107,7 +109,7 @@ li:nth-child(n+4) svg { transform: scaleX(-1); }
 <main>
   <header>
     <h1>Turing Tanks</h1>
-    <p id="pitch"></p>
+    <p id="pitch"><span></span> <span id="taped"></span></p>
     <p id="clock">Connecting</p>
     <div class="buttons">
       <button id="xray" title="X">X-ray</button>
@@ -157,8 +159,9 @@ let cam = { x: W / 2, y: H / 2, z: 1 };
 const ground = new OffscreenCanvas(W * 160, H * 160), dirt = ground.getContext('2d'); // the floor and the tracks left on it
 
 // ---- connection. Closing it is also how pausing works: the match waits while nobody is watching.
+let tape = null; // a recorded match, for where no server runs: { length, messages: [[milliseconds, message], ...] } from record.py, and how far it has played
 function connect() {
-  source = new EventSource('events');
+  source = tape ? play() : new EventSource('events');
   source.onmessage = ({ data }) => {
     const m = JSON.parse(data);
     lost = false;
@@ -178,7 +181,33 @@ function connect() {
     else if (m.type === 'over') { over = m; showScore(m.score); setTimeout(replay, 300, m); }
     notice();
   };
-  source.onerror = () => { lost = true; notice(); };
+  source.onerror = () => {
+    if (source.readyState === EventSource.CLOSED) return load(); // not a server that is down but a host that has none, like GitHub Pages
+    lost = true; notice();
+  };
+}
+async function load() {
+  const me = source, [, user, repo] = location.href.match(/^https:\/\/([\w-]+)\.github\.io\/([\w.-]+)\//) ?? [];
+  $('taped').innerHTML = `This is a recording.${user ? ` <a href="https://github.com/${user}/${repo}">Get the code to watch it live.</a>` : ''}`;
+  text($('clock'), 'Loading');
+  try {
+    const { body } = await fetch('match.json.gz');
+    tape = { ...await new Response(body.pipeThrough(new DecompressionStream('gzip'))).json(), at: 0, next: 0 };
+  } catch {
+    text($('clock'), ''); text($('notice').firstChild, 'The recording did not load. Reload this page to try again.');
+    $('notice').hidden = false; return;
+  }
+  if (source === me) connect(); // or else the page was paused or left meanwhile
+}
+function play() {
+  let last = performance.now();
+  const timer = setInterval(() => {
+    const t = performance.now();
+    tape.at += Math.min(100, t - last); last = t;
+    if (tape.at >= tape.length) tape.at = tape.next = round = 0; // once more from the start
+    while (tape.messages[tape.next]?.[0] <= tape.at) source.onmessage({ data: tape.messages[tape.next++][1] });
+  }, 15);
+  return { close: () => clearInterval(timer) };
 }
 async function sync() {
   if (paused || document.hidden) { source?.close(); source = null; lamp?.release(); lamp = null; }
@@ -273,7 +302,7 @@ function notice() {
   text(line, (over && !lost && !paused && lines[over.winner]) || '');
   $('notice').hidden = !news.textContent;
   $('notice').classList.toggle('high', !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
-  text($('pitch'), setup ? `${setup}. Until then every driver goes for the closest enemy.` : net ? `Six language models on this laptop give the orders. A neural network that ${net.moves ? `taught itself over ${millions(net.moves)} million moves` : 'has not learned anything yet'} drives, dodges and shoots.` : '');
+  text($('pitch').firstChild, setup ? `${setup}. Until then every driver goes for the closest enemy.` : tape ? 'Six language models give the orders, a self-taught neural network drives and shoots.' : net ? `Six language models on this laptop give the orders. A neural network that ${net.moves ? `taught itself over ${millions(net.moves)} million moves` : 'has not learned anything yet'} drives, dodges and shoots.` : '');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.
@@ -538,7 +567,7 @@ const millions = (moves) => (moves < 1e6 ? +(moves / 1e6).toFixed(1) : Math.roun
 function practise(brain, stages) {
   net = { ...brain, weights: brain.weights.map((w) => Int8Array.from(atob(w), (c) => c.charCodeAt(0))) };
   const buttons = $('practice').lastElementChild;
-  if (stages?.length > 1 && source?.readyState === 1) { // a recorded match has no server to ask for another one
+  if (stages?.length > 1 && !tape) { // a recording cannot switch drivers
     buttons.innerHTML = stages.map((n) => `<button value="${n}">${millions(n)}${n ? 'M' : ''}</button>`).join('');
     $('practice').hidden = false;
   }
