@@ -11,11 +11,13 @@ import numpy as np
 import torch
 from torch import nn
 
-from sim import AIMS, AT_AIM, AT_BLOCK, AT_FUSE, AT_WAY, CAN_FIRE, HZ, OBS, STEP, TANKS, Arena
+from sim import (AIMS, AT_AIM, AT_BLOCK, AT_CRATE, AT_DODGE, AT_FOES, AT_FUSE, AT_THREATS, AT_WAY, CAN_FIRE, FOE, HZ, NEAR_SHELLS, OBS, RAYS, STEP, TANKS,
+                 THREAT, Arena)
 
 GAMES, LENGTH, EPOCHS, BATCH = 256, 64, 2, 8192
 OLD_GAMES = 64  # games in which seats 2 and 3 belong to an older copy
 GAMMA, LAMBDA, CLIP = 0.995, 0.95, 0.2  # looks about 20 seconds ahead: a shell fired now is missed for the next 10
+WEAPONS = ('shell', 'laser', 'gatling', 'missile', 'bomb', 'shard')
 WIDTH = 192
 KEYS = (3, 5, 2)  # forward/back, left/right/tap left/tap right, fire
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'driver.npz')
@@ -48,6 +50,17 @@ class Driver(nn.Module):
             logp = logp + lp.gather(-1, a)[:, 0]
             picks.append(a)
         return torch.cat(picks, -1), logp
+
+
+# The same scene in a mirror: where each number comes from and its sign, and what left and right become. The game has no
+# handedness, so showing the network both versions of everything teaches it twice as much per round played.
+FLIP, SIGN, TURNED = np.arange(OBS), np.ones(OBS, np.float32), torch.tensor([0, 2, 1, 4, 3])
+FLIP[:RAYS] = -np.arange(RAYS) % RAYS
+FLIP[AT_BLOCK + 2:AT_BLOCK + 4] = AT_BLOCK + 3, AT_BLOCK + 2
+FLIP[AT_AIM:AT_DODGE] = (AT_AIM + 3 * np.arange(AIMS)[::-1, None] + np.arange(3)).ravel()
+FLIP[AT_DODGE:AT_CRATE] = AT_DODGE + np.array([0, 2, 1, 3, 5, 4, 6, 8, 7])
+SIGN[[AT_WAY + 1, AT_CRATE + 1] + [AT_FOES + FOE * q + n for q in range(TANKS - 1) for n in (2, 4, 6)]
+     + [AT_THREATS + THREAT * q + n for q in range(NEAR_SHELLS) for n in (2, 4)]] = -1
 
 
 def save(net):
@@ -108,11 +121,14 @@ def main(minutes, resume):
             for t in range(LENGTH):
                 obs = torch.from_numpy(arena.obs.copy())
                 flat = obs.view(-1, OBS)
-                keys, logp = net.act(flat)
+                here = torch.from_numpy(arena.alive.reshape(-1) > 0)  # the dead need no thinking
+                keys, logp, value = torch.zeros(len(flat), 3, dtype=torch.long), torch.zeros(len(flat)), torch.zeros(len(flat))
+                keys[here], logp[here] = net.act(flat[here])
+                value[here] = net.v(flat[here])[:, 0]
                 keys = keys.view(GAMES, TANKS, 3)
                 keys[-OLD_GAMES:, 2:] = old.act(obs[-OLD_GAMES:, 2:].reshape(-1, OBS))[0].view(OLD_GAMES, 2, 3)
                 B['obs'][t], B['keys'][t], B['logp'][t] = obs, keys, logp.view(GAMES, TANKS)
-                B['value'][t] = net.v(flat).view(GAMES, TANKS)
+                B['value'][t] = value.view(GAMES, TANKS)
                 B['live'][t] = torch.from_numpy(arena.alive.astype(np.float32)) * ours
                 arena.advance(keys.numpy())
                 B['reward'][t], B['done'][t] = torch.from_numpy(arena.reward), torch.from_numpy(arena.done.astype(np.float32))
@@ -130,14 +146,18 @@ def main(minutes, resume):
         steps += len(obs)
         for _ in range(EPOCHS):
             for pick in torch.randperm(len(obs)).split(BATCH):
-                heads = net.heads(obs[pick])
-                new = sum(lp.gather(-1, keys[pick, n:n + 1])[:, 0] for n, lp in enumerate(heads))
+                seen, pressed = obs[pick], keys[pick]
+                if np.random.random() < 0.5:
+                    seen = seen[:, FLIP] * torch.from_numpy(SIGN)
+                    pressed = torch.stack([pressed[:, 0], TURNED[pressed[:, 1]], pressed[:, 2]], 1)
+                heads = net.heads(seen)
+                new = sum(lp.gather(-1, pressed[:, n:n + 1])[:, 0] for n, lp in enumerate(heads))
                 spread = -sum((lp.exp() * lp).sum(-1) for lp in heads).mean()
                 a = adv[pick]
                 a = (a - a.mean()) / (a.std() + 1e-8)
                 ratio = (new - logp[pick]).exp()
                 loss = (-torch.min(ratio * a, ratio.clamp(1 - CLIP, 1 + CLIP) * a).mean()
-                        + 0.5 * (net.v(obs[pick])[:, 0] - goal[pick]).pow(2).mean() - entropy * spread)
+                        + 0.5 * (net.v(seen)[:, 0] - goal[pick]).pow(2).mean() - entropy * spread)
                 opt.zero_grad()
                 loss.backward()
                 nn.utils.clip_grad_norm_(net.parameters(), 0.5)
@@ -154,6 +174,7 @@ def main(minutes, resume):
             print(f'{(time.time() - start) / 60:5.1f} min  {steps / 1e6:6.1f}M decisions  vs bot: {kills:4.0%} of kills, {wins:4.0%} of wins, '
                   f'own goals {own:4.0%} of deaths  | self-play: {played[3] / max(1, played[4]):4.0%} of rounds decided, {played[5] / max(1, played[4]) / HZ:4.1f}s each, '
                   f'own goals {played[2] / max(1, played[1]):4.0%}, spread {spread.item():.2f}', flush=True)
+            print('          kills / own goals:  ' + ',  '.join(f'{name} {played[6 + n]:.0f}/{played[12 + n]:.0f}' for n, name in enumerate(WEAPONS)), flush=True)
     save(net)
 
 

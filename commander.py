@@ -5,7 +5,7 @@ import random
 import time
 import urllib.request
 
-from sim import ATTACK, GRAB, HIDE, ITEMS, TANKS, cell_of, loaded, sees
+from sim import ATTACK, GRAB, HIDE, HZ, ITEMS, TANKS, cell_of, sees, shots
 
 OLLAMA = 'http://127.0.0.1:11500'
 
@@ -16,22 +16,23 @@ ROSTER = [
     {'name': 'LLAMA', 'model': 'llama3.2:1b-instruct-q4_K_M', 'label': 'Llama 3.2 1B'},
     {'name': 'DEEPSEEK', 'model': 'deepseek-r1:1.5b', 'label': 'DeepSeek-R1 1.5B'},
 ]
-WEAPONS = ['', 'laser', 'burst', 'missile']
+WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb']  # in the order sim.py numbers them
 
 
 def look(a, i):
     """What commander i is told, and the orders it can give. `key` is the word it answers with."""
-    tank, alive, dist = a.tank[0], a.alive[0], a.dist[0]
+    tank, alive, power, dist = a.tank[0], a.alive[0], a.power[0], a.dist[0]
     here = cell_of(tank[i, 0], tank[i, 1])
     away = lambda x, y: int(dist[here, cell_of(x, y)])
+    empty = [shots(a.shell[0], a.own[0], a.kind[0], j)[0] > HZ and not power[j] for j in range(TANKS)]
     options = []
     for j in range(TANKS):
         if j != i and alive[j]:
             seen = sees(a.v[0], a.h[0], tank[i, 0], tank[i, 1], tank[j, 0], tank[j, 1])
-            note = f'{away(tank[j, 0], tank[j, 1])} steps' + (', in sight' if seen else '') + (f', has {WEAPONS[a.power[0, j]]}' if a.power[0, j] else '')
+            note = f'{away(tank[j, 0], tank[j, 1])} steps' + (', in sight' if seen else '') + (f', has {WEAPONS[power[j]]}' if power[j] else ', gun empty' if empty[j] else '')
             options.append({'key': ROSTER[j]['name'], 'name': f"attack {ROSTER[j]['name']}", 'note': note, 'goal': (ATTACK, j)})
     crates = {}
-    if not a.power[0, i]:
+    if not power[i]:
         for k in sorted(range(ITEMS), key=lambda k: -away(a.item[0, k, 0], a.item[0, k, 1])):
             if a.item[0, k, 2]:
                 crates[int(a.item[0, k, 2])] = k  # the nearest of each kind wins
@@ -39,8 +40,7 @@ def look(a, i):
         options.append({'key': WEAPONS[kind], 'name': f'get the {WEAPONS[kind]}', 'note': f'{away(a.item[0, k, 0], a.item[0, k, 1])} steps', 'goal': (GRAB, k)})
     options.append({'key': 'hide', 'name': 'hide', 'note': 'stay away from everyone', 'goal': (HIDE, 0)})
     random.shuffle(options)  # so the order never hints at the answer
-    me = f"You have {WEAPONS[a.power[0, i]] or 'no weapon'}, {loaded(a.shell[0], a.own[0], a.kind[0], i)} shells."
-    return me, options
+    return f'You have a {WEAPONS[power[i]]}.' if power[i] else 'Your gun is empty.' if empty[i] else 'Your gun is loaded.', options
 
 
 def describe(me, options):
@@ -78,7 +78,7 @@ def post(path, body, timeout=30):
 
 
 def ask(i, me, options, timeout=30):
-    """One word from model i, read as how likely it finds each order. Fills in o['p'] and returns the pick, or None."""
+    """One word from model i, read as how likely it finds each order. Fills in o['p'] and returns the pick or None, the seconds it took, and the question."""
     started = time.perf_counter()
     content = describe(me, [(o['key'], o['note'], o['goal'][0]) for o in options])
     try:
@@ -99,4 +99,4 @@ def ask(i, me, options, timeout=30):
     total = sum(o['p'] for o in options)
     for o in options:
         o['p'] = o['p'] / total if total else 0.0
-    return (max(options, key=lambda o: o['p']) if total else None), time.perf_counter() - started
+    return (max(options, key=lambda o: o['p']) if total else None), time.perf_counter() - started, content
