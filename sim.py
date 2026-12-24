@@ -48,7 +48,8 @@ AT_AIM = AT_THREATS + THREAT * NEAR_SHELLS
 AT_DODGE = AT_AIM + 3 * AIMS
 AT_CRATE = AT_DODGE + 9
 AT_HUNT = AT_CRATE + 7
-OBS = AT_HUNT + 3
+AT_HABIT = AT_HUNT + 3
+OBS = AT_HABIT + 2
 FORESEE, DODGE = 30, 24  # ticks of shell flight a driver sees ahead, and ticks of its own driving
 
 
@@ -320,6 +321,12 @@ def reset(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, 
 
 
 @njit(cache=True)
+def lean(keys, i):
+    """Which way tank i's keys push it: forward or back, right or left. A tap counts half."""
+    return (0.0, 1.0, -1.0)[keys[i, 0]], (0.0, -1.0, 1.0, -0.5, 0.5)[keys[i, 1]]
+
+
+@njit(cache=True)
 def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, own, kind, item, clock, keys, killer, got, beam, beam_n):
     """keys[i] = (0 idle, 1 forward, 2 back), (0 straight, 1 left, 2 right, 3 tap left, 4 tap right), fire.
 
@@ -332,6 +339,9 @@ def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, o
             continue
         x, y, a = tank[i]
         stuck[i] = 0
+        if first:
+            go, side = lean(keys, i)
+            move[i, 2], move[i, 3] = 0.3 * move[i, 2] + 0.7 * go, 0.3 * move[i, 3] + 0.7 * side
         turn = keys[i, 1]
         if turn > 2:
             turn = turn - 2 if first else 0
@@ -695,6 +705,7 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
                     o[AT_HUNT] = 1 - far / 20
                     o[AT_HUNT + 1] = max(0, shell[n, 4] - HOMING_LIFE + HOMING_AFTER) / HOMING_AFTER
                     o[AT_HUNT + 2] = own[n] == i
+        o[AT_HABIT], o[AT_HABIT + 1] = move[i, 2], move[i, 3]
 
 
 # ---- orders and rewards, for training only
@@ -724,9 +735,9 @@ def progress(dist, tank, alive, power, item, goal, i):
         for j in range(TANKS):
             if j != i and alive[j]:
                 close = min(close, dist[here, cell_of(tank[j, 0], tank[j, 1])])
-        return 0.05 * close
+        return 0.07 * close
     target = goal_cell(dist, tank, alive, power, item, goal, i)
-    return 0.0 if target < 0 else -0.05 * min(12, dist[here, target])
+    return 0.0 if target < 0 else -0.07 * min(12, dist[here, target])
 
 
 @njit(parallel=True, cache=True)
@@ -741,6 +752,8 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
         for i in range(TANKS):
             if was[i]:
                 before[i] = progress(dist[e], tank[e], alive[e], power[e], item[e], goal[e], i)
+                go, side = lean(keys[e], i)  # jerking back and forth costs a little, or it drives like no human would
+                reward[e, i] -= 0.01 * (max(0.0, -go * move[e, i, 2]) + max(0.0, -side * move[e, i, 3]))
                 if keys[e, i, 2] and wait[e, i] == 0 and power[e, i] == NONE:
                     reward[e, i] -= 0.01  # a shell in the air is a danger to everyone, its owner included
         got = np.zeros(TANKS, np.int64)
@@ -753,7 +766,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
             if not was[i]:
                 continue
             if stuck[e, i]:
-                reward[e, i] -= 0.005
+                reward[e, i] -= 0.01
             if got[i]:
                 reward[e, i] += 0.5 if goal[e, i, 0] == GRAB and item[e, goal[e, i, 1], 2] == 0 else 0.1
             if alive[e, i]:
@@ -802,7 +815,7 @@ class Arena:
         self.wait, self.stuck = np.zeros((n, TANKS), np.int64), np.zeros((n, TANKS), np.uint8)
         self.shell = np.zeros((n, SLOTS, 5))
         self.own, self.kind = np.zeros((n, SLOTS), np.int64), np.zeros((n, SLOTS), np.int64)
-        self.move = np.zeros((n, TANKS, 2))  # smoothed speed, for leading a shot
+        self.move = np.zeros((n, TANKS, 4))  # smoothed speed, for leading a shot, and which way its last keys leaned
         self.item, self.clock = np.zeros((n, ITEMS, 3)), np.zeros((n, 2), np.int64)  # time, and when a won round ends
         self.goal, self.patience = np.zeros((n, TANKS, 2), np.int64), np.zeros((n, TANKS), np.int64)
         self.obs = np.zeros((n, TANKS, OBS), np.float32)

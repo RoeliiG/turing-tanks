@@ -11,8 +11,8 @@ import numpy as np
 import torch
 from torch import nn
 
-from sim import (AIMS, AT_AIM, AT_BLOCK, AT_CRATE, AT_DODGE, AT_FOES, AT_FUSE, AT_THREATS, AT_WAY, CAN_FIRE, FOE, HZ, NEAR_SHELLS, OBS, RAYS, STEP, TANKS,
-                 THREAT, Arena)
+from sim import (AIMS, AT_AIM, AT_BLOCK, AT_CRATE, AT_DODGE, AT_FOES, AT_FUSE, AT_HABIT, AT_THREATS, AT_WAY, CAN_FIRE, FOE, HZ, NEAR_SHELLS, OBS, RAYS,
+                 STEP, TANKS, THREAT, Arena)
 
 GAMES, LENGTH, EPOCHS, BATCH = 256, 64, 2, 8192
 OLD_GAMES = 64  # games in which seats 2 and 3 belong to an older copy
@@ -59,12 +59,12 @@ FLIP[:RAYS] = -np.arange(RAYS) % RAYS
 FLIP[AT_BLOCK + 2:AT_BLOCK + 4] = AT_BLOCK + 3, AT_BLOCK + 2
 FLIP[AT_AIM:AT_DODGE] = (AT_AIM + 3 * np.arange(AIMS)[::-1, None] + np.arange(3)).ravel()
 FLIP[AT_DODGE:AT_CRATE] = AT_DODGE + np.array([0, 2, 1, 3, 5, 4, 6, 8, 7])
-SIGN[[AT_WAY + 1, AT_CRATE + 1] + [AT_FOES + FOE * q + n for q in range(TANKS - 1) for n in (2, 4, 6)]
+SIGN[[AT_WAY + 1, AT_CRATE + 1, AT_HABIT + 1] + [AT_FOES + FOE * q + n for q in range(TANKS - 1) for n in (2, 4, 6)]
      + [AT_THREATS + THREAT * q + n for q in range(NEAR_SHELLS) for n in (2, 4)]] = -1
 
 
-def save(net):
-    np.savez(FILE + '.tmp.npz', **{k: v.numpy() for k, v in net.state_dict().items()})
+def save(net, moves):
+    np.savez(FILE + '.tmp.npz', moves=moves, **{k: v.numpy() for k, v in net.state_dict().items()})
     os.replace(FILE + '.tmp.npz', FILE)  # never half a file
 
 
@@ -98,9 +98,11 @@ def duel(net, rival, games=96, seconds=60):
 
 
 def main(minutes, resume):
-    net = Driver()
+    net, before, heat = Driver(), 0, 1.0
     if resume:
-        net.load_state_dict({k: torch.from_numpy(v) for k, v in np.load(FILE).items()})
+        saved = dict(np.load(FILE))
+        before, heat = int(saved.pop('moves')), 0.7  # it knows a lot already, so it learns and tries things more carefully
+        net.load_state_dict({k: torch.from_numpy(v) for k, v in saved.items()})
     past = [{k: v.clone() for k, v in net.state_dict().items()}]
     old = Driver()
     opt = torch.optim.Adam(net.parameters(), 3e-4, eps=1e-5)
@@ -113,9 +115,9 @@ def main(minutes, resume):
     ours[-OLD_GAMES:, 2:] = False
     start, steps, it = time.time(), 0, 0
     while (spent := (time.time() - start) / 60 / minutes) < 1:
-        rate = 3e-4 * (1 - 0.85 * spent)
+        rate = 3e-4 * heat * (1 - 0.85 * spent)
         opt.param_groups[0]['lr'] = rate
-        entropy = 0.012 * (1 - spent) + 0.002
+        entropy = 0.012 * heat * (1 - spent) + 0.002
         old.load_state_dict(past[np.random.randint(len(past))])
         with torch.no_grad():
             for t in range(LENGTH):
@@ -167,7 +169,7 @@ def main(minutes, resume):
             past.append({k: v.clone() for k, v in net.state_dict().items()})
             past = past[-30:]
         if it % 50 == 0 or it == 1:
-            save(net)
+            save(net, before + steps)
             kills, wins, own = duel(net, bot)
             played = arena.tally.sum((0, 1))
             arena.tally[:] = 0
@@ -175,7 +177,7 @@ def main(minutes, resume):
                   f'own goals {own:4.0%} of deaths  | self-play: {played[3] / max(1, played[4]):4.0%} of rounds decided, {played[5] / max(1, played[4]) / HZ:4.1f}s each, '
                   f'own goals {played[2] / max(1, played[1]):4.0%}, spread {spread.item():.2f}', flush=True)
             print('          kills / own goals:  ' + ',  '.join(f'{name} {played[6 + n]:.0f}/{played[12 + n]:.0f}' for n, name in enumerate(WEAPONS)), flush=True)
-    save(net)
+    save(net, before + steps)
 
 
 if __name__ == '__main__':
