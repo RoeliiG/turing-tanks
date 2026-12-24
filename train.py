@@ -11,12 +11,13 @@ import numpy as np
 import torch
 from torch import nn
 
-from sim import ATTACK, NEAR_SHELLS, OBS, RAYS, STEP, HZ, TANKS, Arena
+from sim import AIMS, AT_AIM, AT_BLOCK, AT_FUSE, AT_WAY, CAN_FIRE, HZ, OBS, STEP, TANKS, Arena
 
-GAMES, LENGTH, EPOCHS, BATCH = 256, 64, 3, 8192
+GAMES, LENGTH, EPOCHS, BATCH = 256, 64, 2, 8192
 OLD_GAMES = 64  # games in which seats 2 and 3 belong to an older copy
-GAMMA, LAMBDA, CLIP = 0.99, 0.95, 0.2
-KEYS = (3, 3, 2)  # forward/back, left/right, fire
+GAMMA, LAMBDA, CLIP = 0.995, 0.95, 0.2  # looks about 20 seconds ahead: a shell fired now is missed for the next 10
+WIDTH = 192
+KEYS = (3, 5, 2)  # forward/back, left/right/tap left/tap right, fire
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'driver.npz')
 
 torch.set_num_threads(4)
@@ -32,11 +33,13 @@ def layer(a, b, gain):
 class Driver(nn.Module):
     def __init__(self):
         super().__init__()
-        self.pi = nn.Sequential(layer(OBS, 160, 1.41), nn.Tanh(), layer(160, 160, 1.41), nn.Tanh(), layer(160, sum(KEYS), 0.01))
-        self.v = nn.Sequential(layer(OBS, 160, 1.41), nn.Tanh(), layer(160, 160, 1.41), nn.Tanh(), layer(160, 1, 1.0))
+        body = lambda out, gain: nn.Sequential(layer(OBS, WIDTH, 1.41), nn.Tanh(), layer(WIDTH, WIDTH, 1.41), nn.Tanh(), layer(WIDTH, out, gain))
+        self.pi, self.v = body(sum(KEYS), 0.01), body(1, 1.0)
 
     def heads(self, obs):
-        return [torch.log_softmax(x, -1) for x in self.pi(obs).split(KEYS, -1)]
+        go, turn, fire = self.pi(obs).split(KEYS, -1)
+        fire = torch.stack([fire[:, 0], fire[:, 1] - 1e9 * (1 - obs[:, CAN_FIRE])], -1)  # an empty gun has no trigger to learn
+        return [torch.log_softmax(x, -1) for x in (go, turn, fire)]
 
     def act(self, obs):
         picks, logp = [], 0
@@ -48,19 +51,20 @@ class Driver(nn.Module):
 
 
 def save(net):
-    np.savez(FILE, **{k: v.numpy() for k, v in net.state_dict().items()})
+    np.savez(FILE + '.tmp.npz', **{k: v.numpy() for k, v in net.state_dict().items()})
+    os.replace(FILE + '.tmp.npz', FILE)  # never half a file
 
 
 def bot(obs):
-    """The yardstick: follows the route it is given and shoots when the shot would land on an enemy."""
-    way, aim = RAYS + 13, RAYS + 16 + 8 * (TANKS - 1) + 8 * NEAR_SHELLS + 6
-    angle = np.arctan2(obs[:, way + 1], obs[:, way])
+    """The yardstick: follows the route it is given and shoots when that would hit an enemy and not come back."""
+    angle = np.arctan2(obs[:, AT_WAY + 1], obs[:, AT_WAY])
+    off, side, aim = np.abs(angle), angle > 0, AT_AIM + 3 * (AIMS // 2)
     keys = np.zeros((len(obs), 3), np.int64)
-    keys[:, 1] = np.where(np.abs(angle) < 0.15, 0, np.where(angle > 0, 2, 1))
-    keys[:, 0] = np.where(np.abs(angle) < 0.6, 1, 0)
-    blocked = obs[:, RAYS] > 0
-    keys[blocked, 0] = 2
-    keys[:, 2] = (obs[:, aim] > 0) & (obs[:, aim + 1] == 0)
+    keys[:, 1] = np.where(off < 0.07, 0, np.where(off < 0.35, 3, 1) + side)
+    keys[:, 0] = off < 0.6
+    keys[obs[:, AT_BLOCK] > 0, 0] = 2
+    keys[:, 2] = (obs[:, aim:aim + 2].max(1) > 0) & (obs[:, aim + 2] == 0) | (obs[:, AT_FUSE + 1] > 0.4) & (obs[:, AT_FUSE + 2] < 0.2)
+    keys[obs[:, CAN_FIRE] == 0, 2] = 0
     return keys
 
 
@@ -148,7 +152,8 @@ def main(minutes, resume):
             played = arena.tally.sum((0, 1))
             arena.tally[:] = 0
             print(f'{(time.time() - start) / 60:5.1f} min  {steps / 1e6:6.1f}M decisions  vs bot: {kills:4.0%} of kills, {wins:4.0%} of wins, '
-                  f'own goals {own:4.0%} of deaths  | self-play: {played[3] / max(1, played[4]):4.0%} of rounds decided, spread {spread.item():.2f}', flush=True)
+                  f'own goals {own:4.0%} of deaths  | self-play: {played[3] / max(1, played[4]):4.0%} of rounds decided, {played[5] / max(1, played[4]) / HZ:4.1f}s each, '
+                  f'own goals {played[2] / max(1, played[1]):4.0%}, spread {spread.item():.2f}', flush=True)
     save(net)
 
 
