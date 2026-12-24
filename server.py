@@ -20,7 +20,7 @@ import numpy as np
 
 import commander
 from commander import OLLAMA, ROSTER, WEAPONS
-from sim import (AFTER, AT_DODGE, ATTACK, BOMB, CAN_FIRE, CELLS, DODGE, H, HOMING, HOMING_AFTER, HOMING_LIFE, HZ, LASER, MUZZLE, NONE, ROUND, SHARD,
+from sim import (AFTER, AT_DODGE, ATTACK, BOMB, CAN_FIRE, CELLS, DODGE, H, HOMING, HOMING_AFTER, HOMING_LIFE, HZ, KINDS, LASER, MUZZLE, NONE, ROUND, SHARD,
                  SHELL_LIFE, SHELL_V, STEP, TANKS, W, Arena, cell_of, corners, futures, goal_cell, shots, steer, way)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -70,7 +70,7 @@ class Page(BaseHTTPRequestHandler):
         if self.path == '/events':
             return self.stream()
         name, kind = self.files.get(self.path, (None, 'text/plain'))
-        body = open(os.path.join(HERE, 'public', name), 'rb').read() if name else b'Not found'
+        body = open(os.path.join(HERE, 'docs', name), 'rb').read() if name else b'Not found'
         self.send_response(200 if name else 404)
         for k, v in (('content-type', kind), ('content-length', len(body)), ('cache-control', 'no-cache')):
             self.send_header(k, str(v))
@@ -102,7 +102,7 @@ class Page(BaseHTTPRequestHandler):
 # ---- Ollama
 
 def start_ollama():
-    """A private Ollama on its own port: the desktop app's default keeps only 3 models loaded, and we need 4."""
+    """A private Ollama on its own port: the desktop app's default keeps only 3 models loaded, and we need all of them."""
     def up():
         try:
             return urllib.request.urlopen(OLLAMA + '/api/version', timeout=2).status == 200
@@ -115,7 +115,7 @@ def start_ollama():
     if not exe:
         raise RuntimeError('Ollama is not installed. Get it free from ollama.com')
     process = subprocess.Popen([exe, 'serve'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={
-        **os.environ, 'OLLAMA_HOST': OLLAMA.split('//')[1], 'OLLAMA_MAX_LOADED_MODELS': '4', 'OLLAMA_NUM_PARALLEL': '1', 'OLLAMA_KEEP_ALIVE': '30m',
+        **os.environ, 'OLLAMA_HOST': OLLAMA.split('//')[1], 'OLLAMA_MAX_LOADED_MODELS': str(len(ROSTER)), 'OLLAMA_NUM_PARALLEL': '1', 'OLLAMA_KEEP_ALIVE': '30m',
         'LLAMA_ARG_SWA_FULL': '1',  # without it Gemma re-reads its whole prompt every time, 10 times slower
     })
     tie(process)
@@ -209,7 +209,7 @@ def wake():
         setup('Starting Ollama')
         start_ollama()
         pull_models()
-        setup('Waking the four models')
+        setup('Waking the six models')
         for i in range(TANKS):  # one at a time: the first question loads the model and has it read its briefing
             commander.ask(i, '', {}, timeout=300)
             awake.append(i)
@@ -280,7 +280,7 @@ def xray(i):
 
 def shell_line(n):
     """[slot, x, y, owner, kind, whom a missile is after, the way it will fly]"""
-    x, y, vx, vy, life = arena.shell[0, n].tolist()
+    x, y, vx, vy, life, _ = arena.shell[0, n].tolist()
     kind, after = int(arena.kind[0, n]), -1
     if kind == HOMING and life < HOMING_LIFE - HOMING_AFTER:
         after = int(steer(arena.nxt[0], arena.dist[0], arena.tank[0], arena.alive[0], x, y, vx, vy)[2])
@@ -323,7 +323,7 @@ def play_round():
                 if killer[i] >= 0:
                     k = int(killer[i]) % TANKS
                     score[k]['own' if k == i else 'kills'] += 1
-                    hits.append((i, k, int(killer[i]) // TANKS))
+                    hits.append((i, k, int(killer[i]) // TANKS % KINDS, int(killer[i]) // TANKS // KINDS))  # victim, killer, weapon, bounces
                     events.append(['kill', *hits[-1]])
                     if i in awake:
                         threading.Thread(target=react, args=(i, False, hits[:]), daemon=True).start()

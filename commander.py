@@ -1,4 +1,4 @@
-"""The four commanders. Each is a small language model that gives its own tank orders; driver.npz carries them out."""
+"""The six commanders. Each is a small language model that gives its own tank orders; driver.npz carries them out."""
 import json
 import math
 import re
@@ -15,6 +15,8 @@ ROSTER = [
     {'name': 'GEMMA', 'model': 'gemma3:1b', 'label': 'Gemma 3 1B'},
     {'name': 'LLAMA', 'model': 'llama3.2:1b-instruct-q4_K_M', 'label': 'Llama 3.2 1B'},
     {'name': 'DEEPSEEK', 'model': 'deepseek-r1:1.5b', 'label': 'DeepSeek-R1 1.5B'},
+    {'name': 'FALCON', 'model': 'hf.co/tiiuae/Falcon-H1-0.5B-Instruct-GGUF:Q4_K_M', 'label': 'Falcon-H1 0.5B'},
+    {'name': 'MINICPM', 'model': 'hf.co/openbmb/MiniCPM5-1B-GGUF:Q4_K_M', 'label': 'MiniCPM5 1B'},
 ]
 WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb']  # in the order sim.py numbers them
 
@@ -40,7 +42,7 @@ def look(a, i):
 
 # Everything a commander knows about its job. The rules are the ones that won the most rounds when tried out with these drivers.
 # Models this small follow examples far better than instructions, and a text to carry on far better than a chat.
-RULES = '''You command a tank in a maze battle against three other tanks. Your driver steers, dodges and shoots. You choose what the driver goes for.
+RULES = '''You command a tank in a maze battle against five other tanks. Your driver steers, dodges and shoots. You choose what the driver goes for.
 Gun loaded, or a weapon in the gun: attack the closest enemy.
 Gun empty and a weapon nearby: get that weapon.
 Gun empty and no weapon nearby: hide.'''
@@ -111,7 +113,7 @@ def ask(i, told, orders, timeout=30):
 
 # Trash talk. A tank that is knocked out has nothing left to command, so it says what it thinks of that, and so does the winner.
 HITS = ['shot {}', 'hit {} with a laser', 'hit {} with a gatling gun', 'hit {} with a missile', 'hit {} with a bomb', 'hit {} with a bomb']  # by weapon
-SCENE = 'Four robot tanks fight in a maze: QWEN, GEMMA, LLAMA and DEEPSEEK. After every round they trash-talk each other, one short and funny line each.\n\n'
+SCENE = 'Six robot tanks fight in a maze: QWEN, GEMMA, LLAMA, DEEPSEEK, FALCON and MINICPM. After every round they trash-talk each other, one short and funny line each.\n\n'
 # By how it ended for the speaker. A model leans on what was said under its own name, and DeepSeek more than it should,
 # so most of these are DEEPSEEK's: with only two to choose from it said the same thing every other round.
 LINES = {
@@ -141,12 +143,13 @@ LINES = {
 
 
 def react(i, won, hits):
-    """One line from model i about its round, given every hit in it as (victim, killer, weapon)."""
+    """One line from model i about its round, given every hit in it as (victim, killer, weapon, bounces)."""
     name = lambda j: ROSTER[j]['name']
     news = f"{name(i)} {'won' if won else 'lost'}."
-    for victim, killer, kind in hits:
+    for victim, killer, kind, bounces in hits:
         if i in (victim, killer):
-            news += f" {name(killer)} {HITS[kind].format('itself' if victim == killer else name(victim))}."
+            wall = ' off a wall' if bounces and kind <= 2 and victim != killer else ''
+            news += f" {name(killer)} {HITS[kind].format('itself' if victim == killer else name(victim))}{wall}."
     examples = LINES['won' if won else 'beat itself' if 'itself' in news else 'lost']
     text = SCENE + ''.join(f'{told} {told.split()[0]} says: "{said}"\n' for told, said in examples) + f'{news} {name(i)} says: "'
     for _ in range(4):  # the smallest ones, DeepSeek above all, often break off after a word or two

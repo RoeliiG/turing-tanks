@@ -6,31 +6,33 @@ One Arena holds many games side by side so training is fast; the live server use
 import numpy as np
 from numba import njit, prange
 
-W, H = 10, 6
+W, H = 12, 7
 CELLS = W * H
 HZ = 30
 STEP = 3  # ticks per decision, so the driver presses keys 10 times a second
-TANKS = 4
+TANKS = 6
 
 FORWARD, BACK, TURN = 2.0 / HZ, 1.25 / HZ, np.radians(250) / HZ
 HALF_WALL = 0.0475
 BODY_L, BODY_W = 0.235, 0.185  # half sizes
 TIP, BARREL_W = 0.34, 0.05  # the barrel is fixed to the hull and hits walls like the rest of the tank
 SHELL_R = 0.045
+REACH = np.hypot(BODY_L, BODY_W) + SHELL_R  # farther than this from a tank's middle, a shell cannot touch it
 MUZZLE = TIP - SHELL_R - 0.005  # inside the barrel, so a shell can never start inside a wall
 SHELL_V, SHELL_LIFE = 2.27 / HZ, 10 * HZ  # one shell per tank: the gun stays empty until it is gone
 RELOAD = 6
-SLOTS = 96  # everything flying in one game
+SLOTS = 96  # everything flying in one game: x, y, vx, vy, ticks left, bounces so far
 
 # What a tank can hold, which is also the kind of whatever flies. Shards only come out of a bomb.
 NONE, LASER, GATLING, HOMING, BOMB, SHARD = range(6)
+KINDS = 6
 RADIUS = np.array([0.045, 0.045, 0.025, 0.045, 0.065, 0.03])
 SPIN, BURST, BULLET_V, BULLET_LIFE = 12, 15, 3.2 / HZ, 4 * HZ
 HOMING_AFTER, HOMING_LIFE, HOMING_TURN = int(2.1 * HZ), 10 * HZ, np.radians(220) / HZ
 SHARDS, SHARD_LIFE = 24, 3 * HZ
 LASER_STEPS = 150
-ITEMS, ITEM_EVERY = 12, 4 * HZ
-ROUND, AFTER = 75 * HZ, 3 * HZ  # like AZ, play on after the last kill: the winner can still be caught
+ITEMS, ITEM_EVERY = 16, 3 * HZ
+ROUND, AFTER = 90 * HZ, 3 * HZ  # like AZ, play on after the last kill: the winner can still be caught
 
 ATTACK, GRAB, HIDE = 0, 1, 2
 
@@ -49,7 +51,8 @@ AT_DODGE = AT_AIM + 3 * AIMS
 AT_CRATE = AT_DODGE + 9
 AT_HUNT = AT_CRATE + 7
 AT_HABIT = AT_HUNT + 3
-OBS = AT_HABIT + 2
+AT_BANK = AT_HABIT + 2
+OBS = AT_BANK + RAYS
 FORESEE, DODGE = 30, 24  # ticks of shell flight a driver sees ahead, and ticks of its own driving
 REACT = 10  # ticks before a driver notices somebody else's shot, about as long as a person needs. Without it long shots never land.
 
@@ -117,6 +120,8 @@ def make_maze(v, h, nxt, dist):
 def solid(v, h, x, y, r):
     """Does a shell of half-width r at (x, y) overlap a wall?"""
     reach = HALF_WALL + r
+    if reach + 1e-9 < x - int(x) < 1 - reach - 1e-9 and reach + 1e-9 < y - int(y) < 1 - reach - 1e-9:
+        return False  # in the open middle of a cell, as most of the time
     g = int(np.floor(x + 0.5))
     if abs(x - g) < reach and 0 <= g <= W:
         for row in range(int(np.floor(y - reach)), int(np.floor(y + reach)) + 1):
@@ -142,7 +147,12 @@ def box_hits_wall(cx, cy, c, s, hl, hw, wx, wy, whx, why):
 
 @njit(cache=True)
 def tank_blocked(v, h, x, y, a):
-    c, s = np.cos(a), np.sin(a)
+    return blocked(v, h, x, y, np.cos(a), np.sin(a))
+
+
+@njit(cache=True)
+def blocked(v, h, x, y, c, s):
+    """Does a tank at (x, y), pointing along (c, s), overlap a wall?"""
     half = TIP / 2
     bx, by = x + c * half, y + s * half
     for g in range(max(0, int(np.ceil(x - 0.42))), min(W, int(np.floor(x + 0.42))) + 1):
@@ -241,7 +251,7 @@ def cell_of(x, y):
 def put(shell, own, kind, i, k, x, y, a, speed, life):
     for n in range(SLOTS):
         if shell[n, 4] <= 0:
-            shell[n, 0], shell[n, 1], shell[n, 2], shell[n, 3], shell[n, 4] = x, y, np.cos(a) * speed, np.sin(a) * speed, life
+            shell[n, 0], shell[n, 1], shell[n, 2], shell[n, 3], shell[n, 4], shell[n, 5] = x, y, np.cos(a) * speed, np.sin(a) * speed, life, 0
             own[n], kind[n] = i, k
             return
 
@@ -341,7 +351,7 @@ def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, o
     """keys[i] = (0 idle, 1 forward, 2 back), (0 straight, 1 left, 2 right, 3 tap left, 4 tap right), fire.
 
     Keys are held for STEP ticks. A tap turns on the first of them only: 8 degrees instead of 25, which is what aiming takes.
-    killer[i] = the shooter + TANKS * the kind of shot that got tank i."""
+    killer[i] = whoever got tank i + TANKS * (the kind of shot + KINDS * how often it had bounced)."""
     clock[0] += 1
     first = clock[0] % STEP == 1
     for i in range(TANKS):
@@ -391,7 +401,7 @@ def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, o
                 if power[i] == LASER:
                     hit, _, beam_n[i] = trace(v, h, tank, alive, i, a, SHELL_V, LASER_STEPS, beam[i])
                     if hit >= 0:
-                        killer[hit] = i + TANKS * LASER
+                        killer[hit] = i + TANKS * (LASER + KINDS * (beam_n[i] - 2))
                 elif power[i] == GATLING:
                     burst[i] = SPIN + BURST * 2
                 elif power[i] == HOMING:
@@ -407,14 +417,15 @@ def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, o
     for n in range(SLOTS):
         if shell[n, 4] <= 0:
             continue
-        x, y, vx, vy, life = shell[n]
+        x, y, vx, vy, life, bounces = shell[n]
         if kind[n] == HOMING and life < HOMING_LIFE - HOMING_AFTER:
             vx, vy, _ = steer(nxt, dist, tank, alive, x, y, vx, vy)
-        x, y, vx, vy = fly(v, h, x, y, vx, vy)
-        shell[n, 0], shell[n, 1], shell[n, 2], shell[n, 3], shell[n, 4] = x, y, vx, vy, life - 1
+        x, y, ax, ay = fly(v, h, x, y, vx, vy)
+        bounces += ax != vx or ay != vy
+        shell[n, 0], shell[n, 1], shell[n, 2], shell[n, 3], shell[n, 4], shell[n, 5] = x, y, ax, ay, life - 1, bounces
         hit = struck(tank, alive, x, y, RADIUS[kind[n]])
         if hit >= 0 and killer[hit] < 0:
-            killer[hit] = own[n] + TANKS * kind[n]
+            killer[hit] = own[n] + TANKS * (kind[n] + KINDS * int(bounces))
             shell[n, 4] = 0
         if kind[n] == BOMB and shell[n, 4] <= 0:
             explode(shell, own, kind, n)
@@ -492,46 +503,100 @@ def goal_cell(dist, tank, alive, power, item, goal, i):
 
 
 @njit(cache=True)
-def foretell(v, h, tank, alive, move, i, a, speed, steps, out):
+def glide(v, h, x, y, vx, vy):
+    """The next straight piece of a shell's flight: (x, y, vx, vy, ticks). Following it with fly() is just as exact, but slow."""
+    gap, sx, sy, n = HALF_WALL + SHELL_R, abs(vx) + 1e-12, abs(vy) + 1e-12, 0.0
+    cx, cy = int(x), int(y)
+    fx, fy = x - cx, y - cy
+    out_x, out_y = (1 - gap - fx if vx > 0 else fx - gap) / sx, (1 - gap - fy if vy > 0 else fy - gap) / sy
+    if gap < fy < 1 - gap:  # in the open middle of a row: on to the first wall across it, or until it leaves the middle
+        g = cx + (vx > 0)
+        while not v[cy, g]:
+            g += 1 if vx > 0 else -1
+        wall = (abs(g - x) - gap) / sx
+        if wall < 1 <= out_y:  # a bounce is the same line from the mirror image of where it is now
+            return 2 * (g - gap if vx > 0 else g + gap) - x, y, -vx, vy, 1
+        n = min(wall, out_y)
+    if gap < fx < 1 - gap:  # the same for columns
+        g = cy + (vy > 0)
+        while not h[g, cx]:
+            g += 1 if vy > 0 else -1
+        wall = (abs(g - y) - gap) / sy
+        if wall < 1 <= out_x:
+            return x, 2 * (g - gap if vy > 0 else g + gap) - y, vx, -vy, 1
+        n = max(n, min(wall, out_x))
+    if n < 1:  # round a corner: one exact tick, written as a straight one that ends in the same place
+        x, y, vx, vy = fly(v, h, x, y, vx, vy)
+        return x - vx, y - vy, vx, vy, 1
+    return x, y, vx, vy, int(n)
+
+
+@njit(cache=True)
+def meet(dx, dy, vx, vy, c, s, n):
+    """The first of the next n ticks in which a shell touches a tank, or 0. The shell is seen from the tank's middle."""
+    first, last = 1.0, float(n)
+    for d, w in ((dx, vx), (dy, vy)):
+        w = w if abs(w) > 1e-9 else 1e-9
+        p, q = (-REACH - d) / w, (REACH - d) / w
+        first, last = max(first, min(p, q)), min(last, max(p, q))
+    for k in range(int(np.ceil(first)), int(np.floor(last)) + 1):
+        if hull(dx + k * vx, dy + k * vy, c, s) < SHELL_R:
+            return k
+    return 0
+
+
+@njit(cache=True)
+def foretell(v, h, tank, cs, sn, alive, move, i, a, speed, steps, out):
     """Fly a shot from tank i ahead. out = (hits an enemy where it stands, hits one that keeps driving as it does, comes back
     on tank i), each 0 for no and otherwise larger the sooner. Returns the tank it hits where it stands."""
     x, y, vx, vy = tank[i, 0] + np.cos(a) * MUZZLE, tank[i, 1] + np.sin(a) * MUZZLE, np.cos(a) * speed, np.sin(a) * speed
-    who = -1
-    for t in range(1, steps + 1):
-        x, y, vx, vy = fly(v, h, x, y, vx, vy)
-        soon = 0.3 + 0.7 * (1 - t / steps)
-        lead = min(t, HZ)
+    t, who = 0, -1
+    if solid(v, h, x, y, SHELL_R - 1e-9):  # no room to turn the gun that way
+        out[1], out[2] = 0, 1
+        return who
+    while t < steps and (who < 0 or out[1] == 0):
+        x, y, vx, vy, n = glide(v, h, x, y, vx, vy)
+        n = min(n, steps - t, HZ - t if t < HZ else steps)
+        lead, led = (t, 1) if t < HZ else (HZ, 0)
+        hit, ahead = n + 1, n + 1
         for j in range(TANKS):
+            if not alive[j]:
+                continue
             dx, dy = x - tank[j, 0], y - tank[j, 1]
-            if not alive[j] or abs(dx) > 2.5 or abs(dy) > 2.5:
-                continue
-            c, s = np.cos(tank[j, 2]), np.sin(tank[j, 2])
-            if j == i:
-                if who < 0 and hull(dx, dy, c, s) < SHELL_R:
-                    out[2] = soon
-                    return who
-                continue
-            if who < 0 and hull(dx, dy, c, s) < SHELL_R:
-                out[0], who = soon, j
-            if out[1] == 0 and hull(dx - move[j, 0] * lead, dy - move[j, 1] * lead, c, s) < SHELL_R:
-                out[1] = soon
-        if who >= 0 and out[1] > 0:
+            if who < 0:
+                k = meet(dx, dy, vx, vy, cs[j], sn[j], n)
+                if 0 < k < hit:
+                    hit, first = k, j
+            if out[1] == 0 and j != i:
+                k = meet(dx - move[j, 0] * lead, dy - move[j, 1] * lead, vx - move[j, 0] * led, vy - move[j, 1] * led, cs[j], sn[j], n)
+                if 0 < k < ahead:
+                    ahead = k
+        back = hit <= n and first == i
+        if ahead <= n and not (back and hit < ahead):
+            out[1] = 1 - 0.7 * (t + ahead) / steps
+        if back:
+            out[2] = 1 - 0.7 * (t + hit) / steps
             break
+        if hit <= n:
+            out[0], who = 1 - 0.7 * (t + hit) / steps, first
+        x, y, t = x + n * vx, y + n * vy, t + n
     return who
 
 
 @njit(cache=True)
-def roll(v, h, x, y, a, go, turn):
-    """Two ticks of holding the keys, with the same wall rules as tick(). Two at a time is fine: nothing covers half a hull in that."""
+def roll(v, h, x, y, a, c, s, go, turn):
+    """Two ticks of holding the keys, with the same wall rules as tick(). Two at a time is fine: nothing covers half a hull in that.
+    c and s are the cosine and sine of a, handed along because working them out is what takes the time."""
     if turn:
         na = a + 2 * (TURN if turn == 2 else -TURN)
-        if not tank_blocked(v, h, x, y, na):
-            a = na
+        nc, ns = np.cos(na), np.sin(na)
+        if not blocked(v, h, x, y, nc, ns):
+            a, c, s = na, nc, ns
     if go:
         d = 2 * (FORWARD if go == 1 else -BACK)
-        if not tank_blocked(v, h, x + np.cos(a) * d, y + np.sin(a) * d, a):
-            x, y = x + np.cos(a) * d, y + np.sin(a) * d
-    return x, y, a
+        if not blocked(v, h, x + c * d, y + s * d, c, s):
+            x, y = x + c * d, y + s * d
+    return x, y, a, c, s
 
 
 @njit(cache=True)
@@ -539,9 +604,10 @@ def futures(v, h, tank, i, out):
     """The nine lines dodge() weighs: out[way] = where tank i would be every other tick. Only for showing them on the page."""
     for m in range(9):
         x, y, a = tank[i]
+        c, s = np.cos(a), np.sin(a)
         for t in range(DODGE // 2 + 1):
             out[m, t, 0], out[m, t, 1] = x, y
-            x, y, a = roll(v, h, x, y, a, m // 3, m % 3)
+            x, y, a, c, s = roll(v, h, x, y, a, c, s, m // 3, m % 3)
 
 
 @njit(cache=True)
@@ -549,10 +615,10 @@ def dodge(v, h, tank, i, path, danger, count, kind, out):
     """For each way of holding the keys, how long until something hits tank i. 1 means nothing does."""
     for m in range(9):
         x, y, a = tank[i]
+        c, s = np.cos(a), np.sin(a)
         out[m] = 1
         for t in range(1, DODGE, 2):
-            x, y, a = roll(v, h, x, y, a, m // 3, m % 3)
-            c, s = np.cos(a), np.sin(a)
+            x, y, a, c, s = roll(v, h, x, y, a, c, s, m // 3, m % 3)
             hit = False
             for q in range(count):
                 n = danger[q]
@@ -575,7 +641,7 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
     for n in range(SLOTS):
         if shell[n, 4] <= 0:
             continue
-        x, y, vx, vy, life = shell[n]
+        x, y, vx, vy, life, _ = shell[n]
         fresh = kind[n] != SHARD and life > (BULLET_LIFE if kind[n] == GATLING else SHELL_LIFE) - REACT
         for t in range(int(min(FORESEE, life))):
             if kind[n] == HOMING and life - t < HOMING_LIFE - HOMING_AFTER:
@@ -590,7 +656,7 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
                         near[n, j], when[n, j] = d, t
 
     # Every gun first: who is loaded, and where would a shot go right now or after a few ticks of turning?
-    left, bomb, aimed = np.zeros(TANKS, np.int64), np.full(TANKS, -1), np.full(TANKS, -1)
+    left, bomb, aimed, spot = np.zeros(TANKS, np.int64), np.full(TANKS, -1), np.full(TANKS, -1), np.empty(3)
     for i in range(TANKS):
         if not alive[i]:
             continue
@@ -603,9 +669,20 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
                 speed, steps = BULLET_V, 60
             for r in range(AIMS):
                 k = AT_AIM + 3 * r
-                hit = foretell(v, h, tank, alive, move, i, tank[i, 2] + (r - AIMS // 2) * TURN, speed, steps, out[i, k:k + 3])
+                hit = foretell(v, h, tank, cs, sn, alive, move, i, tank[i, 2] + (r - AIMS // 2) * TURN, speed, steps, out[i, k:k + 3])
                 if r == AIMS // 2 and (power[i] or left[i] == 0):
                     aimed[i] = hit
+            # All the way round: where would a shot reach somebody, off the walls if need be? Three directions per slice, and
+            # not far ahead: nobody stands still for long.
+            steps = steps if power[i] == LASER else 45
+            close = False
+            for j in range(TANKS):
+                close = close or (j != i and alive[j] and np.hypot(tank[j, 0] - tank[i, 0], tank[j, 1] - tank[i, 1]) < MUZZLE + steps * speed + REACH)
+            for r in range(3 * RAYS if close else 0):
+                k = AT_BANK + (r + 1) // 3 % RAYS
+                spot[0], spot[1], spot[2] = 0, 1, 0  # only where they stand
+                foretell(v, h, tank, cs, sn, alive, move, i, tank[i, 2] + r * 2 * np.pi / (3 * RAYS), speed, steps, spot)
+                out[i, k] = max(out[i, k], spot[0])
 
     danger = np.empty(SLOTS, np.int64)
     for i in range(TANKS):
@@ -736,7 +813,9 @@ def random_order(dist, tank, alive, power, item, goal, patience, i):
     elif roll > 0.85 or not others:
         goal[i, 0], goal[i, 1] = HIDE, 0
     else:
-        goal[i, 0], goal[i, 1] = ATTACK, others[np.random.randint(len(others))]
+        a, b = others[np.random.randint(len(others))], others[np.random.randint(len(others))]
+        near = dist[here, cell_of(tank[a, 0], tank[a, 1])] < dist[here, cell_of(tank[b, 0], tank[b, 1])]
+        goal[i, 0], goal[i, 1] = ATTACK, a if near else b
 
 
 @njit(cache=True)
@@ -789,15 +868,18 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                     reward[e, i] += progress(dist[e], tank[e], alive[e], power[e], item[e], goal[e], i) - before[i]
             else:
                 done[e, i] = 1
-                k, what = killer[i] % TANKS, killer[i] // TANKS
+                k, what, bounces = killer[i] % TANKS, killer[i] // TANKS % KINDS, killer[i] // TANKS // KINDS
                 reward[e, i] -= 1.5 if k == i or goal[e, i, 0] == HIDE else 1.0
                 tally[e, i, 1] += 1
                 if k == i:
                     tally[e, i, 2] += 1
                     tally[e, i, 12 + what] += 1
                 else:
-                    far = np.hypot(tank[e, k, 0] - tank[e, i, 0], tank[e, k, 1] - tank[e, i, 1])  # long shots pay more: they are worth watching
+                    # Long shots and shots off a wall or two pay more: they are worth watching. More bounces than that are luck.
+                    trick = bounces if bounces < 3 and what != HOMING and what != SHARD else 0
+                    far = np.hypot(tank[e, k, 0] - tank[e, i, 0], tank[e, k, 1] - tank[e, i, 1]) + 0.4 * trick
                     reward[e, k] += min(1.5, max(0.2, far - 0.5)) * (1.5 if goal[e, k, 0] == ATTACK and goal[e, k, 1] == i else 1.0)
+                    tally[e, k, 18] += trick > 0
                     tally[e, k, 0] += 1
                     tally[e, k, 6 + what] += 1
         left = alive[e].sum()
@@ -829,14 +911,14 @@ class Arena:
         self.tank, self.alive = np.zeros((n, TANKS, 3)), np.zeros((n, TANKS), np.uint8)
         self.power, self.burst = np.zeros((n, TANKS), np.int64), np.zeros((n, TANKS), np.int64)
         self.wait, self.stuck = np.zeros((n, TANKS), np.int64), np.zeros((n, TANKS), np.uint8)
-        self.shell = np.zeros((n, SLOTS, 5))
+        self.shell = np.zeros((n, SLOTS, 6))
         self.own, self.kind = np.zeros((n, SLOTS), np.int64), np.zeros((n, SLOTS), np.int64)
         self.move = np.zeros((n, TANKS, 4))  # smoothed speed, for leading a shot, and which way its last keys leaned
         self.item, self.clock = np.zeros((n, ITEMS, 3)), np.zeros((n, 2), np.int64)  # time, and when a won round ends
         self.goal, self.patience = np.zeros((n, TANKS, 2), np.int64), np.zeros((n, TANKS), np.int64)
         self.obs = np.zeros((n, TANKS, OBS), np.float32)
         self.reward, self.done = np.zeros((n, TANKS), np.float32), np.zeros((n, TANKS), np.uint8)
-        self.tally = np.zeros((n, TANKS, 18))  # kills, deaths, own goals, wins, rounds and their ticks (seat 0), then kills and own goals by weapon
+        self.tally = np.zeros((n, TANKS, 19))  # kills, deaths, own goals, wins, rounds and their ticks (seat 0), kills and own goals by weapon, kills off a wall
         for e in range(n):
             self.reset(e)
 

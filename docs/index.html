@@ -6,15 +6,15 @@
 <title>Turing Tanks</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f6bd27' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23d81f1f' stroke='%23000' stroke-width='2' d='M4 8h18v16H4z'/%3E%3Cpath fill='%23d81f1f' stroke='%23000' stroke-width='2' d='M14 13h15v6H14z'/%3E%3C/svg%3E">
 <style>
-@font-face { font-family: Display; src: url(/display.woff2) format('woff2'); font-weight: 800; font-style: italic; font-display: swap; }
-@font-face { font-family: Text; src: url(/text.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: Display; src: url(display.woff2) format('woff2'); font-weight: 800; font-style: italic; font-display: swap; }
+@font-face { font-family: Text; src: url(text.woff2) format('woff2'); font-weight: 600; font-display: swap; }
 :root { --page: #f6bd27; --ink: #17140f; --soft: #55431a; --bar: #17140f24; }
 * { box-sizing: border-box; margin: 0; border-radius: 0; }
 ::selection { background: var(--ink); color: var(--page); }
 body { background: var(--page); color: var(--ink); font: 600 15px/1.35 Text, sans-serif; font-variant-numeric: tabular-nums; }
-main { height: 100dvh; padding: 12px 24px 16px; display: grid; justify-content: center; gap: 12px 24px;
-  grid-template: auto auto minmax(112px, 150px) / auto minmax(330px, 480px); align-content: start; }
-header { grid-column: 1 / -1; width: 0; min-width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px 24px; }
+main { --side: clamp(214px, 17vw, 300px); height: 100dvh; padding: 8px 20px 12px; display: grid; justify-content: center; align-content: start; gap: 8px 20px;
+  grid-template: auto auto minmax(108px, 250px) / var(--side) auto var(--side); }
+header { grid-column: 1 / -1; width: 0; min-width: 100%; min-height: 40px; display: flex; align-items: center; gap: 8px 24px; }
 h1, h2, .name, .wins, #notice, .pick:first-child { font-family: Display, sans-serif; font-weight: 800; font-style: italic; }
 h1 { font-size: 34px; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
 #pitch { color: var(--soft); font-size: 14px; line-height: 1.3; max-width: 64ch; text-wrap: pretty; }
@@ -26,62 +26,70 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .buttons button[aria-pressed=true] { background: var(--ink); color: var(--page); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-#stage { position: relative; width: min(100vw - 402px, (100dvh - 208px) / .606); max-width: 1640px; }
-#maze { display: block; width: 100%; aspect-ratio: 10.15 / 6.15; }
+#stage { grid-area: 2 / 2; position: relative; width: min(100vw - 2 * var(--side) - 80px, (100dvh - 186px) * 1.699); }
+#maze { display: block; width: 100%; aspect-ratio: 12.15 / 7.15; }
 #notice { position: absolute; inset: auto 0 8%; margin: auto; width: fit-content; max-width: 88%; padding: 8px 24px 10px; background: var(--ink); color: var(--page); font-size: clamp(20px, 2.6vw, 36px); line-height: 1.1; text-align: center; text-wrap: balance; }
 #notice.high { inset: 12% 0 auto; }
 #notice[hidden] { display: none; }
 #notice q { display: block; margin-top: 4px; font: 600 clamp(15px, 1.5vw, 20px)/1.25 Text, sans-serif; }
 #notice q:empty { display: none; }
 
-#driver { grid-column: 1; width: 0; min-width: 100%; background: var(--ink); color: var(--page); padding: 10px 14px; display: flex; gap: 20px; }
-#driver div { width: 204px; flex: none; align-self: center; }
+#driver { grid-area: 3 / 2; width: 0; min-width: 100%; background: var(--ink); color: var(--page); padding: 8px 14px; display: flex; gap: 20px; }
+#driver div { width: 236px; flex: none; align-self: center; }
 h2 { font-size: 16px; line-height: 1.1; margin-bottom: 2px; }
-#driver p { font-size: 13px; line-height: 1.2; color: #cbb06a; white-space: pre-line; }
+#driver p { font-size: 12.5px; line-height: 1.18; color: #cbb06a; white-space: pre-line; }
 #driver b { font: italic 800 15px/1 Display, sans-serif; color: var(--page); }
 #brain { flex: 1; min-width: 0; height: 100%; }
 
-#fighters { grid-area: 2 / 2 / 4; min-height: 0; list-style: none; padding: 0; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); }
-li { min-height: 0; }
-.card { width: 100%; height: 100%; padding: 8px 12px 6px; overflow: hidden; background: none; border: 0; border-top: 3px solid var(--ink); text-align: left; display: grid; grid-template: auto auto 1fr auto / 62px 1fr auto; gap: 0 12px; align-items: center; }
+/* Three on each side of the arena, their tanks facing it. */
+#fighters { grid-area: 2 / 1 / 4 / 4; min-height: 0; list-style: none; padding: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / subgrid; grid-auto-flow: column; }
+li { min-height: 0; grid-column: 1; }
+li:nth-child(n+4) { grid-column: 3; }
+.card { width: 100%; height: 100%; padding: 8px 10px 6px; overflow: hidden; background: none; border: 0; border-top: 3px solid var(--ink); text-align: left; display: grid; align-items: center;
+  grid: "wins name tank" auto "wins model tank" auto "mind mind mind" 1fr "facts facts facts" auto / auto minmax(0, 1fr) 50px; gap: 0 8px; }
+li:nth-child(n+4) .card { grid: "tank name wins" auto "tank model wins" auto "mind mind mind" 1fr "facts facts facts" auto / 50px minmax(0, 1fr) auto; }
+li:nth-child(n+4) svg { transform: scaleX(-1); }
 .card:hover { background: #17140f12; }
 .card:focus-visible { outline-offset: -4px; }
 .card.on { background: #17140f; --ink: #f6bd27; --page: #17140f; --soft: #cbb06a; --bar: #f6bd2733; color: var(--ink); border-top-color: var(--page); }
-.card svg { grid-row: 1 / 3; width: 62px; display: block; overflow: visible; }
+.card svg { grid-area: tank; width: 50px; display: block; overflow: visible; }
 .card svg g { display: none; }
 .track { fill: var(--dark); }
-.name { font-size: 21px; line-height: 1.05; }
-.model, .facts { color: var(--soft); font-size: 13px; line-height: 1.3; }
-.wins { grid-area: 1 / 3 / 3; font-size: 34px; line-height: 1; }
-.wins small { font: 600 13px/1 Text, sans-serif; color: var(--soft); margin-left: 5px; }
-.picks { grid-column: 1 / -1; align-self: center; display: grid; gap: 4px; }
+.name { grid-area: name; font-size: 19px; line-height: 1.05; }
+.model, .facts { color: var(--soft); font-size: 12.5px; line-height: 1.3; white-space: nowrap; }
+.model { grid-area: model; }
+.wins { grid-area: wins; min-width: 26px; font-size: 28px; line-height: .95; text-align: center; }
+.wins small { display: block; font: 600 11px/1 Text, sans-serif; color: var(--soft); }
+.picks { grid-area: mind; align-self: center; display: grid; gap: 4px; }
 .pick { display: grid; grid-template-columns: 1fr auto; font-size: 13px; line-height: 1.15; color: var(--soft); }
 .pick:first-child { font-size: 18px; color: var(--ink); }
 .pick i { grid-column: 1 / -1; height: 3px; margin-top: 1px; background: linear-gradient(var(--soft), var(--soft)) no-repeat 0 / calc(var(--p, 0) * 100%) var(--bar); transition: background-size .3s cubic-bezier(.16, 1, .3, 1); }
 .pick:first-child i { height: 5px; background-image: linear-gradient(var(--ink), var(--ink)); }
-.end { grid-column: 1 / -1; align-self: center; }
-.fate { display: block; font: italic 800 18px/1.15 Display, sans-serif; }
-.card q { display: block; margin-top: 3px; font-size: 15px; line-height: 1.25; text-wrap: pretty; }
+.end { grid-area: mind; align-self: center; }
+.fate { display: block; font: italic 800 16px/1.15 Display, sans-serif; }
+.card q { display: block; margin-top: 3px; font-size: 14px; line-height: 1.25; text-wrap: pretty; }
 .card q:empty { display: none; }
-.facts { grid-column: 1 / -1; align-self: end; display: flex; justify-content: space-between; }
+.facts { grid-area: facts; align-self: end; display: flex; justify-content: space-between; }
 .out svg, .out svg * { fill: none; }
 .out svg { opacity: .55; }
 .on.out svg { stroke: var(--ink); }
 .out .name, .out .model { opacity: .55; }
 .out .picks, .says .picks, .card:not(.out) .fate { display: none; }
-@media (max-height: 700px) { .facts { display: none; } }
-@media (max-height: 610px) { .pick:last-child { display: none; } }
+@media (max-height: 620px) { .facts { display: none; } }
+@media (max-height: 580px) { .pick:last-child { display: none; } }
 @media (max-width: 1180px) { #pitch { display: none; } }
 @media (max-width: 1000px) {
   main { height: auto; padding: 14px 14px 24px; grid-template: none / minmax(0, 1fr); }
   header { flex-wrap: wrap; }
   #pitch { display: block; order: 1; }
+  #stage, #driver, #fighters { grid-area: auto; }
   #stage { width: 100%; }
   #driver { flex-direction: column; gap: 10px; }
   #driver div { width: auto; align-self: stretch; }
   #brain { flex: none; width: 100%; height: 92px; }
-  #fighters { grid-area: auto; grid-template: auto / repeat(auto-fit, minmax(320px, 1fr)); column-gap: 24px; }
-  .card { min-height: 156px; }
+  #fighters { grid: auto-flow / repeat(auto-fit, minmax(170px, 1fr)); column-gap: 14px; }
+  li:nth-child(n) { grid-column: auto; }
+  .card { min-height: 172px; }
   .facts { display: flex; }
   .pick:last-child { display: grid; }
 }
@@ -101,7 +109,7 @@ li { min-height: 0; }
     </div>
   </header>
   <div id="stage">
-    <canvas id="maze" role="img" aria-label="Maze with four tanks. What each one is ordered to do is listed beside it."></canvas>
+    <canvas id="maze" role="img" aria-label="Maze with six tanks. What each one is ordered to do is listed beside it."></canvas>
     <p id="notice" role="status" hidden><span></span><q></q></p>
   </div>
   <section id="driver">
@@ -111,8 +119,10 @@ li { min-height: 0; }
   <ol id="fighters"></ol>
 </main>
 <script type="module">
-const COLORS = ['#d81f1f', '#1c46dc', '#0d9216', '#9a1fd0'], DARK = ['#8a0d0d', '#0d2482', '#06560b', '#5b0c7e'];
-const LIGHT = ['#ff6a5c', '#7da2ff', '#45d95a', '#d48bff']; // the same four, readable on ink
+// Chosen to stay apart for colour-blind eyes too: they differ in brightness wherever their hues could be confused.
+const COLORS = ['#d81f1f', '#1238c8', '#0b7a12', '#b03be8', '#ff8a00', '#0fa3c4'], DARK = ['#8a0d0d', '#081f7d', '#04430a', '#6b1696', '#9c4f00', '#075f73'];
+const LIGHT = ['#ff6a5c', '#7da2ff', '#45d95a', '#d48bff', '#ffab4a', '#5fd7f0']; // the same six, readable on ink
+const LETTER = ['#fff', '#fff', '#fff', '#fff', '#000', '#000'];
 const INK = '#000', WALL = '#4d4d4d', FLOOR = '#e6e6e6', EDGE = 0.0475;
 const BODY_L = 0.235, BODY_W = 0.185, TIP = 0.34, BARREL_W = 0.05; // the same hull the physics uses
 const [SHELL, LASER, GATLING, MISSILE, BOMB, SHARD] = [0, 1, 2, 3, 4, 5], WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb'];
@@ -125,19 +135,19 @@ const maze = $('maze'), g = maze.getContext('2d'), brain = $('brain'), b = brain
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lerp = (from, to, k) => from + (to - from) * k, clamp = (k) => Math.min(1, Math.max(0, k)), ease = (k) => 1 - (1 - clamp(k)) ** 3;
 
-let W = 10, H = 6, HZ = 30, roster = [], net = null, walls = null, round = 0;
+let W = 12, H = 7, HZ = 30, roster = [], net = null, walls = null, round = 0;
 let source = null, lamp = null, paused = false, setup = '', lost = false, over = null;
 const live = { list: [], at: 0 }; // frames still to show, and the tick on screen
 let past = [], film = null, lastKill = null; // frames already shown, and the replay cut from them
 let now = 0, last = 0, built = 0; // show time in ticks: a replay slows it down
-let bits = [], fx = [], scorch = [], trails = new Map(), crates = new Map(), kick = [0, 0, 0, 0], fate = [], lines = [], minds = [], shake = 0;
+let bits = [], fx = [], scorch = [], trails = new Map(), crates = new Map(), kick = [], fate = [], lines = [], minds = [], shake = 0;
 let seen = null, follow = 0, picked = null, xray = true, audio = null, master = null, hiss = null;
 let cam = { x: W / 2, y: H / 2, z: 1 };
 const ground = new OffscreenCanvas(W * 160, H * 160), dirt = ground.getContext('2d'); // the floor and the tracks left on it
 
 // ---- connection. Closing it is also how pausing works: the match waits while nobody is watching.
 function connect() {
-  source = new EventSource('/events');
+  source = new EventSource('events');
   source.onmessage = ({ data }) => {
     const m = JSON.parse(data);
     lost = false;
@@ -251,7 +261,7 @@ function notice() {
   text(line, (over && !lost && !paused && lines[over.winner]) || '');
   $('notice').hidden = !news.textContent;
   $('notice').classList.toggle('high', !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
-  text($('pitch'), setup ? `${setup}. Until then every driver goes for the closest enemy.` : net ? `Four language models on this laptop give the orders. A neural network that taught itself over ${Math.round(net.moves / 1e6)} million moves drives, dodges and shoots.` : '');
+  text($('pitch'), setup ? `${setup}. Until then every driver goes for the closest enemy.` : net ? `Six language models on this laptop give the orders. A neural network that taught itself over ${Math.round(net.moves / 1e6)} million moves drives, dodges and shoots.` : '');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.
@@ -282,7 +292,7 @@ function drawWalls(unit, ox, oy, fill) {
 }
 
 function drawGun(i, weapon, empty) {
-  const c = COLORS[i], back = -0.07 * clamp(1 - (now - kick[i]) / 5);
+  const c = COLORS[i], back = -0.07 * clamp(1 - (now - (kick[i] ?? -5)) / 5);
   g.translate(back, 0);
   if (weapon === LASER) { box(0.05, -0.022, 0.2, 0.044, c, 0.02); shape([[0.2, -0.04], [TIP, -0.12], [TIP, 0.12], [0.2, 0.04]], '#fff', 0.022); box(TIP - 0.012, -0.03, 0.05, 0.06, c, 0.016); }
   else if (weapon === GATLING) for (const y of [-0.07, 0.024, -0.023]) box(0.05, y, TIP - 0.05, 0.046, c, 0.018);
@@ -308,7 +318,7 @@ function drawTank(i, x, y, a, weapon, empty, gunless) {
     if (weapon !== MISSILE && !gunless) drawGun(i, weapon, empty);
     shape(ring(8, 0.125), c, 0.022); shape(ring(8, 0.09), '#ffffff2e');
     if (weapon === MISSILE) drawGun(i, weapon, empty);
-    g.rotate(-a); g.fillStyle = '#fff'; g.font = 'italic 800 0.16px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.rotate(-a); g.fillStyle = LETTER[i]; g.font = 'italic 800 0.16px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (weapon !== MISSILE) g.fillText(roster[i].name[0], -0.006, 0.012);
   });
 }

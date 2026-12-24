@@ -1,24 +1,26 @@
 """Teaches the driver by reinforcement learning (PPO self-play): python train.py <minutes> [--resume]
 
-All four seats share one network. In a quarter of the games two seats are driven by an older copy of it, so the
+All seats share one network. In a quarter of the games half of them are driven by an older copy of it, so the
 driver has to beat its past selves too instead of chasing its own latest habit. Writes driver.npz.
 """
 import os
 import sys
 import time
 
+os.environ |= {'OMP_WAIT_POLICY': 'passive', 'KMP_BLOCKTIME': '0'}  # or the threads of numba and torch spin while they wait for each other
+
 import numpy as np
 import torch
 from torch import nn
 
-from sim import (AIMS, AT_AIM, AT_BLOCK, AT_CRATE, AT_DODGE, AT_FOES, AT_FUSE, AT_HABIT, AT_THREATS, AT_WAY, CAN_FIRE, FOE, HZ, NEAR_SHELLS, OBS, RAYS,
+from sim import (AIMS, AT_AIM, AT_BANK, AT_BLOCK, AT_CRATE, AT_DODGE, AT_FOES, AT_FUSE, AT_HABIT, AT_THREATS, AT_WAY, CAN_FIRE, FOE, HZ, NEAR_SHELLS, OBS, RAYS,
                  STEP, TANKS, THREAT, Arena)
 
 GAMES, LENGTH, EPOCHS, BATCH = 256, 64, 2, 8192
-OLD_GAMES = 64  # games in which seats 2 and 3 belong to an older copy
+OLD_GAMES, HALF = 64, TANKS // 2  # games in which the second half of the seats belongs to an older copy
 GAMMA, LAMBDA, CLIP = 0.995, 0.95, 0.2  # looks about 20 seconds ahead: a shell fired now is missed for the next 10
 WEAPONS = ('shell', 'laser', 'gatling', 'missile', 'bomb', 'shard')
-WIDTH = 192
+WIDTH = 256
 KEYS = (3, 5, 2)  # forward/back, left/right/tap left/tap right, fire
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'driver.npz')
 
@@ -56,6 +58,7 @@ class Driver(nn.Module):
 # handedness, so showing the network both versions of everything teaches it twice as much per round played.
 FLIP, SIGN, TURNED = np.arange(OBS), np.ones(OBS, np.float32), torch.tensor([0, 2, 1, 4, 3])
 FLIP[:RAYS] = -np.arange(RAYS) % RAYS
+FLIP[AT_BANK:] = AT_BANK + FLIP[:RAYS]
 FLIP[AT_BLOCK + 2:AT_BLOCK + 4] = AT_BLOCK + 3, AT_BLOCK + 2
 FLIP[AT_AIM:AT_DODGE] = (AT_AIM + 3 * np.arange(AIMS)[::-1, None] + np.arange(3)).ravel()
 FLIP[AT_DODGE:AT_CRATE] = AT_DODGE + np.array([0, 2, 1, 3, 5, 4, 6, 8, 7])
@@ -83,17 +86,17 @@ def bot(obs):
 
 @torch.no_grad()
 def duel(net, rival, games=96, seconds=60):
-    """Two seats each, under random orders. Returns the share of kills and wins that go to net, and its own-goal rate."""
+    """Half the seats each, under random orders. Returns the share of kills and wins that go to net, and its own-goal rate."""
     a = Arena(games)
     a.advance(np.zeros((games, TANKS, 3), np.int64))
     a.tally[:] = 0
     keys = np.zeros((games, TANKS, 3), np.int64)
     for _ in range(seconds * HZ // STEP):
-        keys[:, :2] = net.act(torch.from_numpy(a.obs[:, :2].reshape(-1, OBS)))[0].numpy().reshape(games, 2, 3)
-        other = a.obs[:, 2:].reshape(-1, OBS)
-        keys[:, 2:] = (rival(other) if rival is bot else rival.act(torch.from_numpy(other))[0].numpy()).reshape(games, 2, 3)
+        keys[:, :HALF] = net.act(torch.from_numpy(a.obs[:, :HALF].reshape(-1, OBS)))[0].numpy().reshape(games, HALF, 3)
+        other = a.obs[:, HALF:].reshape(-1, OBS)
+        keys[:, HALF:] = (rival(other) if rival is bot else rival.act(torch.from_numpy(other))[0].numpy()).reshape(games, HALF, 3)
         a.advance(keys)
-    mine, theirs = a.tally[:, :2].sum((0, 1)), a.tally[:, 2:].sum((0, 1))
+    mine, theirs = a.tally[:, :HALF].sum((0, 1)), a.tally[:, HALF:].sum((0, 1))
     return mine[0] / max(1, mine[0] + theirs[0]), mine[3] / max(1, mine[3] + theirs[3]), mine[2] / max(1, mine[1])
 
 
@@ -112,7 +115,7 @@ def main(minutes, resume):
     B = {'obs': torch.zeros(*shape, OBS), 'keys': torch.zeros(*shape, 3, dtype=torch.long)}
     B |= {k: torch.zeros(shape) for k in ('logp', 'value', 'reward', 'done', 'live')}
     ours = torch.ones(GAMES, TANKS, dtype=torch.bool)
-    ours[-OLD_GAMES:, 2:] = False
+    ours[-OLD_GAMES:, HALF:] = False
     start, steps, it = time.time(), 0, 0
     while (spent := (time.time() - start) / 60 / minutes) < 1:
         rate = 3e-4 * heat * (1 - 0.85 * spent)
@@ -128,7 +131,7 @@ def main(minutes, resume):
                 keys[here], logp[here] = net.act(flat[here])
                 value[here] = net.v(flat[here])[:, 0]
                 keys = keys.view(GAMES, TANKS, 3)
-                keys[-OLD_GAMES:, 2:] = old.act(obs[-OLD_GAMES:, 2:].reshape(-1, OBS))[0].view(OLD_GAMES, 2, 3)
+                keys[-OLD_GAMES:, HALF:] = old.act(obs[-OLD_GAMES:, HALF:].reshape(-1, OBS))[0].view(OLD_GAMES, HALF, 3)
                 B['obs'][t], B['keys'][t], B['logp'][t] = obs, keys, logp.view(GAMES, TANKS)
                 B['value'][t] = value.view(GAMES, TANKS)
                 B['live'][t] = torch.from_numpy(arena.alive.astype(np.float32)) * ours
@@ -175,7 +178,7 @@ def main(minutes, resume):
             arena.tally[:] = 0
             print(f'{(time.time() - start) / 60:5.1f} min  {steps / 1e6:6.1f}M decisions  vs bot: {kills:4.0%} of kills, {wins:4.0%} of wins, '
                   f'own goals {own:4.0%} of deaths  | self-play: {played[3] / max(1, played[4]):4.0%} of rounds decided, {played[5] / max(1, played[4]) / HZ:4.1f}s each, '
-                  f'own goals {played[2] / max(1, played[1]):4.0%}, spread {spread.item():.2f}', flush=True)
+                  f'own goals {played[2] / max(1, played[1]):4.0%}, off a wall {played[18] / max(1, played[0]):4.0%}, spread {spread.item():.2f}', flush=True)
             print('          kills / own goals:  ' + ',  '.join(f'{name} {played[6 + n]:.0f}/{played[12 + n]:.0f}' for n, name in enumerate(WEAPONS)), flush=True)
     save(net, before + steps)
 
