@@ -1,35 +1,42 @@
 """Runs the match and streams it to the page: python server.py"""
 import atexit
+import base64
 import ctypes
 import json
 import math
 import os
 import queue
 import shutil
+import struct
 import subprocess
 import sys
 import threading
 import time
 import urllib.request
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
 
 import commander
 from commander import OLLAMA, ROSTER, WEAPONS
-from sim import (AFTER, ATTACK, BOMB, CAN_FIRE, CELLS, H, HOMING, HOMING_AFTER, HOMING_LIFE, HZ, LASER, MUZZLE, NONE, ROUND, SHARD, SHELL_LIFE,
-                 SHELL_V, STEP, TANKS, W, Arena, cell_of, corners, goal_cell, shots, steer)
+from sim import (AFTER, AT_DODGE, ATTACK, BOMB, CAN_FIRE, CELLS, DODGE, H, HOMING, HOMING_AFTER, HOMING_LIFE, HZ, LASER, MUZZLE, NONE, ROUND, SHARD,
+                 SHELL_LIFE, SHELL_V, STEP, TANKS, W, Arena, cell_of, corners, futures, goal_cell, shots, steer)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 4177
+URL = f'http://localhost:{PORT}'
 THINK_EVERY = 2.0  # seconds between orders; the rest of the CPU keeps the game smooth
+BREAK = 7.0  # seconds between rounds, while the page replays the last kill in slow motion and the models have their say
+HITS = ['shot {}', 'hit {} with a laser', 'hit {} with a gatling gun', 'hit {} with a missile', 'hit {} with a bomb', 'hit {} with a bomb']  # by weapon
 
 arena = Arena()
 lock = threading.Lock()
 viewers = set()
 score = [{'wins': 0, 'kills': 0, 'own': 0} for _ in ROSTER]
 minds = [None] * TANKS
-state = {'round': 0, 'live': False, 'setup': ''}
+awake = []  # the models that are loaded and in command
+state = {'round': 0, 'live': False, 'setup': '', 'frame': None}  # and the latest frame, for whoever opens the page between rounds
 
 
 # ---- streaming to the page
@@ -78,7 +85,8 @@ class Page(BaseHTTPRequestHandler):
         self.end_headers()
         q = queue.Queue(HZ * 5)
         with lock:
-            hello = {'type': 'hello', 'roster': ROSTER, 'setup': state['setup'], 'minds': minds, 'w': W, 'height': H, 'hz': HZ, **scene()}
+            hello = {'type': 'hello', 'roster': ROSTER, 'setup': state['setup'], 'minds': minds, 'w': W, 'height': H, 'hz': HZ, 'brain': driver.brain,
+                     'frame': state['frame'], **scene()}
             viewers.add(q)
         try:
             self.wfile.write(f'data: {json.dumps(hello)}\n\n'.encode())
@@ -111,7 +119,7 @@ def start_ollama():
         **os.environ, 'OLLAMA_HOST': OLLAMA.split('//')[1], 'OLLAMA_MAX_LOADED_MODELS': '4', 'OLLAMA_NUM_PARALLEL': '1', 'OLLAMA_KEEP_ALIVE': '30m',
         'LLAMA_ARG_SWA_FULL': '1',  # without it Gemma re-reads its whole prompt every time, 10 times slower
     }, creationflags=getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0))  # the models get what the game and the browser leave over
-    atexit.register(stop, process)
+    tie(process)
     for _ in range(60):
         if up():
             return
@@ -119,11 +127,17 @@ def start_ollama():
     raise RuntimeError('Ollama did not start')
 
 
-def stop(process):
-    if sys.platform == 'win32':  # its model processes would outlive a plain kill
-        subprocess.run(['taskkill', '/pid', str(process.pid), '/t', '/f'], capture_output=True)
-    else:
-        process.terminate()
+def tie(process):
+    """Ends Ollama together with this program, however that ends. Its model processes hold gigabytes and outlive a plain kill."""
+    if sys.platform != 'win32':
+        atexit.register(process.terminate)
+        return
+    kernel, limits = ctypes.windll.kernel32, bytearray(144)  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION, with only its LimitFlags set:
+    struct.pack_into('<I', limits, 16, 0x2000)  # KILL_ON_JOB_CLOSE. Windows closes the job when we are gone, even if the window was just shut.
+    kernel.CreateJobObjectW.restype = ctypes.c_void_p
+    job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
+    kernel.SetInformationJobObject(job, 9, (ctypes.c_char * 144).from_buffer(limits), 144)
+    kernel.AssignProcessToJobObject(job, ctypes.c_void_p(int(process._handle)))
 
 
 def pull_models():
@@ -178,6 +192,19 @@ def command(i):
             time.sleep(0.05)
 
 
+def react(i, winner, hits):
+    """Tells model i how the round went for it and passes on what it has to say."""
+    who = lambda j: 'you' if j == i else ROSTER[j]['name']
+    news = ['You won.' if winner == i else 'You lost.' if winner is not None else 'Nobody won.']
+    for victim, killer, kind in hits:
+        if i in (victim, killer):
+            news.append(f"{'You' if killer == i else who(killer)} {HITS[kind].format('yourself' if victim == killer else who(victim))}.")
+    try:
+        send('line', i=i, text=commander.react(i, ' '.join(news)))
+    except OSError:
+        pass  # no line, then
+
+
 def wake():
     """Gets the models ready while the match is already on. Until a commander is awake its driver goes for the nearest enemy."""
     try:
@@ -189,6 +216,7 @@ def wake():
             with lock:
                 me, options = commander.look(arena, i)
             commander.ask(i, me, options, timeout=300)
+            awake.append(i)
             threading.Thread(target=command, args=(i,), daemon=True).start()
         setup('')
     except Exception as error:
@@ -201,6 +229,9 @@ class Driver:
     def __init__(self):
         w = np.load(os.path.join(HERE, 'driver.npz'))
         self.layers = [(w[f'pi.{n}.weight'].T, w[f'pi.{n}.bias']) for n in (0, 2, 4)]
+        # The page draws the strongest signals running through the network, so it needs the weights too. One byte each will do.
+        self.brain = {'sizes': [len(self.layers[0][0])] + [len(b) for _, b in self.layers], 'moves': int(w['moves']) if 'moves' in w else 0,
+                      'weights': [base64.b64encode((m / abs(m).max() * 127).round().astype(np.int8).tobytes()).decode() for m, _ in self.layers]}
 
     def __call__(self, obs):
         x, self.seen = obs, [obs]
@@ -222,7 +253,8 @@ class Driver:
         return (35.5 + 45 * (1 + np.concatenate([layer[i] for layer in self.seen]).clip(-1, 1))).astype(np.uint8).tobytes().decode()
 
 
-line = np.empty((12, 2))
+driver = Driver()
+line, line9 = np.empty((12, 2)), np.empty((9, DODGE // 2 + 1, 2))
 
 
 def ahead(x, y, vx, vy, steps):
@@ -235,13 +267,18 @@ def ahead_of_gun(i, steps):
     return ahead(x + c * MUZZLE, y + s * MUZZLE, c * SHELL_V, s * SHELL_V, steps)
 
 
-def xray(i, driver):
-    """What the page shows of tank i in X-ray mode: the road its order takes, where a shot would go now, and its network."""
+def xray(i):
+    """What the page shows of tank i in X-ray mode: [order, its target, the road there, where a shot would go now, the network,
+    and while a shell is coming the nine ways out it is weighing, each cut off where it would be hit]"""
     goal, road = goal_cell(arena.dist[0], arena.tank[0], arena.alive[0], arena.power[0], arena.item[0], arena.goal[0], i), [cell_of(*arena.tank[0, i, :2])]
     while goal >= 0 and road[-1] != goal and len(road) < CELLS:
         road.append(int(arena.nxt[0, road[-1], goal]))
     loaded = arena.power[0, i] or shots(arena.shell[0], arena.own[0], arena.kind[0], i)[0] == 0
-    return [road, ahead_of_gun(i, 75) if loaded else None, driver.scan(i)]
+    ways, until = None, driver.seen[0][i, AT_DODGE:AT_DODGE + 9]
+    if until.min() < 1:
+        futures(arena.v[0], arena.h[0], arena.tank[0], i, line9)
+        ways = [np.round(w[:len(w) if t == 1 else int(t * DODGE) // 2 + 2], 2).tolist() for w, t in zip(line9, until)]
+    return [*arena.goal[0, i].tolist(), road, ahead_of_gun(i, 75) if loaded else None, driver.scan(i), ways]
 
 
 def shell_line(n):
@@ -253,17 +290,17 @@ def shell_line(n):
     return [n, round(x, 3), round(y, 3), int(arena.own[0, n]), kind, after] + ([ahead(x, y, vx, vy, HZ)] if kind in (NONE, BOMB) else [])
 
 
-def play_round(driver):
+def play_round():
     with lock:
         arena.reset()
-        state['round'] += 1
+        state['round'], state['frame'] = state['round'] + 1, None
         minds[:] = [None] * TANKS
         for i in range(TANKS):
             arena.goal[0, i] = ATTACK, nearest_enemy(i)
         state['live'] = True
     send('round', **scene())
     keys = np.zeros((TANKS, 3), np.int64)
-    ending, clock = None, time.perf_counter()
+    ending, hits, clock = None, [], time.perf_counter()
     while True:
         if not viewers:  # nobody watching means nobody playing: it would only heat the laptop
             time.sleep(0.1)
@@ -277,18 +314,20 @@ def play_round(driver):
                         arena.goal[0, i] = ATTACK, nearest_enemy(i)
                 keys = driver(arena.observe())
             shell, own, kind, alive = arena.shell[0], arena.own[0], arena.kind[0], arena.alive[0]
-            was = {n: (int(own[n]), int(kind[n]), *np.round(shell[n, :2], 3).tolist()) for n in np.flatnonzero(shell[:, 4] > 0).tolist()}
+            was = {n: (int(own[n]), int(kind[n]), *np.round(shell[n, :4], 3).tolist()) for n in np.flatnonzero(shell[:, 4] > 0).tolist()}
             killer, got, beams = arena.tick(keys)
             now = np.flatnonzero(shell[:, 4] > 0).tolist()
             events = [['fire', int(own[n]), *np.round(shell[n, :2], 3).tolist(), int(kind[n])] for n in now if n not in was and kind[n] != SHARD]
-            events += [['burst', i, x, y] for n, (i, k, x, y) in was.items() if k == BOMB and (n not in now or kind[n] != BOMB)]
+            events += [['burst', i, x, y] for n, (i, k, x, y, _, _) in was.items() if k == BOMB and (n not in now or kind[n] != BOMB)]
+            events += [['bounce', i, x, y] for n, (i, k, x, y, vx, vy) in was.items() if k in (NONE, BOMB) and (shell[n, 2] * vx < 0 or shell[n, 3] * vy < 0)]
             events += [['laser', i, np.round(b, 3).tolist()] for i, b in enumerate(beams) if b is not None]
             events += [['got', i, int(got[i])] for i in range(TANKS) if got[i]]
             for i in range(TANKS):
                 if killer[i] >= 0:
                     k = int(killer[i]) % TANKS
                     score[k]['own' if k == i else 'kills'] += 1
-                    events.append(['kill', i, k, int(killer[i]) // TANKS])
+                    hits.append((i, k, int(killer[i]) // TANKS))
+                    events.append(['kill', *hits[-1]])
             t = arena.tank[0]
             frame = {
                 't': int(arena.clock[0, 0]),
@@ -301,8 +340,9 @@ def play_round(driver):
             if events:
                 frame['e'] = events
             if frame['t'] % STEP == 1:
-                frame['x'] = [xray(i, driver) if alive[i] else None for i in range(TANKS)]
+                frame['x'] = [xray(i) if alive[i] else None for i in range(TANKS)]
             left = int(alive.sum())
+            state['frame'] = {**frame, 'e': []}
         send('frame', **frame)
         # Like AZ, play on for a moment: the last tank can still be caught by a shell in the air.
         if ending is None and (left <= 1 or arena.clock[0, 0] >= ROUND):
@@ -319,23 +359,40 @@ def play_round(driver):
     if winner is not None:
         score[winner]['wins'] += 1
     send('over', winner=winner, score=score)
-    time.sleep(2.5)
+    for i in awake:
+        threading.Thread(target=react, args=(i, winner, hits), daemon=True).start()
+    time.sleep(BREAK)
+
+
+def open_page():
+    """A window of its own, without tabs or an address bar, when Chrome or Edge is there to give one."""
+    for home in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA'):
+        for app in (r'Google\Chrome\Application\chrome.exe', r'Microsoft\Edge\Application\msedge.exe'):
+            path = os.path.join(os.environ.get(home, ''), app)
+            if os.path.exists(path):
+                return subprocess.Popen([path, f'--app={URL}', '--start-maximized'])
+    webbrowser.open(URL)
 
 
 def main():
     if sys.platform == 'win32':  # the models use every core; the game loop must still wake on time
         ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x8000)
-    server = ThreadingHTTPServer(('127.0.0.1', PORT), Page)
+    ThreadingHTTPServer.allow_reuse_address = sys.platform != 'win32'  # Windows would let two copies share the port
+    try:
+        server = ThreadingHTTPServer(('127.0.0.1', PORT), Page)
+    except OSError:  # started twice: just show the one that is running
+        return open_page()
     server.daemon_threads = True
-    driver = Driver()
+    print('Getting the arena ready. The very first start takes about half a minute.', flush=True)
     driver(arena.observe())  # compiles the physics before anybody is watching
     arena.tick(np.zeros((TANKS, 3), np.int64))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=wake, daemon=True).start()
-    print(f'Turing Tanks: http://localhost:{PORT}', flush=True)
+    print(f'Turing Tanks: {URL}. Close this window to stop.', flush=True)
+    open_page()
     try:
         while True:
-            play_round(driver)
+            play_round()
     except KeyboardInterrupt:
         pass
 

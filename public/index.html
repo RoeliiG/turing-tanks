@@ -8,48 +8,79 @@
 <style>
 @font-face { font-family: Display; src: url(/display.woff2) format('woff2'); font-weight: 800; font-style: italic; font-display: swap; }
 @font-face { font-family: Text; src: url(/text.woff2) format('woff2'); font-weight: 600; font-display: swap; }
-:root { --box: #f6bd27; --ink: #17140f; --ink-soft: #55431a; }
-* { box-sizing: border-box; margin: 0; }
-::selection { background: var(--ink); color: var(--box); }
-body { background: var(--box); color: var(--ink); font: 600 16px/1.35 Text, sans-serif; font-variant-numeric: tabular-nums; min-height: 100dvh; }
-main { max-width: 1560px; margin: 0 auto; padding: 20px 28px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px 32px; align-items: start; }
-header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px 24px; }
-h1 { font: italic 800 38px/1 Display, sans-serif; letter-spacing: -.02em; }
-#clock { margin-right: auto; padding-top: 6px; }
-button { font: inherit; color: var(--box); background: var(--ink); border: 0; border-radius: 0; padding: 0 22px; min-height: 44px; cursor: pointer; }
-button:hover { background: #4a3d28; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-#stage { position: relative; }
-canvas { display: block; width: 100%; aspect-ratio: 10.15 / 6.15; }
-#notice { position: absolute; inset: auto 0 9%; margin: auto; width: fit-content; max-width: 88%; padding: 10px 24px 12px; background: var(--ink); color: var(--box); font: italic 800 clamp(20px, 2.6vw, 34px)/1.15 Display, sans-serif; text-align: center; text-wrap: balance; }
-#notice:empty { display: none; }
-ol { list-style: none; padding: 0; }
-li { padding: 14px 0; border-top: 3px solid var(--ink); display: grid; grid-template-columns: 44px 1fr auto; gap: 0 12px; align-items: center; }
-.badge { width: 44px; height: 38px; border: 3px solid #000; color: #fff; display: grid; place-items: center; font: italic 800 21px/1 Display, sans-serif; }
-h2 { font: italic 800 21px/1.1 Display, sans-serif; }
-.model, .facts { color: var(--ink-soft); font-size: 14px; }
-.wins { font: italic 800 34px/1 Display, sans-serif; text-align: right; }
-.wins small { font: 600 14px/1 Text, sans-serif; color: var(--ink-soft); margin-left: 5px; }
-.picks { grid-column: 1 / -1; margin-top: 9px; display: grid; gap: 2px; min-height: 85px; align-content: start; }
-.pick { display: grid; grid-template-columns: 1fr 42px; position: relative; padding: 3px 9px; background: #0000000f; }
-.pick i { position: absolute; inset: 0; background: #ffffff78; transform-origin: left; }
-.pick span { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pick span + span { text-align: right; }
-.pick.chosen { background: #6b5527; color: #fff; }
-.pick.chosen i { background: var(--ink); }
-.foot { grid-column: 1 / -1; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.keys { display: flex; gap: 3px; }
-.keys b { width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--ink); font-size: 13px; line-height: 1; }
-.keys b.fire { width: 40px; }
-.keys b.down { background: var(--ink); color: var(--box); }
-.out .badge, .out .keys { opacity: .35; }
-.out .picks { visibility: hidden; }
+:root { --page: #f6bd27; --ink: #17140f; --soft: #55431a; --bar: #17140f24; }
+* { box-sizing: border-box; margin: 0; border-radius: 0; }
+::selection { background: var(--ink); color: var(--page); }
+body { background: var(--page); color: var(--ink); font: 600 15px/1.35 Text, sans-serif; font-variant-numeric: tabular-nums; }
+main { height: 100dvh; padding: 12px 24px 16px; display: grid; justify-content: center; gap: 12px 24px;
+  grid-template: auto auto minmax(96px, 150px) / auto minmax(330px, 480px); align-content: start; }
+header { grid-column: 1 / -1; min-height: 44px; display: flex; align-items: center; gap: 8px 24px; }
+h1, h2, .name, .wins, #notice, .pick:first-child { font-family: Display, sans-serif; font-weight: 800; font-style: italic; }
+h1 { font-size: 34px; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+#pitch { color: var(--soft); font-size: 14px; line-height: 1.3; max-width: 64ch; text-wrap: pretty; }
+#clock { margin-left: auto; white-space: nowrap; }
+.buttons { display: flex; gap: 6px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.buttons button { min-height: 36px; padding: 0 14px; background: none; border: 2px solid var(--ink); }
+.buttons button:hover { background: #17140f1f; }
+.buttons button[aria-pressed=true] { background: var(--ink); color: var(--page); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+#stage { position: relative; width: min(100vw - 402px, (100dvh - 192px) / .606); max-width: 1640px; }
+#maze { display: block; width: 100%; aspect-ratio: 10.15 / 6.15; }
+#notice { position: absolute; inset: auto 0 8%; margin: auto; width: fit-content; max-width: 88%; padding: 8px 24px 10px; background: var(--ink); color: var(--page); font-size: clamp(20px, 2.6vw, 36px); line-height: 1.1; text-align: center; text-wrap: balance; }
+#notice[hidden] { display: none; }
+#notice q { display: block; margin-top: 4px; font: 600 clamp(15px, 1.5vw, 20px)/1.25 Text, sans-serif; }
+#notice q:empty { display: none; }
+
+#driver { grid-column: 1; width: 0; min-width: 100%; background: var(--ink); color: var(--page); padding: 10px 14px; display: flex; gap: 20px; }
+#driver div { width: 186px; flex: none; align-self: center; }
+h2 { font-size: 20px; line-height: 1.1; }
+#driver p { margin-top: 5px; font-size: 13px; line-height: 1.35; color: #cbb06a; }
+#brain { flex: 1; min-width: 0; height: 100%; }
+
+#fighters { grid-area: 2 / 2 / 4; min-height: 0; list-style: none; padding: 0; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+li { min-height: 0; }
+.card { width: 100%; height: 100%; padding: 8px 12px 6px; overflow: hidden; background: none; border: 0; border-top: 3px solid var(--ink); text-align: left; display: grid; grid-template: auto auto 1fr auto / 62px 1fr auto; gap: 0 12px; align-items: center; }
+.card:hover { background: #17140f12; }
+.card:focus-visible { outline-offset: -4px; }
+.card.on { background: #17140f; --ink: #f6bd27; --page: #17140f; --soft: #cbb06a; --bar: #f6bd2733; color: var(--ink); border-top-color: var(--page); }
+.card svg { grid-row: 1 / 3; width: 62px; display: block; overflow: visible; }
+.card svg g { display: none; }
+.track { fill: var(--dark); }
+.name { font-size: 21px; line-height: 1.05; }
+.model, .facts { color: var(--soft); font-size: 13px; line-height: 1.3; }
+.wins { grid-area: 1 / 3 / 3; font-size: 34px; line-height: 1; }
+.wins small { font: 600 13px/1 Text, sans-serif; color: var(--soft); margin-left: 5px; }
+.picks { grid-column: 1 / -1; align-self: center; display: grid; gap: 4px; }
+.pick { display: grid; grid-template-columns: 1fr auto; font-size: 13px; line-height: 1.15; color: var(--soft); }
+.pick:first-child { font-size: 18px; color: var(--ink); }
+.pick i { grid-column: 1 / -1; height: 3px; margin-top: 1px; background: linear-gradient(var(--soft), var(--soft)) no-repeat 0 / calc(var(--p, 0) * 100%) var(--bar); transition: background-size .3s cubic-bezier(.16, 1, .3, 1); }
+.pick:first-child i { height: 5px; background-image: linear-gradient(var(--ink), var(--ink)); }
+.end { grid-column: 1 / -1; align-self: center; }
+.fate { display: block; font: italic 800 18px/1.15 Display, sans-serif; }
+.card q { display: block; margin-top: 3px; font-size: 15px; line-height: 1.25; text-wrap: pretty; }
+.card q:empty { display: none; }
+.facts { grid-column: 1 / -1; align-self: end; display: flex; justify-content: space-between; }
+.out svg, .out .track { fill: none; }
+.out svg { opacity: .55; }
+.out .name, .out .model { opacity: .55; }
+.out .picks, .says .picks, .card:not(.out) .fate { display: none; }
+@media (max-height: 700px) { .facts { display: none; } }
+@media (max-height: 610px) { .pick:last-child { display: none; } }
+@media (max-width: 1180px) { #pitch { display: none; } }
 @media (max-width: 1000px) {
-  main { grid-template-columns: minmax(0, 1fr); padding: 14px 14px 24px; }
-  header { flex-wrap: wrap; gap: 6px 10px; }
-  h1 { font-size: 30px; width: 100%; }
-  #clock { padding: 0; }
-  .out .picks { display: none; }
+  main { height: auto; padding: 14px 14px 24px; grid-template: none / minmax(0, 1fr); }
+  header { flex-wrap: wrap; }
+  #pitch { display: block; order: 1; }
+  #stage { width: 100%; }
+  #driver { flex-direction: column; gap: 10px; }
+  #driver div { width: auto; align-self: stretch; }
+  #brain { flex: none; width: 100%; height: 92px; }
+  #fighters { grid-area: auto; grid-template: auto / repeat(auto-fit, minmax(320px, 1fr)); column-gap: 24px; }
+  .card { min-height: 156px; }
+  .facts { display: flex; }
+  .pick:last-child { display: grid; }
 }
 </style>
 </head>
@@ -57,233 +88,533 @@ h2 { font: italic 800 21px/1.1 Display, sans-serif; }
 <main>
   <header>
     <h1>Turing Tanks</h1>
+    <p id="pitch"></p>
     <p id="clock">Connecting</p>
-    <button id="pause">Pause</button>
+    <div class="buttons">
+      <button id="xray" title="X">X-ray</button>
+      <button id="sound" title="M">Sound</button>
+      <button id="full" title="F">Full screen</button>
+      <button id="pause" title="P">Pause</button>
+    </div>
   </header>
   <div id="stage">
-    <canvas role="img" aria-label="Maze with four tanks. Each tank's orders are listed beside it."></canvas>
-    <p id="notice" role="status"></p>
+    <canvas id="maze" role="img" aria-label="Maze with four tanks. What each one is ordered to do is listed beside it."></canvas>
+    <p id="notice" role="status" hidden><span></span><q></q></p>
   </div>
+  <section id="driver">
+    <div><h2></h2><p></p></div>
+    <canvas id="brain" role="img" aria-label="The driver network at work: what it senses, its neurons, and the keys it presses."></canvas>
+  </section>
   <ol id="fighters"></ol>
 </main>
 <script type="module">
-const COLORS = ['#d81f1f', '#1c46dc', '#0d9216', '#9a1fd0'];
-const DARK = ['#8a0d0d', '#0d2482', '#06560b', '#5b0c7e'];
+const COLORS = ['#d81f1f', '#1c46dc', '#0d9216', '#9a1fd0'], DARK = ['#8a0d0d', '#0d2482', '#06560b', '#5b0c7e'];
+const LIGHT = ['#ff6a5c', '#7da2ff', '#45d95a', '#d48bff']; // the same four, readable on ink
 const INK = '#000', WALL = '#4d4d4d', FLOOR = '#e6e6e6', EDGE = 0.0475;
 const BODY_L = 0.235, BODY_W = 0.185, TIP = 0.34, BARREL_W = 0.05; // the same hull the physics uses
+const [SHELL, LASER, GATLING, MISSILE, BOMB, SHARD] = [0, 1, 2, 3, 4, 5], WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb'];
+const FATES = [['Shot itself', 'Shot by'], ['Lasered itself', 'Lasered by'], ['Ran into its own bullets', 'Gunned down by'], ['Caught by its own missile', 'Caught by a missile from'],
+  ['Blew itself up', 'Blown up by'], ['Hit by its own shrapnel', 'Hit by shrapnel from']];
 const LAG = 3; // frames kept in hand, so a late one never shows
+const SLOW = 0.4, BEFORE = 45, AFTER = 26; // the replay: how slow, and which ticks around the kill
 const $ = (id) => document.getElementById(id);
-const canvas = document.querySelector('canvas');
-const g = canvas.getContext('2d');
+const maze = $('maze'), g = maze.getContext('2d'), brain = $('brain'), b = brain.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lerp = (from, to, k) => from + (to - from) * k, clamp = (k) => Math.min(1, Math.max(0, k)), ease = (k) => 1 - (1 - clamp(k)) ** 3;
 
-let W = 10, H = 6, HZ = 30, roster = [], walls = null, round = 0;
-let frames = [], at = 0, last = 0; // `at` is the tick on screen
-let effects = [], treads = [], source = null, paused = false, setup = '', over = null;
+let W = 10, H = 6, HZ = 30, roster = [], net = null, walls = null, round = 0;
+let source = null, paused = false, setup = '', lost = false, over = null;
+const live = { list: [], at: 0 }; // frames still to show, and the tick on screen
+let past = [], film = null, lastKill = null; // frames already shown, and the replay cut from them
+let now = 0, last = 0, built = 0; // show time in ticks: a replay slows it down
+let bits = [], fx = [], scorch = [], trails = new Map(), crates = new Map(), kick = [0, 0, 0, 0], fate = [], lines = [], shake = 0;
+let seen = null, follow = 0, picked = null, xray = true, audio = null, hiss = null;
+let cam = { x: W / 2, y: H / 2, z: 1 };
+const ground = new OffscreenCanvas(W * 160, H * 160), dirt = ground.getContext('2d'); // the floor and the tracks left on it
 
 // ---- connection. Closing it is also how pausing works: the match waits while nobody is watching.
 function connect() {
   source = new EventSource('/events');
   source.onmessage = ({ data }) => {
     const m = JSON.parse(data);
+    lost = false;
+    if (m.type === 'frame') return live.list.push(m);
     if (m.type === 'hello') {
       ({ roster, setup, hz: HZ, w: W, height: H } = m);
+      net = { ...m.brain, weights: m.brain.weights.map((w) => Int8Array.from(atob(w), (c) => c.charCodeAt(0))) };
       build();
       startRound(m);
       m.minds.forEach((mind, i) => mind && showMind(i, mind));
+      if (m.frame) live.list.push(m.frame);
     } else if (m.type === 'setup') setup = m.text;
     else if (m.type === 'round') startRound(m);
     else if (m.type === 'mind') showMind(m.i, m.mind);
-    else if (m.type === 'over') { over = m; showScore(m.score); }
-    else frames.push(m);
+    else if (m.type === 'line') { if (over) lines[m.i] = m.text; }
+    else if (m.type === 'over') { over = m; showScore(m.score); setTimeout(replay, 300, m); }
     notice();
   };
-  source.onerror = () => { if (source?.readyState !== EventSource.OPEN) { setup = 'Lost the server. Run npm start and this page will reconnect.'; notice(); } };
+  source.onerror = () => { lost = true; notice(); };
 }
 function sync() {
   if (paused || document.hidden) { source?.close(); source = null; }
   else if (!source) connect();
 }
 document.addEventListener('visibilitychange', sync);
-$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; sync(); notice(); };
 
 function startRound(m) {
-  if (m.round !== round) { treads = []; effects = []; frames = []; at = 0; }
+  if (m.round !== round) {
+    Object.assign(live, { list: [], at: 0 });
+    past = []; bits = []; fx = []; scorch = []; fate = []; lines = []; film = lastKill = null;
+    trails.clear(); crates.clear();
+    built = now; cam = { x: W / 2, y: H / 2, z: 1 };
+    dirt.fillStyle = FLOOR; dirt.fillRect(0, 0, ground.width, ground.height);
+    if (picked !== null) follow = picked;
+    rows().forEach((li) => fill(li, null));
+  }
   round = m.round; walls = m; over = null;
   showScore(m.score);
 }
 
+function replay(m) {
+  if (over !== m || !lastKill || calm) return;
+  const list = past.concat(live.list).filter((f) => f.t > lastKill.t - BEFORE && f.t < lastKill.t + AFTER);
+  if (list.length < BEFORE) return;
+  film = { list, at: list[0].t, end: list.at(-1).t, focus: lastKill };
+  bits = bits.filter((p) => p.tick < film.at); fx = []; trails.clear();
+}
+
 // ---- side panel
+const TANK = `<svg viewBox="0 0 72 44" stroke="#000" stroke-width="2" aria-hidden="true">
+  <g><path d="M40 13l22-6 2 6-22 6z"/><path d="M61 5l7-2 3 9-7 2z"/></g>
+  <g><path d="M40 13l14-4 2 5-14 4z"/><path d="M52 3l12-5 6 21-13-1z" fill="#fff"/></g>
+  <g><path d="M40 7l25-6 1 4-25 6zM42 13l25-6 1 4-25 6zM44 19l25-6 1 4-25 6z"/></g>
+  <g><path d="M34 2l-6-5h9l3 4h18l10 5-10 5H40l-3 4h-9l6-5z" fill="#b9b9b9"/></g>
+  <g><path d="M38 6l20-5 5 14-21 5z"/><path d="M57-1l6-1 6 17-6 2z" fill="#000"/></g>
+  <path d="M19 21l6-12h17l8 12z"/><path d="M7 28l7-9h42l8 9z"/>
+  <path d="M2 32l8-8h52l8 8-9 11H11z" class="track"/>
+  <path d="M13 29h6v7h-6zM24 29h6v7h-6zM35 29h6v7h-6zM46 29h6v7h-6zM57 29h5v7h-5z" fill="#000" stroke="none"/></svg>`;
 function build() {
-  if ($('fighters').children.length) return;
-  $('fighters').innerHTML = roster.map((r, i) => `<li><span class="badge" style="background:${COLORS[i]}">${r.name[0]}</span>
-    <div><h2>${r.name}</h2><p class="model">${r.label}</p></div><p class="wins"></p><div class="picks"></div>
-    <div class="foot"><p class="facts"></p><div class="keys" aria-hidden="true"><b>W</b><b>A</b><b>S</b><b>D</b><b class="fire">fire</b></div></div></li>`).join('');
+  if (rows().length) return;
+  $('fighters').innerHTML = roster.map((r, i) => `<li><button class="card" style="fill:${COLORS[i]};--dark:${DARK[i]}">${TANK}
+    <span class="name">${r.name}</span><span class="wins"></span><span class="model">${r.label}</span>
+    <span class="picks">${'<span class="pick"><span></span><span></span><i></i></span>'.repeat(3)}</span><span class="end"><span class="fate"></span><q></q></span>
+    <span class="facts"><span></span><span></span></span></button></li>`).join('');
+  rows().forEach((li, i) => { li.firstChild.onclick = () => { picked = follow = i; drawBrain(); }; });
 }
 const rows = () => [...$('fighters').children];
+const text = (node, words) => { if (node.textContent !== words) node.textContent = words; };
 function showScore(score) {
   rows().forEach((li, i) => {
     const { wins, kills, own } = score[i];
     li.querySelector('.wins').innerHTML = `${wins}<small>${wins === 1 ? 'win' : 'wins'}</small>`;
-    li.dataset.record = `${kills} ${kills === 1 ? 'kill' : 'kills'}${own ? `, shot itself ${own}x` : ''}`;
+    text(li.querySelector('.facts span'), `${kills} ${kills === 1 ? 'kill' : 'kills'}${own ? `, ${own} own ${own === 1 ? 'goal' : 'goals'}` : ''}`);
   });
 }
-function showMind(i, mind) {
-  rows()[i].querySelector('.picks').innerHTML = !mind.order ? 'No usable answer. The driver keeps going.'
-    : mind.options.map(([name, p], n) => `<div class="pick${n ? '' : ' chosen'}"><i style="transform:scaleX(${p})"></i><span>${name}</span><span>${Math.round(p * 100)}%</span></div>`).join('');
+function fill(li, mind) {
+  const options = mind?.order ? mind.options : [[mind ? 'no clear answer, carries on' : 'attack the nearest', 0]];
+  li.querySelectorAll('.pick').forEach((row, n) => {
+    const [name, p] = options[n] ?? ['', 0];
+    text(row.children[0], name || ' '); text(row.children[1], p ? `${Math.round(p * 100)}%` : '');
+    row.children[2].style.setProperty('--p', p); row.children[2].style.visibility = p ? '' : 'hidden';
+  });
+  text(li.querySelector('.facts').lastChild, mind ? `answered in ${(mind.ms / 1000).toFixed(1)} s` : '');
+  li.title = mind?.asked ?? '';
 }
-function showDrivers(f) {
+const showMind = (i, mind) => fill(rows()[i], mind);
+function showTanks(a) {
   rows().forEach((li, i) => {
-    const k = f.k[i];
-    li.classList.toggle('out', !k);
-    const facts = k ? `${li.dataset.record}, ${k[3] ? `has ${k[3]}` : `${k[4]} ${k[4] === 1 ? 'shell' : 'shells'}`}` : `Out. ${li.dataset.record}`;
-    const p = li.querySelector('.facts');
-    if (p.textContent !== facts) p.textContent = facts;
-    const down = k ? [k[5] === 1, k[6] === 1, k[5] === 2, k[6] === 2, k[7] === 1] : [];
-    li.querySelectorAll('.keys b').forEach((b, n) => b.classList.toggle('down', !!down[n]));
+    const card = li.firstChild, gun = a.k[i]?.[3] ?? 0;
+    card.classList.toggle('out', !a.k[i]);
+    card.classList.toggle('on', i === follow);
+    card.ariaPressed = i === follow;
+    if (card.dataset.gun !== `${gun}`) { card.dataset.gun = gun; card.querySelectorAll('g').forEach((part, n) => { part.style.display = n === gun ? 'inline' : ''; }); }
+    text(li.querySelector('.fate'), fate[i] ?? 'Out'); text(li.querySelector('q'), lines[i] ?? '');
+    card.classList.toggle('says', !!lines[i]);
   });
+  text($('driver').querySelector('h2'), `${roster[follow].name}'s driver`);
+  text($('driver').querySelector('p'), `${net.sizes[0]} senses, ${net.sizes[1] + net.sizes[2]} neurons, 5 keys.${net.moves ? ` Taught itself over ${Math.round(net.moves / 1e6)} million moves.` : ''}`);
+  text($('clock'), `Round ${round}, ${Math.floor(a.t / HZ)} s`);
 }
 function notice() {
-  const text = setup || (paused ? 'Paused' : over ? (over.winner === null ? 'Nobody survives this one' : `${roster[over.winner].name} wins the round`) : '');
-  if ($('notice').textContent !== text) $('notice').textContent = text;
-  if (setup) $('clock').textContent = 'Getting ready';
+  const [news, line] = $('notice').children;
+  text(news, lost ? 'Lost the server. Start it again and this page reconnects.' : paused ? 'Paused' : over ? (over.winner === null ? 'Nobody survives this one' : `${roster[over.winner].name} wins the round`) : '');
+  text(line, (over && !lost && !paused && lines[over.winner]) || '');
+  $('notice').hidden = !news.textContent;
+  text($('pitch'), setup ? `${setup}. Until then every driver goes for the nearest enemy.` : 'Four language models on this laptop give the orders. A neural network that taught itself to drive presses the keys.');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.
-const lerp = (a, b, k) => a + (b - a) * k;
-const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
-function slab(x, y, w, h, fill, line = 0) {
-  g.fillStyle = fill; g.fillRect(x, y, w, h);
-  if (line) { g.lineWidth = line; g.strokeStyle = INK; g.strokeRect(x, y, w, h); }
-}
+function path(points, c = g) { c.beginPath(); for (const [x, y] of points) c.lineTo(x, y); }
 function shape(points, fill, line = 0) {
-  g.beginPath(); for (const [x, y] of points) g.lineTo(x, y); g.closePath();
-  g.fillStyle = fill; g.fill();
+  path(points); g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
   if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); }
 }
-const star = (n, inner, outer) => Array.from({ length: n * 2 }, (_, k) => { const r = k % 2 ? inner : outer, a = k * Math.PI / n; return [Math.cos(a) * r, Math.sin(a) * r]; });
-const OCTAGON = Array.from({ length: 8 }, (_, n) => [Math.cos((n + 0.5) * Math.PI / 4) * 0.135, Math.sin((n + 0.5) * Math.PI / 4) * 0.135]);
+const box = (x, y, w, h, fill, line = 0) => shape([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], fill, line);
+const trace = (points, color, width, dash = []) => { path(points); g.setLineDash(dash); g.strokeStyle = color; g.lineWidth = width; g.stroke(); g.setLineDash([]); };
+const ring = (corners, r) => Array.from({ length: corners }, (_, n) => [Math.cos((n + 0.5) * 2 * Math.PI / corners) * r, Math.sin((n + 0.5) * 2 * Math.PI / corners) * r]);
+const star = (points, inner, outer) => Array.from({ length: points * 2 }, (_, n) => { const r = n % 2 ? inner : outer, a = n * Math.PI / points; return [Math.cos(a) * r, Math.sin(a) * r]; });
+function at(x, y, a, draw) { g.save(); g.translate(x, y); g.rotate(a); draw(); g.restore(); }
+function words(line, x, y, size, color) {
+  g.font = `italic 800 ${size}px Display`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeStyle = '#fff'; g.lineWidth = size * 0.26; g.strokeText(line, x, y);
+  g.fillStyle = color; g.fillText(line, x, y);
+}
 
-function drawWalls(unit, dx, dy, fill) {
-  // Whole pixels only, so every wall edge is razor sharp.
+function drawWalls(unit, ox, oy, fill) {
+  // Whole pixels only, so every wall edge is razor sharp. At the start of a round they shoot out from the middle.
   const px = (n) => Math.round(n * unit), t = Math.max(2, Math.round(EDGE * unit));
-  g.save(); g.setTransform(1, 0, 0, 1, dx, dy); g.fillStyle = fill;
-  walls.v.forEach((row, y) => row.forEach((on, x) => { if (on) g.fillRect(px(x) - t, px(y) - t, 2 * t, px(y + 1) - px(y) + 2 * t); }));
-  walls.h.forEach((row, y) => row.forEach((on, x) => { if (on) g.fillRect(px(x) - t, px(y) - t, px(x + 1) - px(x) + 2 * t, 2 * t); }));
-  g.restore();
+  const grown = (x, y) => calm ? 1 : ease((now - built - Math.hypot(x - W / 2, y - H / 2) * 2.2) / 9);
+  g.setTransform(1, 0, 0, 1, Math.round(ox), Math.round(oy)); g.fillStyle = fill;
+  walls.v.forEach((row, y) => row.forEach((on, x) => { const k = on && grown(x, y); if (k) g.fillRect(px(x) - t, px(y) - t, 2 * t, (px(y + 1) - px(y) + 2 * t) * k); }));
+  walls.h.forEach((row, y) => row.forEach((on, x) => { const k = on && grown(x, y); if (k) g.fillRect(px(x) - t, px(y) - t, (px(x + 1) - px(x) + 2 * t) * k, 2 * t); }));
 }
 
-function drawTank(i, x, y, a, weapon) {
-  g.save(); g.translate(x, y);
-  g.save(); g.translate(0.035, 0.035); g.rotate(a); g.fillStyle = '#0000002e'; g.fillRect(-BODY_L, -BODY_W, 2 * BODY_L, 2 * BODY_W); g.fillRect(BODY_L, -BARREL_W, TIP - BODY_L, 2 * BARREL_W); g.restore();
-  g.rotate(a);
-  slab(-BODY_L, -BODY_W, 2 * BODY_L, 2 * BODY_W, DARK[i], 0.026);
-  // Track links roll with the distance driven.
-  const roll = ((x * Math.cos(a) + y * Math.sin(a)) % 0.07 + 0.07) % 0.07;
-  g.fillStyle = INK;
-  for (const side of [-BODY_W, BODY_W - 0.06]) for (let n = 0.07 - roll - BODY_L; n < BODY_L - 0.016; n += 0.07) g.fillRect(n, side, 0.016, 0.06);
-  slab(-BODY_L + 0.02, -BODY_W + 0.07, 2 * BODY_L - 0.04, 2 * BODY_W - 0.14, COLORS[i]);
-  g.fillStyle = '#ffffff40'; g.fillRect(-BODY_L + 0.02, -BODY_W + 0.07, 2 * BODY_L - 0.04, 0.03);
-  // Gun and turret are bolted to the hull: the tank aims by turning.
-  slab(0.05, -BARREL_W, TIP - 0.05, 2 * BARREL_W, weapon ? '#f6bd27' : COLORS[i], 0.024);
-  shape(OCTAGON, COLORS[i], 0.024);
-  g.rotate(-a); g.fillStyle = '#fff'; g.font = 'italic 800 0.17px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(roster[i].name[0], -0.005, 0.012);
-  g.restore();
-}
-
-function drawCrate(x, y, kind) {
-  g.save(); g.translate(x, y); g.rotate(((x * 7 + y * 13) % 5 - 2) * 0.16);
-  g.fillStyle = '#0000002e'; g.fillRect(-0.14, -0.14, 0.35, 0.35);
-  slab(-0.175, -0.175, 0.35, 0.35, '#9b9b9b', 0.022);
-  g.strokeStyle = g.fillStyle = '#1d1d1d';
-  if (kind === 'laser') { g.lineWidth = 0.035; g.beginPath(); for (const p of [[-0.11, 0.11], [-0.02, -0.03], [0.02, 0.03], [0.11, -0.11]]) g.lineTo(...p); g.stroke(); }
-  else if (kind === 'burst') for (const [a, b] of [[-0.12, -0.025], [-0.035, -0.025], [0.05, -0.025], [0.05, -0.105], [0.05, 0.055]]) g.fillRect(a, b, 0.05, 0.05);
-  else shape([[0.13, 0], [0, -0.06], [-0.07, -0.06], [-0.12, -0.11], [-0.09, 0], [-0.12, 0.11], [-0.07, 0.06], [0, 0.06]], '#1d1d1d');
-  g.restore();
-}
-
-function drawEffect(e, t) {
-  const k = (t - e.at) / { kill: 1500, laser: 380, fire: 110, got: 420 }[e.kind];
-  if (k >= 1) return false;
-  const out = 1 - (1 - k) ** 3;
-  g.save();
-  if (e.kind === 'laser') {
-    for (const [w, c] of [[0.1 * (1 - k), COLORS[e.i]], [0.035 * (1 - k), '#fff']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); for (const p of e.path) g.lineTo(...p); g.stroke(); }
-  } else if (e.kind === 'fire') { g.translate(e.x, e.y); shape(star(4, 0.05, 0.13), '#fff', 0.015); }
-  else if (e.kind === 'got') { const r = 0.2 + 0.2 * out; g.globalAlpha = 1 - k; g.strokeStyle = COLORS[e.i]; g.lineWidth = 0.05; g.strokeRect(e.x - r, e.y - r, 2 * r, 2 * r); }
-  else {
-    // Hard-edged shards of the hull, thrown out and left spinning.
-    for (let n = 0; n < (calm ? 6 : 16); n++) {
-      const a = n * 2.4 + e.x, d = out * (0.25 + (n % 5) * 0.17), r = (0.05 + (n % 3) * 0.028) * (1 - k * k);
-      g.save(); g.translate(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d); g.rotate(a * 3 + out * 6);
-      shape([[r, 0], [-r, r * 0.8], [-r * 0.6, -r]], [COLORS[e.i], INK, DARK[e.i], '#8d8d8d'][n % 4]);
-      g.restore();
-    }
-    if (k < 0.12) { g.translate(e.x, e.y); shape(star(8, 0.2, 0.46), '#fff'); }
+function drawGun(i, weapon, empty) {
+  const c = COLORS[i], back = -0.07 * clamp(1 - (now - kick[i]) / 5);
+  g.translate(back, 0);
+  if (weapon === LASER) { box(0.05, -0.022, 0.2, 0.044, c, 0.02); shape([[0.2, -0.04], [TIP, -0.12], [TIP, 0.12], [0.2, 0.04]], '#fff', 0.022); box(TIP - 0.012, -0.03, 0.05, 0.06, c, 0.016); }
+  else if (weapon === GATLING) for (const y of [-0.07, 0.024, -0.023]) box(0.05, y, TIP - 0.05, 0.046, c, 0.018);
+  else if (weapon === MISSILE) shape([[-0.12, -0.09], [-0.04, -0.045], [0.2, -0.045], [TIP + 0.03, 0], [0.2, 0.045], [-0.04, 0.045], [-0.12, 0.09]], '#b9b9b9', 0.022);
+  else if (weapon === BOMB) { box(0.05, -0.085, 0.21, 0.17, c, 0.024); box(0.25, -0.1, TIP - 0.25, 0.2, INK); }
+  else { // the barrel fills up again while the tank waits for its shell to die
+    box(0.05, -BARREL_W, TIP - 0.05, 2 * BARREL_W, '#5c5c5c'); box(0.05, -BARREL_W, (TIP - 0.05) * (1 - empty), 2 * BARREL_W, c);
+    box(0.05, -BARREL_W, TIP - 0.05, 2 * BARREL_W, null, 0.024); box(TIP - 0.055, -BARREL_W - 0.014, 0.055, 2 * BARREL_W + 0.028, empty ? '#5c5c5c' : c, 0.02);
   }
-  g.restore();
+  g.translate(-back, 0);
+}
+function drawTank(i, x, y, a, weapon, empty, gunless) {
+  at(x + 0.04, y + 0.04, a, () => { g.fillStyle = '#00000030'; g.fillRect(-BODY_L, -BODY_W, 2 * BODY_L, 2 * BODY_W); if (!gunless) g.fillRect(BODY_L, -BARREL_W, TIP - BODY_L, 2 * BARREL_W); });
+  at(x, y, a, () => {
+    const c = COLORS[i], roll = ((x * Math.cos(a) + y * Math.sin(a)) % 0.06 + 0.06) % 0.06; // track links roll with the distance driven
+    for (const side of [-BODY_W, BODY_W - 0.095]) {
+      box(-BODY_L, side, 2 * BODY_L, 0.095, DARK[i], 0.022);
+      g.fillStyle = INK; for (let n = 0.06 - roll - BODY_L; n < BODY_L - 0.014; n += 0.06) g.fillRect(n, side, 0.016, 0.095);
+    }
+    shape([[-BODY_L + 0.015, -0.125], [BODY_L - 0.05, -0.125], [BODY_L, -0.07], [BODY_L, 0.07], [BODY_L - 0.05, 0.125], [-BODY_L + 0.015, 0.125]], c, 0.022);
+    g.fillStyle = '#ffffff45'; g.fillRect(-BODY_L + 0.03, -0.112, 2 * BODY_L - 0.09, 0.024);
+    g.fillStyle = '#00000070'; for (const n of [0, 1, 2]) g.fillRect(-BODY_L + 0.035 + n * 0.026, -0.07, 0.012, 0.14);
+    if (weapon !== MISSILE && !gunless) drawGun(i, weapon, empty);
+    shape(ring(8, 0.125), c, 0.022); shape(ring(8, 0.09), '#ffffff2e');
+    if (weapon === MISSILE) drawGun(i, weapon, empty);
+    g.rotate(-a); g.fillStyle = '#fff'; g.font = 'italic 800 0.16px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (weapon !== MISSILE) g.fillText(roster[i].name[0], -0.006, 0.012);
+  });
+}
+
+const ICONS = [, () => trace([[-0.03, -0.12], [0.06, -0.05], [-0.06, 0.03], [0.05, 0.12]], '#1d1d1d', 0.04),
+  () => { g.fillStyle = '#1d1d1d'; for (const [x, y] of ring(6, 0.085)) g.fillRect(x - 0.024, y - 0.024, 0.048, 0.048); },
+  () => shape([[0, -0.13], [0.055, -0.02], [0.055, 0.06], [0.1, 0.12], [-0.1, 0.12], [-0.055, 0.06], [-0.055, -0.02]], '#1d1d1d'),
+  () => shape(star(6, 0.05, 0.13), '#1d1d1d')];
+function drawCrate(x, y, kind) {
+  const key = `${x},${y}`;
+  if (!crates.has(key)) crates.set(key, { born: now });
+  const crate = crates.get(key), age = now - crate.born; // they pop up too big in a puff of purple, then settle
+  if (age > 5 && !crate.puffed) { crate.puffed = true; puff(calm ? 0 : 9, x, y, { speed: 0.022, r: 0.13, grow: 0.004, life: 26, drag: 0.92, colors: ['#6d5b8c', '#8f7fae', '#54466e'] }); }
+  const size = calm ? 1 : age < 7 ? 1.4 * ease(age / 7) : lerp(1.4, 1, ease((age - 7) / 7));
+  at(x, y, ((x * 7 + y * 13) % 5 - 2) * 0.16, () => {
+    g.scale(size, size);
+    g.fillStyle = '#00000030'; g.fillRect(-0.14, -0.14, 0.35, 0.35);
+    box(-0.175, -0.175, 0.35, 0.35, '#9b9b9b', 0.022);
+    shape([[-0.164, 0.164], [-0.164, -0.164], [0.164, -0.164], [0.13, -0.13], [-0.13, -0.13], [-0.13, 0.13]], '#c4c4c4');
+    shape([[0.164, -0.164], [0.164, 0.164], [-0.164, 0.164], [-0.13, 0.13], [0.13, 0.13], [0.13, -0.13]], '#6f6f6f');
+    ICONS[kind]();
+  });
+}
+
+function drawShot([slot, , , i, kind, after], x, y, a) {
+  const trail = trails.get(slot) ?? [];
+  if (kind === SHELL || kind === GATLING) for (let n = trail.length - 1; n > 0; n--) trace([trail[n], n > 1 ? trail[n - 1] : [x, y]], `${COLORS[i]}${['', '88', '66', '44', '22', '14'][n]}`, kind ? 0.03 : 0.06);
+  at(x, y, kind === SHARD ? a + now * 0.6 + slot : a, () => {
+    if (kind === MISSILE) { shape([[0.12, 0], [0, -0.05], [-0.07, -0.05], [-0.13, -0.1], [-0.1, 0], [-0.13, 0.1], [-0.07, 0.05], [0, 0.05]], COLORS[i], 0.02); return; }
+    if (kind === SHARD) return shape([[0.045, 0], [-0.03, 0.03], [-0.02, -0.035]], INK);
+    const r = [0.048, , 0.028, , 0.075][kind];
+    g.fillStyle = INK; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+    if (kind === BOMB) { g.rotate(now * 0.2); shape(star(6, 0.018, 0.05), Math.floor(now / 4) % 2 ? '#fff' : COLORS[i]); }
+    else { g.fillStyle = COLORS[i]; g.beginPath(); g.arc(0, 0, r * 0.5, 0, 7); g.fill(); }
+  });
+}
+
+// Smoke, sparks and wreckage: angular bits flying off from a point. Wreckage has no end and stays until the next round.
+function puff(count, x, y, { speed, r, grow = 0, life, drag, spin = 0.12, sides = 6, colors }) {
+  for (; count > 0; count--) {
+    const a = Math.random() * 7, v = speed * (0.25 + Math.random());
+    bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: r * (0.6 + Math.random() * 0.8), grow, a, spin: (Math.random() - 0.5) * 4 * spin, sides, drag,
+      life: life * (0.6 + Math.random() * 0.8), age: 0, color: colors[count % colors.length], tick: film?.at ?? live.at });
+  }
+  if (bits.length > 500) bits.splice(0, bits.length - 500);
+}
+const JAG = [1, 0.7, 0.95, 0.78, 1, 0.72];
+function drawBit(p) {
+  g.globalAlpha = p.life === Infinity ? 1 : 0.75 * (1 - (p.age / p.life) ** 2);
+  g.fillStyle = p.color; g.beginPath();
+  for (let n = 0; n < p.sides; n++) { const a = p.a + n * 2 * Math.PI / p.sides, r = p.r * JAG[n]; g.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); }
+  g.fill(); g.globalAlpha = 1;
+}
+
+// The part of a line between two distances along it.
+function cut(points, from, to) {
+  const out = []; let d = 0;
+  for (let n = 1; n < points.length; n++) {
+    const [ax, ay] = points[n - 1], [bx, by] = points[n], long = Math.hypot(bx - ax, by - ay) || 1e-9, p = Math.max(0, (from - d) / long), q = Math.min(1, (to - d) / long);
+    if (p < q) { if (!out.length) out.push([lerp(ax, bx, p), lerp(ay, by, p)]); out.push([lerp(ax, bx, q), lerp(ay, by, q)]); }
+    d += long;
+  }
+  return out;
+}
+const SPAN = { flash: 5, ring: 15, beam: 20, label: 40 };
+function drawFx(e) {
+  const age = now - e.at, k = age / SPAN[e.kind];
+  if (e.kind === 'beam') {
+    const line = cut(e.path, 12 * clamp((age - 8) / 12), 12 * clamp(age / 4));
+    for (const [w, c] of [[0.15, `${COLORS[e.i]}55`], [0.075, COLORS[e.i]], [0.028, '#fff']]) trace(line, c, w * (1 - 0.6 * k));
+  } else if (e.kind === 'label') { g.globalAlpha = clamp(3 - 3 * k); words(e.text, e.x, e.y - 0.3 - 0.3 * ease(k * 2), 0.24, COLORS[e.i]); g.globalAlpha = 1; }
+  else at(e.x, e.y, e.turn ?? 0, () => {
+    if (e.kind === 'flash') shape(star(e.size > 0.3 ? 9 : 4, e.size * 0.42 * (1 - k * 0.5), e.size), '#fff', 0.018);
+    else { g.globalAlpha = 1 - k; path(ring(8, e.size * (0.3 + 0.7 * ease(k)))); g.closePath(); g.strokeStyle = e.color ?? INK; g.lineWidth = 0.09 * (1 - k); g.stroke(); g.globalAlpha = 1; }
+  });
+}
+
+// What a tick brings: marks on the ground, smoke, bangs.
+function show(f, before) {
+  if (f.x) { seen = f.x; f.brain = true; }
+  for (const [kind, i, c, d, e] of f.e ?? []) {
+    const [x, y] = before.k[i] ?? [];
+    if (kind === 'fire') {
+      kick[i] = now; sound(['fire', , 'bullet', 'missile', 'fire'][e], c);
+      fx.push({ kind: 'flash', x: c, y: d, turn: before.k[i]?.[2], size: e === GATLING ? 0.09 : 0.17, at: now });
+      if (e !== GATLING) puff(calm ? 0 : 4, c, d, { speed: 0.02, r: 0.05, grow: 0.004, life: 16, drag: 0.9, colors: ['#8d8d8d', '#b5b5b5'] });
+    } else if (kind === 'bounce') { sound('bounce', c); puff(calm ? 0 : 4, c, d, { speed: 0.05, r: 0.022, life: 7, drag: 0.85, sides: 3, colors: [INK, '#f6bd27'] }); }
+    else if (kind === 'laser') { kick[i] = now; sound('laser', x); fx.push({ kind: 'beam', i, path: c, at: now }); }
+    else if (kind === 'burst') {
+      sound('burst', c); shake = Math.max(shake, 0.5);
+      fx.push({ kind: 'flash', x: c, y: d, size: 0.4, at: now }, { kind: 'ring', x: c, y: d, size: 0.7, at: now });
+      puff(calm ? 3 : 9, c, d, { speed: 0.04, r: 0.12, grow: 0.004, life: 30, drag: 0.9, colors: ['#1c1c1c', '#4d4d4d'] });
+    } else if (kind === 'got') { sound('got', x); fx.push({ kind: 'label', i, x, y, text: WEAPONS[c], at: now }, { kind: 'ring', x, y, size: 0.45, color: COLORS[i], at: now }); }
+    else if (kind === 'kill') {
+      sound('kill', x); shake = 1;
+      fx.push({ kind: 'flash', x, y, size: 0.62, turn: x * 9, at: now }, { kind: 'ring', x, y, size: 1.3, at: now });
+      puff(calm ? 6 : 20, x, y, { speed: 0.13, r: 0.075, life: Infinity, drag: 0.86, spin: 0.4, sides: 3, colors: [COLORS[i], DARK[i], INK, '#8d8d8d'] });
+      puff(calm ? 4 : 18, x, y, { speed: 0.045, r: 0.17, grow: 0.0035, life: 70, drag: 0.92, colors: [INK, '#1c1c1c', '#3a3a3a'] });
+      if (film) continue;
+      scorch.push({ x, y, t: f.t });
+      lastKill = { t: f.t, x, y };
+      fate[i] = c === i ? FATES[d][0] : `${FATES[d][1]} ${roster[c].name}`;
+      if (i === follow && f.k[c]) follow = c; // stay with whoever is winning the argument
+    }
+  }
+  if (!f.k[follow] && f.k.some(Boolean)) follow = f.k.findIndex(Boolean);
+  if (!film && f.t % 2) f.k.forEach((k, i) => {
+    const o = before.k[i];
+    if (!k || !o || (k[0] === o[0] && k[1] === o[1])) return;
+    dirt.save(); dirt.scale(160, 160); dirt.translate(k[0], k[1]); dirt.rotate(k[2]); dirt.fillStyle = '#0000000f';
+    for (const side of [-BODY_W + 0.01, BODY_W - 0.085]) dirt.fillRect(-0.02, side, 0.03, 0.075);
+    dirt.restore();
+  });
+  const flying = new Map();
+  for (const [slot, x, y, , kind, after] of f.s) {
+    const old = trails.get(slot);
+    flying.set(slot, [[x, y], ...(old && Math.hypot(old[0][0] - x, old[0][1] - y) < 0.4 ? old.slice(0, 5) : [])]);
+    if (kind === MISSILE && f.t % 2) puff(1, x, y, { speed: 0.006, r: 0.07, grow: 0.003, life: calm ? 10 : 34, drag: 0.95, colors: [after < 0 ? '#8d8d8d' : COLORS[after]] });
+  }
+  trails = flying;
+  if (f.x && !film) drawBrain(f);
+}
+
+// ---- X-ray: what the followed tank is up to
+function drawPlan(a, tx, ty) {
+  if (!seen?.[follow] || !a.k[follow]) return;
+  const [order, which, road] = seen[follow], c = COLORS[follow], mid = (cell) => [cell % W + 0.5, Math.floor(cell / W) + 0.5];
+  const target = order === 0 && a.k[which] ? a.k[which] : mid(road.at(-1));
+  trace([[tx, ty], ...road.slice(1, order === 0 ? -1 : undefined).map(mid), target], `${c}b0`, 0.075, [0.075, 0.105]);
+  const r = 0.36 + 0.03 * Math.sin(now * 0.25), n = 0.13;
+  at(target[0], target[1], 0, () => { for (let q = 0; q < 4; q++) { g.rotate(Math.PI / 2); trace([[r, r - n], [r, r], [r - n, r]], c, 0.045); } });
+}
+function drawSenses(a, tx, ty) {
+  for (const s of a.s) if (s[6]) trace(s[6], `${COLORS[s[3]]}90`, 0.018, [0.06, 0.05]);
+  if (!seen?.[follow] || !a.k[follow]) return;
+  const [, , , aim, , ways] = seen[follow], c = COLORS[follow];
+  if (aim) { trace(aim, `${c}80`, 0.02); at(...aim.at(-1), 0, () => box(-0.035, -0.035, 0.07, 0.07, c)); }
+  ways?.forEach((way) => {
+    const safe = way.length > 12, [x, y] = way.at(-1);
+    trace([[tx, ty], ...way.slice(1)], safe ? c : '#000000a0', safe ? 0.035 : 0.02);
+    if (safe) at(x, y, 0, () => box(-0.04, -0.04, 0.08, 0.08, '#fff', 0.02));
+    else for (const s of [1, -1]) trace([[x - 0.06, y - 0.06 * s], [x + 0.06, y + 0.06 * s]], INK, 0.035);
+  });
+}
+
+// ---- the driver network of the followed tank
+const mix = (from, to, k) => `#${[1, 3, 5].map((n) => Math.round(lerp(parseInt(from.slice(n, n + 2), 16), parseInt(to.slice(n, n + 2), 16), k)).toString(16).padStart(2, '0')).join('')}`;
+const SHADES = LIGHT.map((c) => Array.from({ length: 17 }, (_, n) => (n < 8 ? mix('#2f281c', '#a59468', 1 - n / 8) : mix('#2f281c', c, (n - 8) / 8)))); // negative in sand, positive in the tank's colour
+const KEYCAPS = [[1, 'W', 1, 0], [2, 'S', 1, 1], [4, 'A', 0, 1], [5, 'D', 2, 1], [9, 'fire', 0, 2]]; // output, letter, column, row
+function fit(canvas) {
+  const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
+  if (canvas.width === w && canvas.height === h) return false;
+  canvas.width = w; canvas.height = h;
   return true;
 }
-
-function play(f, t) {
-  for (const [kind, i, a, b] of f.e ?? []) {
-    const tank = frames[0].k[i];
-    if (kind === 'fire') effects.push({ kind, i, x: a, y: b, at: t });
-    else if (kind === 'laser') effects.push({ kind, i, path: a, at: t });
-    else if (tank) effects.push({ kind, i, x: tank[0], y: tank[1], at: t });
+let shown = null; // the frame the strip shows
+function drawBrain(f = shown) {
+  if (!f || !net) return;
+  shown = f; fit(brain);
+  const w = brain.width, h = brain.height, tank = f.k[follow], scan = seen?.[follow]?.[4];
+  b.clearRect(0, 0, w, h);
+  if (!tank || !scan) return;
+  const value = Float32Array.from(scan, (c) => (c.charCodeAt(0) - 35) / 45 - 1), first = net.sizes.map((_, l) => net.sizes.slice(0, l).reduce((s, n) => s + n, 0));
+  // The largest squares that fit, with room between the layers for the signals.
+  const key = Math.floor(h * 0.3), seam = Math.floor(h * 0.05), room = w - 3 * key - 2 * seam, layers = net.sizes.slice(0, 3);
+  let pitch = 0, tall = 0, wide = 0;
+  for (let r = 4; r < 30; r++) {
+    const columns = layers.reduce((s, n) => s + Math.ceil(n / r), 0), p = Math.floor(Math.min(h / r, room / (columns + 14)));
+    if (p > pitch) [pitch, tall, wide] = [p, r, columns];
   }
-  if (f.t % 2 === 0) for (const k of f.k) if (k?.[5]) treads.push([k[0], k[1], k[2]]);
-  if (treads.length > 1600) treads.splice(0, treads.length - 1600);
+  const lane = (room - wide * pitch) / 3, cell = pitch - Math.max(1, Math.round(pitch * 0.17)), top = Math.floor((h - tall * pitch) / 2);
+  const left = layers.map((_, l) => Math.floor(layers.slice(0, l).reduce((s, n) => s + Math.ceil(n / tall) * pitch + lane, 0)));
+  const spot = (l, n) => [left[l] + Math.floor(n / tall) * pitch, top + (n % tall) * pitch];
+  layers.forEach((size, l) => { for (let n = 0; n < size; n++) { b.fillStyle = SHADES[follow][8 + Math.round(clamp((value[first[l] + n] + 1) / 2) * 16 - 8)]; b.fillRect(...spot(l, n), cell, cell); } });
+  const down = [tank[5], tank[6] && 3 + tank[6] - (tank[6] > 2 ? 2 : 0), tank[7] && 9].filter(Boolean), outputs = [tank[5], tank[6] && 3 + tank[6], tank[7] && 9].filter(Boolean);
+  const cap = (n) => { const [, , x, y] = KEYCAPS.find((k) => k[0] === n); return [room + x * (key + seam), y * (key + seam)]; };
+  // Follow the strongest pushes back from each pressed key: the actual weights times the actual activity.
+  b.strokeStyle = LIGHT[follow]; b.lineWidth = Math.max(1, devicePixelRatio * 0.8);
+  let ends = outputs.map((n, k) => ({ n, to: [cap(down[k])[0], cap(down[k])[1] + key / 2] }));
+  for (const [l, count] of [[2, 5], [1, 2], [0, 2]]) {
+    const next = new Map(), size = net.sizes[l + 1], push = net.weights[l];
+    for (const { n, to } of ends) {
+      const sign = l < 2 ? Math.sign(value[first[l + 1] + n]) : 1;
+      const best = Array.from({ length: layers[l] }, (_, m) => [sign * value[first[l] + m] * push[m * size + n], m]).sort((p, q) => q[0] - p[0]).slice(0, count);
+      best.forEach(([, m], rank) => {
+        const [x, y] = spot(l, m);
+        b.globalAlpha = 0.75 - rank * 0.12;
+        path([[x + cell, y + cell / 2], [left[l] + Math.ceil(layers[l] / tall) * pitch + lane * 0.12, y + cell / 2], [to[0] - lane * 0.12, to[1]], to], b); b.stroke();
+        b.globalAlpha = 1; b.strokeRect(x, y, cell, cell);
+        next.set(m, { n: m, to: [x, y + cell / 2] });
+      });
+    }
+    ends = [...next.values()];
+  }
+  b.textAlign = 'center'; b.textBaseline = 'middle';
+  for (const [n, letter, x, y] of KEYCAPS) {
+    const on = down.includes(n), [kx, ky] = cap(n), kw = letter === 'fire' ? 3 * key + 2 * seam : key;
+    b.fillStyle = on ? LIGHT[follow] : '#2f281c'; b.fillRect(kx, ky, kw, key);
+    b.fillStyle = on ? '#17140f' : '#cbb06a'; b.font = `600 ${Math.round(key * 0.52)}px Text`; b.fillText(letter, kx + kw / 2, ky + key * 0.54);
+  }
 }
 
+// ---- sound, all made on the spot: [wave, from Hz, to Hz, seconds, loudness, delay]
+const SOUNDS = {
+  fire: [['noise', 2200, 200, 0.13, 0.5], ['square', 190, 55, 0.1, 0.12]], bullet: [['noise', 3400, 900, 0.05, 0.3]], missile: [['noise', 400, 2800, 0.55, 0.35]],
+  bounce: [['triangle', 1500, 900, 0.035, 0.12]], laser: [['sawtooth', 2400, 130, 0.38, 0.14], ['square', 1200, 65, 0.38, 0.05]], burst: [['noise', 2600, 110, 0.5, 0.7]],
+  kill: [['noise', 1500, 45, 1.2, 0.9], ['sine', 120, 28, 0.8, 0.7]], got: [['square', 520, 520, 0.07, 0.06], ['square', 780, 780, 0.13, 0.06, 0.07]],
+};
+function sound(name, x = W / 2) {
+  if (!audio) return;
+  const pan = new StereoPannerNode(audio, { pan: (x / W - 0.5) * 1.2 }), slow = film ? SLOW : 1; // slow motion sounds slow
+  pan.connect(audio.destination);
+  for (const [wave, from, to, time, loud, wait = 0] of SOUNDS[name]) {
+    const t = audio.currentTime + wait / slow, end = t + time / slow, volume = new GainNode(audio), noise = wave === 'noise';
+    volume.gain.setValueAtTime(loud * 0.5, t); volume.gain.exponentialRampToValueAtTime(0.001, end); volume.connect(pan);
+    const node = noise ? new AudioBufferSourceNode(audio, { buffer: hiss, loop: true }) : new OscillatorNode(audio, { type: wave });
+    const filter = noise ? new BiquadFilterNode(audio) : null, sweep = (filter ?? node).frequency;
+    sweep.setValueAtTime(from * slow, t); sweep.exponentialRampToValueAtTime(to * slow, end);
+    if (noise) node.connect(filter).connect(volume); else node.connect(volume);
+    node.start(t); node.stop(end);
+  }
+}
+
+// ---- controls
+const press = {
+  xray() { xray = !xray; }, pause() { paused = !paused; sync(); notice(); },
+  full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); },
+  sound() {
+    if (audio) { audio.close(); audio = null; }
+    else { audio = new AudioContext(); hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate); hiss.getChannelData(0).forEach((_, n, d) => { d[n] = Math.random() * 2 - 1; }); sound('got'); }
+  },
+};
+function act(name) {
+  press[name]();
+  $('xray').ariaPressed = xray; $('sound').ariaPressed = !!audio; $('pause').ariaPressed = paused;
+}
+for (const name in press) $(name).onclick = () => act(name);
+document.onkeydown = (e) => { const name = { x: 'xray', m: 'sound', f: 'full', p: 'pause' }[e.key.toLowerCase()]; if (name && !e.ctrlKey && !e.metaKey && !e.altKey) act(name); };
+$('xray').ariaPressed = true; $('sound').ariaPressed = $('pause').ariaPressed = false;
+
+// ---- the show
 function frame(t) {
   requestAnimationFrame(frame);
-  const px = Math.round(canvas.clientWidth * devicePixelRatio), py = Math.round(canvas.clientHeight * devicePixelRatio);
-  if (canvas.width !== px || canvas.height !== py) { canvas.width = px; canvas.height = py; }
+  const seconds = Math.min(100, t - last) / 1000;
+  last = t;
+  if (fit(maze) || (brain.clientWidth && Math.round(brain.clientWidth * devicePixelRatio) !== brain.width)) drawBrain();
   if (!walls) return;
-  const unit = Math.floor(Math.min(px / (W + 0.12), py / (H + 0.12))), ox = Math.round((px - unit * W) / 2), oy = Math.round((py - unit * H) / 2);
 
   // Play the ticks at their own pace, a few behind the newest, nudging the speed to stay there.
-  if (frames.length) {
-    const newest = frames.at(-1).t, behind = newest - LAG - at;
-    at = Math.abs(behind) > 20 ? newest - LAG : Math.min(newest, Math.max(at, at + Math.min(100, t - last) / 1000 * HZ + behind * 0.04));
+  const step = seconds * HZ * (film ? SLOW : 1);
+  now += step;
+  if (film) { film.at += step; if (film.at >= film.end) film = null; }
+  else if (live.list.length) {
+    const newest = live.list.at(-1).t, behind = newest - LAG - live.at;
+    live.at = Math.abs(behind) > 20 ? newest - LAG : Math.min(newest, Math.max(live.at, live.at + step + behind * 0.04));
   }
-  last = t;
-  while (frames.length > 1 && frames[1].t <= at) { play(frames[1], t); frames.shift(); }
-  const a = frames[0], b = frames[1] ?? a, f = b !== a ? Math.min(1, Math.max(0, (at - a.t) / (b.t - a.t))) : 0;
+  const reel = film ?? live;
+  while (reel.list.length > 1 && reel.list[1].t <= reel.at) {
+    const before = reel.list.shift();
+    if (!film) { past.push(before); if (past.length > 250) past.shift(); }
+    show(reel.list[0], before);
+  }
+  const [a, z = a] = reel.list, f = a && z !== a ? clamp((reel.at - a.t) / (z.t - a.t)) : 0;
 
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, px, py);
+  // The camera only moves for a replay.
+  const pull = 1 - 0.9 ** (seconds * 60), goal = film ? { ...film.focus, z: 2.3 } : { x: W / 2, y: H / 2, z: 1 };
+  cam.z = Math.abs(goal.z - cam.z) < 0.004 ? goal.z : lerp(cam.z, goal.z, pull * 0.8);
+  cam.x = Math.min(W - W / 2 / cam.z, Math.max(W / 2 / cam.z, lerp(cam.x, goal.x, pull))); cam.y = Math.min(H - H / 2 / cam.z, Math.max(H / 2 / cam.z, lerp(cam.y, goal.y, pull)));
+  const px = maze.width, py = maze.height, unit = Math.floor(Math.min(px / (W + 0.12), py / (H + 0.12))) * cam.z;
+  shake = calm ? 0 : shake * 0.88 ** (seconds * 60);
+  const jolt = () => (shake > 0.02 ? (Math.random() - 0.5) * shake * 0.16 * unit / cam.z : 0), ox = Math.round(px / 2 - cam.x * unit + jolt()), oy = Math.round(py / 2 - cam.y * unit + jolt());
+  const cells = () => g.setTransform(unit, 0, 0, unit, ox, oy);
+
+  for (const p of bits) { const d = p.drag ** step; p.x += p.vx * step; p.y += p.vy * step; p.vx *= d; p.vy *= d; p.a += p.spin * step; p.spin *= d; p.r += p.grow * step; p.age += step; }
+  bits = bits.filter((p) => p.age < p.life);
+  fx = fx.filter((e) => now - e.at < SPAN[e.kind]);
+
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, py);
   g.lineJoin = 'miter'; g.lineCap = 'butt';
-  g.fillStyle = FLOOR; g.fillRect(ox, oy, unit * W, unit * H);
-  g.setTransform(unit, 0, 0, unit, ox, oy);
-  g.fillStyle = '#00000012';
-  for (const [x, y, r] of treads) { g.save(); g.translate(x, y); g.rotate(r); g.fillRect(-0.02, -BODY_W, 0.03, 0.06); g.fillRect(-0.02, BODY_W - 0.06, 0.03, 0.06); g.restore(); }
-  const shade = Math.max(2, Math.round(unit * 0.05));
-  drawWalls(unit, ox + shade, oy + shade, '#c6c6c6');
+  cells(); g.drawImage(ground, 0, 0, W, H);
+  for (const { x, y, t } of scorch) if (t <= reel.at) at(x, y, x * 5, () => { shape(star(9, 0.2, 0.42), '#00000024'); shape(star(7, 0.1, 0.28), '#00000024'); });
+  for (const p of bits) if (p.life === Infinity) drawBit(p);
+  drawWalls(unit, ox + Math.max(2, unit * 0.05), oy + Math.max(2, unit * 0.05), '#c9c9c9');
+  cells();
   if (a) {
+    const place = (i) => { const k = a.k[i], n = z.k[i] ?? k; return [lerp(k[0], n[0], f), lerp(k[1], n[1], f), k[2] + Math.atan2(Math.sin(n[2] - k[2]), Math.cos(n[2] - k[2])) * f]; };
+    const mine = a.k[follow] ? place(follow) : [];
+    if (xray && !film) drawPlan(a, ...mine);
+    for (const key of crates.keys()) if (!a.c.some((c) => `${c[0]},${c[1]}` === key)) crates.delete(key);
     for (const c of a.c) drawCrate(...c);
-    a.k.forEach((k, i) => { if (k) { const n = b.k[i] ?? k; drawTank(i, lerp(k[0], n[0], f), lerp(k[1], n[1], f), turnTo(k[2], n[2], f), k[3]); } });
-    const next = new Map(b.s.map((s) => [s[0], s]));
+    for (const [i, line] of a.l) if (a.k[i]) trace(line, COLORS[i], 0.03, [0.03, 0.09]);
+    a.k.forEach((k, i) => { if (k) drawTank(i, ...place(i), k[3], k[4], a.s.some((s) => s[4] === MISSILE && s[3] === i)); });
+    if (xray && !film) drawSenses(a, ...mine);
+    const next = new Map(z.s.map((s) => [s[0], s]));
     for (const s of a.s) {
       let n = next.get(s[0]);
       if (!n || n[3] !== s[3] || Math.hypot(n[1] - s[1], n[2] - s[2]) > 0.4) n = s; // gone, or its slot was reused
-      g.save(); g.translate(lerp(s[1], n[1], f), lerp(s[2], n[2], f));
-      if (s[4] === 3) { g.rotate(Math.atan2(n[2] - s[2], n[1] - s[1])); shape([[0.1, 0], [-0.07, -0.055], [-0.035, 0], [-0.07, 0.055]], COLORS[s[3]], 0.02); }
-      else for (const [r, c] of s[4] ? [[0.032, INK], [0.014, COLORS[s[3]]]] : [[0.048, INK], [0.024, COLORS[s[3]]]]) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
-      g.restore();
+      drawShot(s, lerp(s[1], n[1], f), lerp(s[2], n[2], f), Math.atan2(n[2] - s[2], n[1] - s[1]));
     }
-    showDrivers(a);
-    if (!setup) $('clock').textContent = `Round ${round}, ${Math.floor(a.t / HZ)}s`;
+    if (a.t < 80 && !film) a.k.forEach((k, i) => { if (k) { const [x, y] = place(i); words(roster[i].name, Math.min(W - 0.6, Math.max(0.6, x)), y + (y > H - 0.6 ? -0.42 : 0.42), 0.22, COLORS[i]); } });
+    showTanks(live.list[0] ?? a);
   }
   drawWalls(unit, ox, oy, WALL);
-  effects = effects.filter((e) => drawEffect(e, t));
+  cells();
+  for (const p of bits) if (p.life !== Infinity) drawBit(p);
+  fx.forEach(drawFx);
   g.setTransform(1, 0, 0, 1, 0, 0);
   const rim = Math.max(2, Math.round(EDGE * unit)) + 1;
-  g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(ox - rim, oy - rim, unit * W + 2 * rim, unit * H + 2 * rim);
+  g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(ox - rim, oy - rim, Math.round(unit * W) + 2 * rim, Math.round(unit * H) + 2 * rim);
+  const bars = Math.round(py * 0.075 * clamp((cam.z - 1) / 0.9));
+  if (bars) {
+    g.fillStyle = '#17140f'; g.fillRect(0, 0, px, bars); g.fillRect(0, py - bars, px, bars);
+    g.fillStyle = '#f6bd27'; g.font = `italic 800 ${Math.round(bars * 0.62)}px Display`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Replay', bars * 0.4, bars * 0.54);
+  }
 }
 
+notice();
 requestAnimationFrame(frame);
 sync();
 </script>

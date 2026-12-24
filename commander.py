@@ -2,6 +2,7 @@
 import json
 import math
 import random
+import re
 import time
 import urllib.request
 
@@ -55,19 +56,18 @@ def example(me, enemies, weapons, answer):
 
 # The fixed start of every prompt. Ollama reads it once and reuses it, so the examples cost nothing per order.
 BRIEFING = [{'role': 'system', 'content': '''You command a tank in a maze battle against three other tanks. Your driver steers, dodges and shoots. You choose what the driver goes for. Answer with one name only.
-1. If a weapon is closer than every enemy, get that weapon.
-2. Otherwise attack the enemy with the fewest steps.
-3. If you have a weapon, always attack the enemy with the fewest steps.
-4. If you have 0 shells and no weapon, hide.'''}]
+1. If your gun is loaded or you have a weapon, attack the enemy with the fewest steps.
+2. If your gun is empty and a weapon is closer than every enemy, get that weapon.
+3. If your gun is empty and an enemy is closer, hide.'''}]
 for turn in [
-    ('You have no weapon, 5 shells.', [('GEMMA', '6 steps'), ('LLAMA', '2 steps, in sight'), ('QWEN', '9 steps')], [('laser', '5 steps')], 'LLAMA'),
-    ('You have no weapon, 4 shells.', [('DEEPSEEK', '7 steps'), ('QWEN', '5 steps')], [('burst', '2 steps'), ('missile', '6 steps')], 'burst'),
-    ('You have laser, 5 shells.', [('QWEN', '3 steps'), ('DEEPSEEK', '8 steps, has missile')], [], 'QWEN'),
-    ('You have no weapon, 0 shells.', [('LLAMA', '1 steps, in sight'), ('GEMMA', '4 steps')], [('laser', '7 steps')], 'hide'),
-    ('You have no weapon, 5 shells.', [('LLAMA', '8 steps'), ('DEEPSEEK', '4 steps'), ('GEMMA', '6 steps')], [('missile', '1 steps')], 'missile'),
-    ('You have missile, 3 shells.', [('LLAMA', '9 steps'), ('GEMMA', '2 steps')], [], 'GEMMA'),
-    ('You have no weapon, 3 shells.', [('QWEN', '7 steps'), ('DEEPSEEK', '3 steps, in sight')], [], 'DEEPSEEK'),
-    ('You have no weapon, 5 shells.', [('GEMMA', '9 steps'), ('QWEN', '6 steps')], [('laser', '3 steps')], 'laser'),
+    ('Your gun is loaded.', [('GEMMA', '6 steps'), ('LLAMA', '2 steps, in sight'), ('QWEN', '9 steps')], [('laser', '1 steps')], 'LLAMA'),
+    ('Your gun is empty.', [('DEEPSEEK', '7 steps'), ('QWEN', '5 steps')], [('gatling', '2 steps'), ('missile', '6 steps')], 'gatling'),
+    ('You have a laser.', [('QWEN', '3 steps, gun empty'), ('DEEPSEEK', '8 steps, has missile')], [], 'QWEN'),
+    ('Your gun is empty.', [('LLAMA', '1 steps, in sight'), ('GEMMA', '4 steps')], [('laser', '7 steps')], 'hide'),
+    ('Your gun is loaded.', [('LLAMA', '8 steps'), ('DEEPSEEK', '4 steps'), ('GEMMA', '6 steps, gun empty')], [('missile', '2 steps')], 'DEEPSEEK'),
+    ('You have a bomb.', [('LLAMA', '9 steps'), ('GEMMA', '2 steps')], [], 'GEMMA'),
+    ('Your gun is empty.', [('QWEN', '3 steps, has laser'), ('DEEPSEEK', '7 steps, in sight')], [], 'hide'),
+    ('Your gun is empty.', [('GEMMA', '9 steps'), ('QWEN', '6 steps')], [('bomb', '3 steps')], 'bomb'),
 ]:
     BRIEFING += example(*turn)
 
@@ -100,3 +100,27 @@ def ask(i, me, options, timeout=30):
     for o in options:
         o['p'] = o['p'] / total if total else 0.0
     return (max(options, key=lambda o: o['p']) if total else None), time.perf_counter() - started, content
+
+
+# Between rounds a model has nothing to command, so it says what it thinks of the last one.
+SPIRIT = 'You are {}, a proud robot tank in a maze battle. After each round you say one short line of trash talk, at most 10 words. Mention what just happened.'
+LINES = [
+    ('You won. You hit LLAMA with a laser.', 'LLAMA never saw my laser coming. Next!'),
+    ('You lost. GEMMA shot you.', 'Lucky shot, GEMMA. Sleep with one eye open.'),
+    ('You lost. You shot yourself.', 'That wall betrayed me. I demand a rematch.'),
+    ('You won. You shot DEEPSEEK. You shot QWEN.', 'DEEPSEEK and QWEN, thanks for the target practice.'),
+    ('You lost. You shot GEMMA. QWEN hit you with a missile.', 'A missile, QWEN? Fight me fair, coward.'),
+]
+
+
+def react(i, news):
+    """One line from model i about its round. It may ramble or stop halfway, so only its first sentence counts, or two if that one is tiny."""
+    messages = [{'role': 'system', 'content': SPIRIT.format(ROSTER[i]['name'])}]
+    for told, said in LINES:
+        messages += [{'role': 'user', 'content': told}, {'role': 'assistant', 'content': said}]
+    reply = json.load(post('/api/chat', {
+        'model': ROSTER[i]['model'], 'messages': messages + [{'role': 'user', 'content': news}], 'stream': False, 'think': False,
+        'options': {'num_predict': 24, 'temperature': 0.9, 'num_ctx': 1024, 'num_thread': 3, 'stop': ['\n']},
+    }))
+    sentences = re.findall(r'[^.!?]+[.!?]+', re.sub(r'["“”*_#]', '', reply['message']['content']))
+    return ''.join(sentences[:2 if sentences and len(sentences[0].strip()) < 18 else 1]).strip()

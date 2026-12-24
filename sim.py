@@ -501,22 +501,38 @@ def foretell(v, h, tank, alive, move, i, a, speed, steps, out):
 
 
 @njit(cache=True)
+def roll(v, h, x, y, a, go, turn):
+    """Two ticks of holding the keys, with the same wall rules as tick(). Two at a time is fine: nothing covers half a hull in that."""
+    if turn:
+        na = a + 2 * (TURN if turn == 2 else -TURN)
+        if not tank_blocked(v, h, x, y, na):
+            a = na
+    if go:
+        d = 2 * (FORWARD if go == 1 else -BACK)
+        if not tank_blocked(v, h, x + np.cos(a) * d, y + np.sin(a) * d, a):
+            x, y = x + np.cos(a) * d, y + np.sin(a) * d
+    return x, y, a
+
+
+@njit(cache=True)
+def futures(v, h, tank, i, out):
+    """The nine lines dodge() weighs: out[way] = where tank i would be every other tick. Only for showing them on the page."""
+    for m in range(9):
+        x, y, a = tank[i]
+        for t in range(DODGE // 2 + 1):
+            out[m, t, 0], out[m, t, 1] = x, y
+            x, y, a = roll(v, h, x, y, a, m // 3, m % 3)
+
+
+@njit(cache=True)
 def dodge(v, h, tank, i, path, danger, count, kind, out):
     """For each way of holding the keys, how long until something hits tank i. 1 means nothing does."""
     for m in range(9):
-        go, turn = m // 3, m % 3
         x, y, a = tank[i]
         out[m] = 1
-        for t in range(1, DODGE, 2):  # two ticks at a time is fine: nothing covers half a hull in that
-            if turn:
-                na = a + 2 * (TURN if turn == 2 else -TURN)
-                if not tank_blocked(v, h, x, y, na):
-                    a = na
+        for t in range(1, DODGE, 2):
+            x, y, a = roll(v, h, x, y, a, m // 3, m % 3)
             c, s = np.cos(a), np.sin(a)
-            if go:
-                d = 2 * (FORWARD if go == 1 else -BACK)
-                if not tank_blocked(v, h, x + c * d, y + s * d, a):
-                    x, y = x + c * d, y + s * d
             hit = False
             for q in range(count):
                 n = danger[q]
