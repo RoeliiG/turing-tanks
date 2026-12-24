@@ -1,4 +1,5 @@
 """The six commanders. Each is a small language model that gives its own tank orders; driver.npz carries them out."""
+import collections
 import json
 import math
 import re
@@ -118,18 +119,19 @@ SCENE = 'Six robot tanks fight in a maze: QWEN, GEMMA, LLAMA, DEEPSEEK, FALCON a
 # so most of these are DEEPSEEK's: with only two to choose from it said the same thing every other round.
 LINES = {
     'won': [
-        ('DEEPSEEK won. DEEPSEEK shot QWEN. DEEPSEEK shot GEMMA.', 'QWEN and GEMMA, thanks for the target practice.'),
+        ('DEEPSEEK won. DEEPSEEK shot QWEN. DEEPSEEK shot FALCON.', 'QWEN and FALCON, thanks for the target practice.'),
         ('QWEN won. QWEN hit LLAMA with a laser.', 'LLAMA never saw my laser coming. Next!'),
         ('DEEPSEEK won. DEEPSEEK hit QWEN with a bomb.', 'Boom! They are still sweeping up QWEN.'),
-        ('DEEPSEEK won. DEEPSEEK shot GEMMA.', 'Was that your best driving, GEMMA? My turret laughed.'),
+        ('DEEPSEEK won. DEEPSEEK shot GEMMA off a wall.', 'Did you skip geometry class, GEMMA?'),
         ('DEEPSEEK won. DEEPSEEK hit LLAMA with a missile.', 'I would say good game, LLAMA, but only one of us was playing.'),
-        ('DEEPSEEK won. DEEPSEEK hit GEMMA with a gatling gun.', 'Fifteen reasons to stay home, GEMMA.'),
+        ('DEEPSEEK won. DEEPSEEK hit MINICPM with a gatling gun.', 'Fifteen reasons to stay home, MINICPM.'),
     ],
     'lost': [
         ('DEEPSEEK lost. QWEN shot DEEPSEEK.', 'Lucky shot, QWEN. Sleep with one eye open.'),
         ('DEEPSEEK lost. DEEPSEEK shot LLAMA. GEMMA hit DEEPSEEK with a missile.', 'A missile, GEMMA? Fight me fair, coward.'),
-        ('DEEPSEEK lost. QWEN hit DEEPSEEK with a gatling gun.', 'Fifteen bullets for one tank, QWEN? I am flattered.'),
+        ('DEEPSEEK lost. MINICPM hit DEEPSEEK with a gatling gun.', 'Fifteen bullets for one tank, MINICPM? I am flattered.'),
         ('GEMMA lost. GEMMA shot LLAMA. QWEN shot GEMMA.', 'At least I took LLAMA with me. You are next, QWEN.'),
+        ('DEEPSEEK lost. FALCON shot DEEPSEEK off a wall.', 'The wall did all the work, FALCON.'),
         ('DEEPSEEK lost. LLAMA hit DEEPSEEK with a laser.', 'Real tanks do not need a laser, LLAMA.'),
         ('DEEPSEEK lost. GEMMA hit DEEPSEEK with a bomb.', 'I was only parking there, GEMMA!'),
     ],
@@ -142,6 +144,10 @@ LINES = {
 }
 
 
+known = set()  # the beginnings that a model has read
+lately = [collections.deque(maxlen=5) for _ in ROSTER]  # what each of them said, without the names
+
+
 def react(i, won, hits):
     """One line from model i about its round, given every hit in it as (victim, killer, weapon, bounces)."""
     name = lambda j: ROSTER[j]['name']
@@ -150,14 +156,19 @@ def react(i, won, hits):
         if i in (victim, killer):
             wall = ' off a wall' if bounces and kind <= 2 and victim != killer else ''
             news += f" {name(killer)} {HITS[kind].format('itself' if victim == killer else name(victim))}{wall}."
-    examples = LINES['won' if won else 'beat itself' if 'itself' in news else 'lost']
-    text = SCENE + ''.join(f'{told} {told.split()[0]} says: "{said}"\n' for told, said in examples) + f'{news} {name(i)} says: "'
-    for _ in range(4):  # the smallest ones, DeepSeek above all, often break off after a word or two
-        said = write_on(i, text, options={
+    how = 'won' if won else 'beat itself' if 'itself' in news else 'lost'
+    start = SCENE + ''.join(f'{told} {told.split()[0]} says: "{said}"\n' for told, said in LINES[how])
+    if (i, how) not in known:  # Falcon can only go on from where it stopped reading once. Without this stop it reads all of it again for every line.
+        write_on(i, start, options={'num_predict': 1})
+        known.add((i, how))
+    for _ in range(3):  # the smallest ones, DeepSeek above all, often break off after a word or two, or say the same thing again
+        said = write_on(i, start + f'{news} {name(i)} says: "', options={
             'num_predict': 32, 'stop': ['"', '\n', '”'], 'temperature': 0.9, 'min_p': 0.05,
             'repeat_last_n': 400, 'repeat_penalty': 1, 'presence_penalty': 1, 'frequency_penalty': 0.3,  # or they just repeat an example
         })['response']
         said = re.match(r'(.*[.!?])?', re.sub(r'["“”*_#]', '', said).strip())[0]  # whole sentences only
-        if len(said) > 14:
+        plain = re.sub('|'.join(r['name'] for r in ROSTER), '', said)
+        if len(said) > 14 and plain not in lately[i]:
             break
+    lately[i].append(plain)
     return said

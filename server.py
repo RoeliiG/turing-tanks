@@ -28,16 +28,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 4177
 URL = f'http://localhost:{PORT}'
 THINK_EVERY = 2.0  # seconds between orders; the rest of the CPU keeps the game smooth
+READY = 1.5, 4.0  # seconds that the tanks stand in place when a round begins: at least, and at most, if first orders are still missing
 BREAK = 7.0  # seconds between rounds, while the page replays the last kill in slow motion and the winner has its say
 
 arena = Arena()
 lock = threading.Lock()
+turn = threading.Semaphore(1)  # one model thinks at a time, in the order they asked. All six at once are three times as slow, every one of them.
 viewers = set()
 score = [{'wins': 0, 'kills': 0, 'own': 0} for _ in ROSTER]
 minds = [None] * TANKS
 awake = []  # the models that are loaded and in command
 wheel = {}  # for every open page: None, or [the tank its person drives, the keys they hold, the keys they pressed since the last tick]
-state = {'round': 0, 'live': False, 'setup': '', 'frame': None}  # and the latest frame, for whoever opens the page between rounds
+# The round on the page, the one the commanders think about, which is already the next during the break, and what a page needs that is opened just now.
+state = {'round': 0, 'plan': 0, 'live': False, 'setup': '', 'frame': None, 'walls': {'v': arena.v[0].tolist(), 'h': arena.h[0].tolist()}}
 
 
 # ---- streaming to the page
@@ -58,7 +61,7 @@ def setup(text):
 
 
 def scene():
-    return {'round': state['round'], 'v': arena.v[0].tolist(), 'h': arena.h[0].tolist(), 'score': score}
+    return {'round': state['round'], 'minds': minds if state['plan'] == state['round'] else [None] * TANKS, 'score': score, **state['walls']}
 
 
 class Page(BaseHTTPRequestHandler):
@@ -99,7 +102,7 @@ class Page(BaseHTTPRequestHandler):
         self.end_headers()
         q = queue.Queue(HZ * 5)
         with lock:
-            hello = {'type': 'hello', 'roster': ROSTER, 'setup': state['setup'], 'minds': minds, 'w': W, 'height': H, 'hz': HZ, 'brain': driver.brain,
+            hello = {'type': 'hello', 'roster': ROSTER, 'setup': state['setup'], 'w': W, 'height': H, 'hz': HZ, 'brain': driver.brain,
                      'stages': [d.brain['moves'] for d in stages], 'page': id(q), 'frame': state['frame'], **scene()}
             viewers.add(q)
             wheel[id(q)] = None
@@ -203,26 +206,32 @@ def valid(i):
     return goal_cell(arena.dist[0], arena.tank[0], arena.alive[0], arena.power[0], arena.item[0], arena.goal[0], i) >= 0
 
 
+def ready(i):
+    return (state['live'] or state['plan'] > state['round']) and viewers and arena.alive[0, i] and arena.alive[0].sum() > 1
+
+
 def command(i):
     """Commander thread: look, ask the model, pass its order to the driver, repeat."""
     while True:
-        with lock:
-            ready = state['live'] and viewers and arena.alive[0, i] and arena.alive[0].sum() > 1
-            if ready:
-                this_round = state['round']
-                told, orders = commander.look(arena, i)
-        if not ready:
+        if not ready(i):
             time.sleep(0.05)
             continue
-        started = time.perf_counter()
-        order, chances, took = commander.ask(i, told, orders)
+        with turn:
+            with lock:
+                if not ready(i):  # any more, after waiting for its turn
+                    continue
+                this_round = state['plan']
+                told, orders = commander.look(arena, i)
+            started = time.perf_counter()
+            order, chances, took = commander.ask(i, told, orders)
         with lock:
-            if state['round'] == this_round and arena.alive[0, i]:
+            if state['plan'] == this_round and arena.alive[0, i]:
                 if order:
                     arena.goal[0, i] = orders[order]
                 minds[i] = {'order': order, 'ms': round(took * 1000), 'asked': told, 'options': chances[:3]}
-                send('mind', i=i, mind=minds[i])
-        while time.perf_counter() - started < THINK_EVERY and valid(i) and state['round'] == this_round:
+                if state['live']:  # or else it comes with the round
+                    send('mind', i=i, mind=minds[i])
+        while state['plan'] == this_round and (not state['live'] or time.perf_counter() - started < THINK_EVERY and valid(i)):
             time.sleep(0.05)
 
 
@@ -230,7 +239,10 @@ def react(i, won, hits):
     """Passes on what model i has to say about its round, unless the next one has begun by then."""
     this_round = state['round']
     try:
-        said = commander.react(i, won, hits)
+        with turn:
+            if state['round'] != this_round:
+                return
+            said = commander.react(i, won, hits)
     except OSError:
         return
     with lock:
@@ -338,15 +350,20 @@ def shell_line(n):
     return [n, round(x, 3), round(y, 3), int(arena.own[0, n]), kind, after] + ([ahead(x, y, vx, vy, HZ)] if kind in (NONE, BOMB) else [])
 
 
-def play_round():
+def lay_out():
+    """The next round, for the commanders to study while the page still replays the last one."""
     with lock:
         arena.reset()
-        state['round'], state['frame'] = state['round'] + 1, None
         minds[:] = [None] * TANKS
         for i in range(TANKS):
             arena.goal[0, i] = ATTACK, nearest_enemy(i)
-        state['live'] = True
-    send('round', **scene())
+        state['plan'] += 1
+
+
+def play_round():
+    with lock:
+        state.update(round=state['plan'], live=True, frame=None, walls={'v': arena.v[0].tolist(), 'h': arena.h[0].tolist()})
+        send('round', **scene())
     ending, hits, clock = None, [], time.perf_counter()
     while True:
         if not viewers:  # nobody watching means nobody playing: it would only heat the laptop
@@ -398,6 +415,10 @@ def play_round():
             left = int(alive.sum())
             state['frame'] = {**(state['frame'] or {}), **frame, 'e': []}  # with the last X-ray, which not every frame has
         send('frame', **frame)
+        if frame['t'] == 1:
+            while (waited := time.perf_counter() - clock) < READY[0] or waited < READY[1] and any(minds[i] is None for i in awake):
+                time.sleep(0.05)
+            clock = time.perf_counter()
         # Like AZ, play on for a moment: the last tank can still be caught by a shell in the air.
         if ending is None and (left <= 1 or arena.clock[0, 0] >= ROUND):
             ending = arena.clock[0, 0] + AFTER
@@ -415,6 +436,7 @@ def play_round():
     send('over', winner=winner, score=score)
     if winner in awake:
         threading.Thread(target=react, args=(winner, True, hits), daemon=True).start()
+    lay_out()
     time.sleep(BREAK)
 
 
@@ -442,6 +464,7 @@ def main():
     threading.Thread(target=wake, daemon=True).start()
     print(f'Turing Tanks: {URL}. Close this window to stop.', flush=True)
     open_page()
+    lay_out()
     try:
         while True:
             play_round()

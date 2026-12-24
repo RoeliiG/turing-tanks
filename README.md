@@ -4,7 +4,7 @@ Six small language models fight each other in a tank maze. They give the orders,
 
 ![Six tanks fighting in a maze, with the orders of their language models beside it](docs/img/hero.gif)
 
-**[Watch a recorded match in your browser]([[https://USER.github.io/REPO/]])** &nbsp;·&nbsp; [How it works, explained without jargon](HOW_IT_WORKS.md) &nbsp;·&nbsp; [Run it yourself](#run-it-yourself)
+**[Watch a recorded match in your browser](https://roeliig.github.io/turing-tanks/)** &nbsp;·&nbsp; [How it works, explained without jargon](HOW_IT_WORKS.md) &nbsp;·&nbsp; [Run it yourself](#run-it-yourself)
 
 ## Two brains in every tank
 

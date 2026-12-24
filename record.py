@@ -28,7 +28,7 @@ def main():
         start = start or time.perf_counter()
         at = round((time.perf_counter() - start) * 1000)
         if m['type'] == 'frame':
-            gap, last = max(gap, at - last), at
+            gap, last = max(gap, at - last if m['t'] > 2 else 0), at  # after the first one a round waits for its orders
         elif m['type'] == 'over':
             done += 1
             print(f'{done} of {rounds} rounds, {at // 1000} s', flush=True)
