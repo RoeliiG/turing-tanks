@@ -44,7 +44,10 @@ li.out .badge { opacity: .45; }
 li.out .picks { display: none; }
 @media (max-width: 1000px) {
   main { grid-template-columns: minmax(0, 1fr); padding: 14px 14px 24px; }
-  h1 { font-size: 30px; width: 100%; }
+  header { gap: 6px 10px; }
+  h1 { font-size: 30px; }
+  h1, #clock { width: 100%; padding: 0; }
+  button { flex: 1; margin-top: 4px; }
   li, li:first-child { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .pick i { transition: none; } }
