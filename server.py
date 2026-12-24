@@ -35,6 +35,7 @@ viewers = set()
 score = [{'wins': 0, 'kills': 0, 'own': 0} for _ in ROSTER]
 minds = [None] * TANKS
 awake = []  # the models that are loaded and in command
+wheel = {}  # for every open page: None, or [the tank its person drives, the keys they hold, the keys they pressed since the last tick]
 state = {'round': 0, 'live': False, 'setup': '', 'frame': None}  # and the latest frame, for whoever opens the page between rounds
 
 
@@ -77,6 +78,16 @@ class Page(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):
+        """Any website open in this browser can post to this port, so only our own page is listened to."""
+        host, size = self.headers.get('host'), self.headers.get('content-length', '')
+        ours = host in (f'localhost:{PORT}', f'127.0.0.1:{PORT}') and self.headers.get('origin') == f'http://{host}'
+        ok = self.path == '/drive' and ours and size.isdecimal() and int(size) < 200 and drive(self.rfile.read(int(size)))
+        self.send_response(204 if ok else 400)
+        if not ok:
+            self.send_header('connection', 'close')  # its body may still be waiting to be read
+        self.end_headers()
+
     def stream(self):
         self.send_response(200)
         self.send_header('content-type', 'text/event-stream')
@@ -85,8 +96,9 @@ class Page(BaseHTTPRequestHandler):
         q = queue.Queue(HZ * 5)
         with lock:
             hello = {'type': 'hello', 'roster': ROSTER, 'setup': state['setup'], 'minds': minds, 'w': W, 'height': H, 'hz': HZ, 'brain': driver.brain,
-                     'frame': state['frame'], **scene()}
+                     'frame': state['frame'], 'page': id(q), **scene()}
             viewers.add(q)
+            wheel[id(q)] = None
         try:
             self.wfile.write(f'data: {json.dumps(hello)}\n\n'.encode())
             while q in viewers:
@@ -97,6 +109,25 @@ class Page(BaseHTTPRequestHandler):
         except OSError:
             pass
         viewers.discard(q)
+        with lock:
+            del wheel[id(q)]  # its tank goes back to the network
+
+
+def drive(body):
+    """A person takes a tank, presses other keys or gives it back: {"page": from hello, "tank": 0 to 5 or null, "keys": [go, turn, fire] as in sim.tick()}"""
+    try:
+        m = json.loads(body)
+        tank = None if m['tank'] is None else range(TANKS).index(m['tank'])  # index() finds nothing but the numbers that are allowed
+        keys = [range(n).index(k) for n, k in zip((3, 3, 2), m['keys'], strict=True)]
+        with lock:
+            _, held, pressed = wheel.pop(m['page']) or (None, [0, 0, 0], [0, 0, 0])
+            # A key that is up again before the next tick still counts for that one. Space fires once however long it is held:
+            # tick() takes a held key for a second press, and that bursts a bomb right in front of its own tank.
+            fire = state['live'] and keys[2] > held[2] or pressed[2]
+            wheel[m['page']] = None if tank is None else [tank, keys, [keys[0] or pressed[0], keys[1] or pressed[1], int(fire)]]
+    except (ValueError, TypeError, KeyError):
+        return False
+    return True
 
 
 # ---- Ollama
@@ -296,7 +327,6 @@ def play_round():
             arena.goal[0, i] = ATTACK, nearest_enemy(i)
         state['live'] = True
     send('round', **scene())
-    keys = np.zeros((TANKS, 3), np.int64)
     ending, hits, clock = None, [], time.perf_counter()
     while True:
         if not viewers:  # nobody watching means nobody playing: it would only heat the laptop
@@ -309,7 +339,11 @@ def play_round():
                     # A dead target or a taken crate voids the order. The driver goes for the closest enemy until the next one.
                     if arena.alive[0, i] and not valid(i) and nearest_enemy(i) is not None:
                         arena.goal[0, i] = ATTACK, nearest_enemy(i)
-                keys = driver(arena.observe())
+                wish = driver(arena.observe())
+            keys, driven = wish.copy(), [seat for seat in wheel.values() if seat]
+            for seat in driven:  # a person takes the place of the network, and may change keys on any tick
+                tank, held, pressed = seat
+                keys[tank], seat[2] = [held[0] or pressed[0], held[1] or pressed[1], pressed[2]], [0, 0, 0]
             shell, own, kind, alive = arena.shell[0], arena.own[0], arena.kind[0], arena.alive[0]
             was = {n: (int(own[n]), int(kind[n]), *np.round(shell[n, :4], 3).tolist()) for n in np.flatnonzero(shell[:, 4] > 0).tolist()}
             killer, got, beams = arena.tick(keys)
@@ -335,6 +369,7 @@ def play_round():
                 's': [shell_line(n) for n in now],
                 'c': [[x, y, int(k)] for x, y, k in arena.item[0].tolist() if k],
                 'l': [[i, ahead_of_gun(i, 53)] for i in range(TANKS) if alive[i] and arena.power[0, i] == LASER],
+                'n': {tank: wish[tank].tolist() for tank, *_ in driven},  # what the network would do where a person drives
             }
             if events:
                 frame['e'] = events

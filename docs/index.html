@@ -32,7 +32,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #notice.high { inset: 12% 0 auto; }
 #notice[hidden] { display: none; }
 #notice q { display: block; margin-top: 4px; font: 600 clamp(15px, 1.5vw, 20px)/1.25 Text, sans-serif; }
-#notice q:empty { display: none; }
+#notice q:empty, #notice small:empty { display: none; }
+#notice small { display: block; margin-top: 4px; font: 600 clamp(14px, 1.25vw, 18px)/1.3 Text, sans-serif; }
 
 #driver { grid-area: 3 / 2; width: 0; min-width: 100%; background: var(--ink); color: var(--page); padding: 8px 14px; display: flex; gap: 20px; }
 #driver div { width: 236px; flex: none; align-self: center; }
@@ -69,6 +70,8 @@ li:nth-child(n+4) svg { transform: scaleX(-1); }
 .fate { display: block; font: italic 800 16px/1.15 Display, sans-serif; }
 .card q { display: block; margin-top: 3px; font-size: 14px; line-height: 1.25; text-wrap: pretty; }
 .card q:empty { display: none; }
+.manned::after { content: 'Human at the wheel'; grid-area: mind; align-self: start; margin-top: 5px; padding: 1px 0 2px; background: var(--ink); color: var(--page); font-size: 12.5px; line-height: 1.2; text-align: center; }
+.manned .picks, .manned .end { margin-top: 24px; }
 .facts { grid-area: facts; align-self: end; display: flex; justify-content: space-between; }
 .out svg, .out svg * { fill: none; }
 .out svg { opacity: .55; }
@@ -78,6 +81,7 @@ li:nth-child(n+4) svg { transform: scaleX(-1); }
 @media (max-height: 620px) { .facts { display: none; } }
 @media (max-height: 580px) { .pick:last-child { display: none; } }
 @media (max-width: 1180px) { #pitch { display: none; } }
+@media (max-width: 480px), (pointer: coarse) { #drive { display: none; } }
 @media (max-width: 1000px) {
   main { height: auto; padding: 14px 14px 24px; grid-template: none / minmax(0, 1fr); }
   header { flex-wrap: wrap; }
@@ -102,6 +106,7 @@ li:nth-child(n+4) svg { transform: scaleX(-1); }
     <p id="pitch"></p>
     <p id="clock">Connecting</p>
     <div class="buttons">
+      <button id="drive" title="Enter" aria-pressed="false" hidden>Drive</button>
       <button id="xray" title="X">X-ray</button>
       <button id="sound" title="M">Sound</button>
       <button id="full" title="F">Full screen</button>
@@ -110,7 +115,7 @@ li:nth-child(n+4) svg { transform: scaleX(-1); }
   </header>
   <div id="stage">
     <canvas id="maze" role="img" aria-label="Maze with six tanks. What each one is ordered to do is listed beside it."></canvas>
-    <p id="notice" role="status" hidden><span></span><q></q></p>
+    <p id="notice" role="status" hidden><span></span><q></q><small></small></p>
   </div>
   <section id="driver">
     <div><h2></h2><p></p><p>Order: <b></b></p></div>
@@ -157,6 +162,7 @@ function connect() {
       net = { ...m.brain, weights: m.brain.weights.map((w) => Int8Array.from(atob(w), (c) => c.charCodeAt(0))) };
       build();
       startRound(m);
+      sit(m.page);
       m.minds.forEach((mind, i) => mind && showMind(i, mind));
       if (m.frame) { live.list.push(m.frame); show(m.frame, m.frame); }
     } else if (m.type === 'setup') setup = m.text;
@@ -184,7 +190,7 @@ function startRound(m) {
     trails.clear(); crates.clear();
     built = now; cam = { x: W / 2, y: H / 2, z: 1 };
     dirt.fillStyle = FLOOR; dirt.fillRect(0, 0, ground.width, ground.height);
-    if (picked !== null) follow = picked;
+    follow = seat ?? picked ?? follow; alike = [0, 0];
     rows().forEach((li) => fill(li, null));
   }
   round = m.round; walls = m; over = null;
@@ -243,6 +249,7 @@ function showTanks(a) {
     const card = li.firstChild, gun = a.k[i]?.[3] ?? 0;
     card.classList.toggle('out', !a.k[i]);
     card.classList.toggle('on', i === follow);
+    card.classList.toggle('manned', i === seat || !!a.n?.[i]);
     card.ariaPressed = i === follow;
     if (card.dataset.gun !== `${gun}`) { card.dataset.gun = gun; card.querySelectorAll('g').forEach((part, n) => { part.style.display = n === gun ? 'inline' : ''; }); }
     text(li.querySelector('.fate'), fate[i] ?? 'Out'); text(li.querySelector('q'), lines[i] ?? '');
@@ -256,11 +263,12 @@ function showTanks(a) {
   text($('clock'), `Round ${round}, ${Math.floor(a.t / HZ)} s`);
 }
 function notice() {
-  const [news, line] = $('notice').children;
-  text(news, lost ? 'Lost the server. Start it again and this page reconnects.' : paused ? 'Paused' : over ? (over.winner === null ? 'Nobody wins this one' : `${roster[over.winner].name} wins the round`) : '');
-  text(line, (over && !lost && !paused && lines[over.winner]) || '');
+  const [news, line, aside] = $('notice').children, told = !lost && !paused && tip;
+  text(news, lost ? 'Lost the server. Start it again and this page reconnects.' : paused ? 'Paused' : told ? told.news : over ? (over.winner === null ? 'Nobody wins this one' : over.winner === seat ? `You win the round for ${roster[seat].name}` : `${roster[over.winner].name} wins the round`) : '');
+  text(line, (over && !lost && !paused && !told && lines[over.winner]) || '');
+  text(aside, told ? told.aside : over && !lost && !paused ? verdict() : '');
   $('notice').hidden = !news.textContent;
-  $('notice').classList.toggle('high', !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
+  $('notice').classList.toggle('high', told ? told.y > H / 2 : !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
   text($('pitch'), setup ? `${setup}. Until then every driver goes for the closest enemy.` : net ? `Six language models on this laptop give the orders. A neural network that taught itself over ${Math.round(net.moves / 1e6)} million moves drives, dodges and shoots.` : '');
 }
 
@@ -421,10 +429,12 @@ function show(f, before) {
       scorch.push({ x, y, t: f.t });
       lastKill = { t: f.t, x, y };
       fate[i] = c === i ? FATES[d][0] : `${FATES[d][1]} ${roster[c].name}`;
+      if (i === seat) tell(4, 'You are out', verdict(), y);
       if (i === follow && f.k[c]) follow = c; // stay with whoever is winning the argument
     }
   }
-  if (!f.k[follow] && f.k.some(Boolean)) follow = f.k.findIndex(Boolean);
+  if (!f.k[follow] && (before.k[follow] || before === f) && !film && f.k.some(Boolean)) follow = f.k.findIndex(Boolean); // whoever clicks on a tank that is out stays with it
+  if (f.k[seat] && f.n?.[seat] && !film) compare(f.k[seat].slice(5), f.n[seat], !!f.x);
   if (!film && f.t % 2) f.k.forEach((k, i) => {
     const o = before.k[i];
     if (!k || !o || (k[0] === o[0] && k[1] === o[1])) return;
@@ -483,7 +493,9 @@ function drawBrain(f = shown) {
   if (!tank || !scan) return;
   const value = Float32Array.from(scan, (c) => (c.charCodeAt(0) - 35) / 45 - 1), first = net.sizes.map((_, l) => net.sizes.slice(0, l).reduce((s, n) => s + n, 0));
   // The largest squares that fit, with room between the layers for the signals.
-  const key = Math.floor(h * 0.3), seam = Math.floor(h * 0.05), room = w - 3 * key - 2 * seam, layers = net.sizes.slice(0, 3);
+  const wish = f.n?.[follow]; // with a person at the wheel there are two sets of keys: these, and the person's own
+  const key = Math.floor(wish ? Math.min(h * 0.245, w * 0.055) : h * 0.3), seam = Math.floor(key / 6), pad = 3 * key + 2 * seam, head = wish ? Math.round((h - pad + key * 0.7) / 2) : 0;
+  const room = w - pad - (wish ? pad + 3 * seam : 0), layers = net.sizes.slice(0, 3);
   let pitch = 0, tall = 0, wide = 0;
   for (let r = 4; r < 30; r++) {
     const columns = layers.reduce((s, n) => s + Math.ceil(n / r), 0), p = Math.floor(Math.min(h / r, room / (columns + 14)));
@@ -493,8 +505,9 @@ function drawBrain(f = shown) {
   const left = layers.map((_, l) => Math.floor(layers.slice(0, l).reduce((s, n) => s + Math.ceil(n / tall) * pitch + lane, 0)));
   const spot = (l, n) => [left[l] + Math.floor(n / tall) * pitch, top + (n % tall) * pitch];
   layers.forEach((size, l) => { for (let n = 0; n < size; n++) { b.fillStyle = SHADES[follow][8 + Math.round(clamp((value[first[l] + n] + 1) / 2) * 16 - 8)]; b.fillRect(...spot(l, n), cell, cell); } });
-  const down = [tank[5], tank[6] && 3 + tank[6] - (tank[6] > 2 ? 2 : 0), tank[7] && 9].filter(Boolean), outputs = [tank[5], tank[6] && 3 + tank[6], tank[7] && 9].filter(Boolean);
-  const cap = (n) => { const [, , x, y] = KEYCAPS.find((k) => k[0] === n); return [room + x * (key + seam), y * (key + seam)]; };
+  const [go, turn, fire] = wish ?? tank.slice(5), caps = (go, turn, fire) => [go, turn && 3 + turn - (turn > 2 ? 2 : 0), fire && 9].filter(Boolean);
+  const down = caps(go, turn, fire), outputs = [go, turn && 3 + turn, fire && 9].filter(Boolean);
+  const cap = (n) => { const [, , x, y] = KEYCAPS.find((k) => k[0] === n); return [room + x * (key + seam), head + y * (key + seam)]; };
   // Follow the strongest pushes back from each pressed key: the actual weights times the actual activity.
   b.strokeStyle = LIGHT[follow]; b.lineWidth = Math.max(1, devicePixelRatio * 0.8);
   let ends = outputs.map((n, k) => ({ n, to: [cap(down[k])[0], cap(down[k])[1] + key / 2] }));
@@ -514,10 +527,14 @@ function drawBrain(f = shown) {
     ends = [...next.values()];
   }
   b.textAlign = 'center'; b.textBaseline = 'middle';
-  for (const [n, letter, x, y] of KEYCAPS) {
-    const on = down.includes(n), [kx, ky] = cap(n), kw = letter === 'fire' ? 3 * key + 2 * seam : key;
-    b.fillStyle = on ? LIGHT[follow] : '#2f281c'; b.fillRect(kx, ky, kw, key);
-    b.fillStyle = on ? '#17140f' : '#cbb06a'; b.font = `600 ${Math.round(key * 0.52)}px Text`; b.fillText(letter, kx + kw / 2, ky + key * 0.54);
+  const sets = [[0, down, LIGHT[follow], 'network'], ...(wish ? [[pad + 3 * seam, caps(...(follow === seat ? hands() : tank.slice(5))), '#f6bd27', follow === seat ? 'you' : 'human']] : [])];
+  for (const [aside, pressed, color, who] of sets) {
+    for (const [n, letter] of KEYCAPS) {
+      const on = pressed.includes(n), [kx, ky] = cap(n), kw = letter === 'fire' ? pad : key;
+      b.fillStyle = on ? color : '#2f281c'; b.fillRect(kx + aside, ky, kw, key);
+      b.fillStyle = on ? '#17140f' : '#cbb06a'; b.font = `600 ${Math.round(key * 0.52)}px Text`; b.fillText(who === 'you' && n === 9 ? 'Space' : letter, kx + aside + kw / 2, ky + key * 0.54);
+    }
+    if (wish) { b.fillStyle = color; b.fillText(who, room + aside + pad / 2, head - key * 0.4); }
   }
 }
 
@@ -541,6 +558,68 @@ function sound(name, x = W / 2) {
     node.start(t); node.stop(end);
   }
 }
+
+// ---- at the wheel: a person presses the keys instead of one tank's network. Its language model stays in command.
+const CODES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, 2], ArrowDown: [0, 2], KeyA: [1, 1], ArrowLeft: [1, 1], KeyD: [1, 2], ArrowRight: [1, 2], Space: [2, 1] }; // go, turn or fire, and which way
+const held = new Set(); // in the order they went down: the last one counts
+let page = null, seat = null, tip = null, order = null, alike = [0, 0], sent = '', busy = false;
+const hands = () => [0, 1, 2].map((part) => CODES[[...held].findLast((code) => CODES[code][0] === part)]?.[1] ?? 0);
+function sit(id) { // after every hello, because the server lets go of the wheel when a stream ends. A recorded match has nothing to drive.
+  page = source?.readyState === 1 && id;
+  $('drive').hidden = !page;
+  if (page && seat !== null) steer();
+}
+async function steer() {
+  const body = JSON.stringify({ page, tank: seat, keys: hands() });
+  if (busy || body === sent || source?.readyState !== 1) return;
+  busy = true; sent = body; // one at a time, or letting go could overtake the press
+  await fetch('drive', { method: 'POST', body }).catch(() => {});
+  busy = false;
+  steer();
+}
+function drive() {
+  seat = seat === null ? follow : null; tip = null;
+  $('drive').ariaPressed = seat !== null;
+  held.clear(); alike = [0, 0]; steer(); notice();
+  if (seat === null) return;
+  picked = seat;
+  const tank = !over && live.list[0]?.k[seat];
+  tell(6, `You are the neural network ${tank ? 'now' : 'from the next round'}`, `${roster[seat].name} gives the orders. W A S D or arrows drive, Space fires, Enter hands back.`, tank?.[1]);
+}
+function tell(seconds, news, aside, y) {
+  const told = tip = { news, aside, y };
+  setTimeout(() => { if (tip === told) { tip = null; notice(); } }, seconds * 1000);
+  notice();
+}
+function compare(did, [go, turn, fire], first) { // a tap turns on the first tick of a decision only
+  alike[1]++; alike[0] += did[0] === go && did[1] === (turn < 3 ? turn : first ? turn - 2 : 0) && did[2] === fire;
+}
+const verdict = () => (seat !== null && alike[1] ? `The network would have done the same ${Math.round(100 * alike[0] / alike[1])}% of the time.` : '');
+function drawOrder(a) { // painted on the floor: it can be as big as the arena and still cover nothing
+  const said = minds[seat] && (minds[seat].order ?? order?.said), [verb, what] = said?.split(' ') ?? [];
+  const stands = verb === 'attack' ? a.k[roster.findIndex((r) => r.name === what)] : verb === 'get' ? !a.k[seat][3] && a.c.some((c) => WEAPONS[c[2]] === what) : verb;
+  if (!stands) order = null; else if (order?.said !== said) order = { said, at: now };
+  const fresh = order && !calm ? 1 - ease((now - order.at) / 20) : 0, write = (words, y, size) => {
+    g.font = `italic 800 1px Display`; size = Math.min(size, 11.4 / g.measureText(words).width);
+    g.font = `italic 800 ${size}px Display`; g.fillText(words, W / 2, y);
+  };
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = COLORS[seat]; g.globalAlpha = 0.22 + 0.6 * fresh;
+  write(`${roster[seat].name} ${order ? 'orders' : 'is thinking'}`, 0.75, 0.9);
+  if (order) { write(verb.toUpperCase() + (what ? '' : '!'), what ? 2.65 : 4, 2.6); if (what) { g.fillStyle = COLORS[roster.findIndex((r) => r.name === what)] ?? COLORS[seat]; write(`${what.toUpperCase()}!`, 5.25, 2.6); } }
+  g.globalAlpha = 1;
+}
+$('drive').onclick = drive;
+addEventListener('keydown', (e) => {
+  if (!page || e.ctrlKey || e.metaKey || e.altKey) return;
+  const wheel = e.key === 'Enter' ? seat !== null || !document.activeElement.matches('button') : e.key === 'Escape' && seat !== null;
+  if (wheel) { if (!e.repeat) drive(); }
+  else if (seat === null || !(CODES[e.code] || /^[fx]$/i.test(e.key))) return; // F and X lie right beside the driving keys
+  else if (CODES[e.code] && !e.repeat) { held.add(e.code); steer(); drawBrain(); }
+  e.preventDefault(); e.stopPropagation();
+}, true);
+addEventListener('keyup', (e) => { if (held.delete(e.code)) { steer(); drawBrain(); } });
+addEventListener('click', (e) => { if (e.detail) document.activeElement.blur(); }); // or Enter would press the button that the mouse has just pressed
+for (const away of ['blur', 'contextmenu']) addEventListener(away, () => { held.clear(); if (seat !== null) steer(); }); // the key may come up where this page cannot hear it
 
 // ---- controls
 const press = {
@@ -572,8 +651,8 @@ function frame(t) {
   now += step;
   if (film) { film.at += step; if (film.at >= film.end) film = null; }
   else if (live.list.length) {
-    const newest = live.list.at(-1).t, behind = newest - LAG - live.at;
-    live.at = Math.abs(behind) > 20 ? newest - LAG : Math.min(newest, Math.max(live.at, live.at + step + behind * 0.04));
+    const newest = live.list.at(-1).t, lag = seat === null ? LAG : 1, behind = newest - lag - live.at;
+    live.at = Math.abs(behind) > 20 ? newest - lag : Math.min(newest, Math.max(live.at, live.at + step + behind * 0.04));
   }
   const reel = film ?? live;
   while (reel.list.length > 1 && reel.list[1].t <= reel.at) {
@@ -606,6 +685,7 @@ function frame(t) {
   if (a) {
     const place = (i) => { const k = a.k[i], n = z.k[i] ?? k; return [lerp(k[0], n[0], f), lerp(k[1], n[1], f), k[2] + Math.atan2(Math.sin(n[2] - k[2]), Math.cos(n[2] - k[2])) * f]; };
     const mine = a.k[follow] ? place(follow) : [];
+    if (a.k[seat] && !film) drawOrder(a);
     if (xray && !film) drawPlan(a, ...mine);
     for (const key of crates.keys()) if (!a.c.some((c) => `${c[0]},${c[1]}` === key)) crates.delete(key);
     for (const c of a.c) drawCrate(...c);
@@ -618,7 +698,7 @@ function frame(t) {
       if (!n || n[3] !== s[3] || Math.hypot(n[1] - s[1], n[2] - s[2]) > 0.4) n = s; // gone, or its slot was reused
       drawShot(s, lerp(s[1], n[1], f), lerp(s[2], n[2], f), Math.atan2(n[2] - s[2], n[1] - s[1]));
     }
-    if (a.t < 80 && !film) a.k.forEach((k, i) => { if (k) { const [x, y] = place(i); words(roster[i].name, Math.min(W - 0.6, Math.max(0.6, x)), y + (y > H - 0.6 ? -0.42 : 0.42), 0.22, COLORS[i]); } });
+    if (!film) a.k.forEach((k, i) => { if (k && (a.t < 80 || (tip && i === seat))) { const [x, y] = place(i); words(i === seat ? 'you' : roster[i].name, Math.min(W - 0.6, Math.max(0.6, x)), y + (y > H - 0.6 ? -0.42 : 0.42), 0.22, COLORS[i]); } });
     showTanks(live.list[0] ?? a);
   }
   drawWalls(unit, ox, oy, WALL);
