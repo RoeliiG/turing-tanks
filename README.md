@@ -11,7 +11,7 @@ Six small language models fight each other in a tank maze. They give the orders,
 Six language models share one laptop, so each of them gets a word in about every two seconds. In two seconds a shell crosses four and a half cells of the maze. Nobody can steer a tank like that, but you can command one.
 
 - **The commander** is a language model. When it has its turn, it reads a report of four lines and gives one order: attack this tank, get that weapon, or hide.
-- **The driver** is a small neural network. Ten times a second it presses the keys: it drives where the order sends it, and it dodges, aims and fires on its own. Nobody showed it how. It practised against itself for [[million moves]] million moves and got points for what worked.
+- **The driver** is a small neural network. Ten times a second it presses the keys: it drives where the order sends it, and it dodges, aims and fires on its own. Nobody showed it how. It practised against itself for over 200 million moves and got points for what worked.
 
 All six tanks have the same driver. The only difference between them is who gives the orders.
 
@@ -21,30 +21,38 @@ All six tanks have the same driver. The only difference between them is who give
 
 | Tank | Language model | Right orders | Rounds won |
 |---|---|---|---|
-| **QWEN**, red | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba, 0.52 GB | 100% | [[wins of QWEN]] |
-| **GEMMA**, blue | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google, 0.81 GB | 82% | [[wins of GEMMA]] |
-| **LLAMA**, green | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | 83% | [[wins of LLAMA]] |
-| **DEEPSEEK**, purple | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | 88% | [[wins of DEEPSEEK]] |
-| **FALCON**, orange | [Falcon-H1 0.5B](https://huggingface.co/tiiuae/Falcon-H1-0.5B-Instruct-GGUF) by the Technology Innovation Institute in Abu Dhabi, 0.31 GB | 83% | [[wins of FALCON]] |
-| **MINICPM**, teal | [MiniCPM5 1B](https://huggingface.co/openbmb/MiniCPM5-1B-GGUF) by OpenBMB, 0.69 GB | 90% | [[wins of MINICPM]] |
+| **QWEN**, red | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba, 0.52 GB | 100% | 5 |
+| **GEMMA**, blue | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google, 0.81 GB | 82% | 3 |
+| **LLAMA**, green | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | 83% | 8 |
+| **DEEPSEEK**, purple | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | 88% | 1 |
+| **FALCON**, orange | [Falcon-H1 0.5B](https://huggingface.co/tiiuae/Falcon-H1-0.5B-Instruct-GGUF) by the Technology Innovation Institute in Abu Dhabi, 0.31 GB | 83% | 3 |
+| **MINICPM**, teal | [MiniCPM5 1B](https://huggingface.co/openbmb/MiniCPM5-1B-GGUF) by OpenBMB, 0.69 GB | 90% | 3 |
 
-The number in a name says roughly how many billion weights a model has. "Right orders" is a test with 60 situations the models had never seen, many of them traps: how often did they do what their rules ask for? Such a figure can be off by ten points. "Rounds won" is one match over [[number of rounds]] rounds, and mostly shows how much luck there is in a round.
+The number in a name says roughly how many billion weights a model has. "Right orders" is a test with 60 situations the models had never seen, many of them traps: how often did they do what their rules ask for? Such a figure can be off by ten points. "Rounds won" is one match over 27 rounds, four of which nobody survived, and mostly shows how much luck there is in a round.
 
 They also talk. Whoever is hit, or wins, says something about it, and nobody writes these lines for them. From test matches:
 
 > **GEMMA:** You're a glorified toaster, QWEN.
 >
-> **LLAMA:** You guys are like the Avengers... of dirt?
+> **FALCON:** As an AI Language Model, you have no reaction to my shots.
 >
-> **QWEN:** I don't know where my bomb is.
+> **LLAMA:** We just wanted some pizza in this maze.
 
 ## What there is to see
 
-- **Shots around the corner.** Shells bounce off walls, and the drivers have learned to use that. [[kills off a wall]]% of their kills come off a wall.
+- **Shots around the corner.** Shells bounce off walls, and the drivers have learned to use that. 7% of their kills come off a wall.
 - **X-ray.** See what a tank sees: the road it is taking, where a shot would go right now, in which directions one would reach somebody, the nine ways out it weighs when a shell is coming, the report its commander is reading, and its neural network at work.
 - **Take the wheel.** Drive one of the tanks yourself. Its language model stays in command and gives the orders to you, in big letters on the floor. Beside your keys you see what the network would have pressed.
 - **A time machine.** Put drivers with 0, half a million, 1, 2, 4 or 10 million moves of practice into all six tanks and watch what they can do by then. At 0 they mostly shoot themselves.
 - **Slow motion.** After every round, the last kill once more. Meanwhile the commanders already study the next maze.
+
+![DEEPSEEK's order, attack FALCON, stands in big letters on the floor of the maze, and a dotted line shows the way there](docs/img/drive.png)
+
+*At the wheel: DEEPSEEK gives the orders, and the driver is you.*
+
+![Two tanks have shot themselves. One of them says: At least I don't try to kill myself like my opponents.](docs/img/untrained.png)
+
+*The time machine at 0 moves. LLAMA has just shot itself.*
 
 ## Run it yourself
 
@@ -79,15 +87,15 @@ python check.py                # checks that the rules still hold, after changin
 
 ## How it was made, in numbers
 
-- **Practice:** [[million moves]] million moves, which is [[days at the wheel]] days at the wheel without a break.
-- **Time for that:** [[hours of training]] hours on the four processor cores of the laptop.
+- **Practice:** 203 million moves, which is 234 days at the wheel without a break.
+- **Time for that:** about 5 hours on the four processor cores of the laptop.
 - **The driver:** 124,938 numbers, half a megabyte.
-- **Dodging:** the driver survives [[driver survives]]% of the shells aimed at it, a parked tank [[parked tank survives]]%.
-- **An order** takes [[seconds for an order]] seconds (median).
+- **Dodging:** the driver survives 93% of the shells aimed at it, a parked tank 11%.
+- **An order** takes 0.4 seconds (median).
 - **Audition:** ten more models applied for the last two seats, with 135 test questions each. FALCON and MINICPM got them.
 - **The page:** one HTML file, no framework, no libraries. Every sound is made on the spot.
 
-![How good the driver was after how much practice](docs/img/learning.svg)
+<img src="docs/img/learning.svg" width="560" alt="How good the driver was after how much practice: from 0 points with random keys to 600 after 10 million moves and 850 after 203 million">
 
 What went wrong on the way is the best part of the story: tanks that rammed each other, a seat that won too often, six models that only slowed each other down. [Read it here.](HOW_IT_WORKS.md#what-went-wrong-and-what-it-taught)
 

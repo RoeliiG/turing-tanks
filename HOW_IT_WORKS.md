@@ -23,7 +23,7 @@ The **commander** is a language model: the kind of program behind today's chatbo
 
 In two seconds a shell crosses four and a half cells of the maze. No commander could ever steer out of the way in time. So there is a second brain, the **driver**: a small neural network that looks at the battle ten times a second and presses the keys.
 
-Nobody programmed the driver to aim, to dodge or to shoot off a wall. It began by pressing random keys. It got points when things went well, lost points when they didn't, and practised against itself for [[million moves]] million moves. The rest it worked out on its own.
+Nobody programmed the driver to aim, to dodge or to shoot off a wall. It began by pressing random keys. It got points when things went well, lost points when they didn't, and practised against itself for over 200 million moves. The rest it worked out on its own.
 
 All six tanks have exactly the same driver. The only difference between them is who gives the orders.
 
@@ -95,28 +95,32 @@ Order: attack QWEN
 After the examples comes the report about the battle as it is right now. This one is from a real match:
 
 ```
-[[report of a real match, five lines, ending in "Order:"]]
+Gun: empty
+Closest enemy: FALCON
+Other enemies: none
+Weapon nearby: bomb
+Order:
 ```
 
 And there the text stops, in the middle of a line. The model can't help it: it carries on.
 
 ### The odds
 
-A language model never has just one next word in mind. It has odds for every word it knows, and the program looks at those. For the report above, [[MODEL]] gave:
+A language model never has just one next word in mind. It has odds for every word it knows, and the program looks at those. For the report above, LLAMA gave:
 
 | Order | Odds |
 |---|---|
-| [[order 1]] | [[odds 1]] |
-| [[order 2]] | [[odds 2]] |
-| [[order 3]] | [[odds 3]] |
+| get bomb | 52% |
+| hide | 47% |
+| attack | 1% |
 
-The likeliest order is the one the driver gets. The bars on the cards in the game are exactly these numbers, new for every order.
+The likeliest order is the one the driver gets, however close it was. The bars on the cards in the game are exactly these numbers, new for every order.
 
 Reading the odds is quicker than waiting for a written answer, because two tokens are enough: the first settles what to do, the second whom to attack or what to get. And the model never gets the chance to ramble. Now and then FALCON ends its answer without a word. Then its tank keeps its last order until FALCON's next turn.
 
 ### Not much of a decision?
 
-True: the report says "Closest enemy: LLAMA", so the distances have been compared already. Models of this size [can't do that themselves](#small-models-dont-listen-they-imitate). What is left is to read four lines and draw the right conclusion, and even that is not a given. Each model got 60 situations it had never seen, many of them traps, such as a weapon nearby although the gun is loaded. On average they gave the order that the rules ask for in 88% of cases, from QWEN (100%) down to GEMMA (82%), give or take ten points. Real matches are easier: in the latest test match, each of them was right at least nine times out of ten.
+True: the report says "Closest enemy: LLAMA", so the distances have been compared already. Models of this size [can't do that themselves](#small-models-dont-listen-they-imitate). What is left is to read four lines and draw the right conclusion, and even that is not a given. Each model got 60 situations it had never seen, many of them traps, such as a weapon nearby although the gun is loaded. On average they gave the order that the rules ask for in 88% of cases, from QWEN (100%) down to GEMMA (82%), give or take ten points. Real matches are easier: in the latest test match, they were right 92% of the time.
 
 Trying out another model means changing one line in `commander.py`.
 
@@ -126,9 +130,9 @@ When a tank is hit, and when it wins, its commander gets another text to carry o
 
 Whatever comes next is what you read on the card. Nobody writes these lines. A few that really came up in test matches:
 
-> GEMMA: You're a glorified toaster, QWEN.
+> LLAMA: You may have been big and strong but you're still as fragile as an eggplant.
 >
-> LLAMA: You guys are like the Avengers... of dirt?
+> GEMMA: You are a cheap imitation of an elegant machine, QWEN!
 >
 > QWEN: I don't know where my bomb is.
 
@@ -244,15 +248,17 @@ There are no language models in training. They would be far too slow. The orders
 
 ### How much practice
 
-One move is a tenth of a second at the keys. [[million moves]] million moves are [[days at the wheel]] days of driving without a break. The laptop got through that in [[hours of training]] hours, because it plays 256 games at once and doesn't have to draw any of them.
+One move is a tenth of a second at the keys. 203 million moves are 234 days of driving without a break. The laptop got through that in about five hours, because it plays 256 games at once and doesn't have to draw any of them.
 
 After 121 million moves, the game grew from four tanks to six. The driver didn't have to start all over. It got a bigger brain: more senses and more neurons, connected with weights of zero. Zero means "I don't care", so on its first day the bigger network drove exactly like the small one. Then it learned to use its new parts.
 
 ### Go back in time
 
-![How good the driver was after how much practice](docs/img/learning.svg)
+<img src="docs/img/learning.svg" width="560" alt="How good the driver was after how much practice: from 0 points with random keys to 600 after 10 million moves and 850 after 203 million">
 
-[[what the chart shows, in two sentences]]
+The points are counted as in chess: with 100 more you win 64% of the rounds that somebody wins, with 400 more 91%. The start is steep. After 10 million moves, less than half an hour of training, a driver has 600 points. For the next 250, the real one needed another 190 million moves.
+
+The dip in the middle is the time when the tanks [rammed each other](#the-tanks-rammed-each-other). The leap after it came with the new points.
 
 You can watch this happen: the time machine in the game puts drivers with less practice into all six tanks, from none at all to ten million moves. The orders stay as good as ever. The driving does not.
 
@@ -292,7 +298,7 @@ Even their order seems to count. With the same sixteen in another order, FALCON 
 
 DEEPSEEK had found a favourite line. In one test it said "Real tanks do not need a laser" six times out of sixteen, even after it had been hit by a bomb.
 
-The line was ours. For each occasion there were just two examples spoken by a tank called DEEPSEEK, and the model stuck to what it had supposedly said before. With more of them it even began to invent: "Real tanks do not need missiles, LLAMA."
+The line was ours. For each occasion there were just two examples spoken by a tank called DEEPSEEK, and the model stuck to what it had supposedly said before. With more of them it even began to invent: "Real tanks do not need missiles, LLAMA." It still likes to quote itself, but no longer the same line every time.
 
 *Lesson: a language model takes the text it is given for the truth, also about itself.*
 
@@ -302,9 +308,9 @@ At first all six commanders thought at the same time. In their first real match 
 
 Four processor cores don't get more done because six models pull at them. Everyone just gets slower. So now they take turns: one thinks, the others wait.
 
-FALCON also held up the queue. It is built differently from the others and can only read on from a place where it has stopped once. So it read the whole introduction again before every line of trash talk, 4.7 seconds each time. Now it gets to read the introduction on its own first, and a line takes one second.
+FALCON also held up the queue. It is built differently from the others and can only read on from a place where it has stopped once. So it read the whole introduction again before every line of trash talk, 4.7 seconds each time. Now it gets to read the introduction on its own first, and a line takes one second. All six do that right after waking up. When they left it until they had something to say, the others were still waiting for their turn when the next round began.
 
-Together that brought an order down to between 0.2 and 0.65 seconds. And while you watch the replay, the commanders already study the next maze: three out of four first orders are ready before the round begins.
+Together that brought an order down to between 0.3 and 0.55 seconds, depending on the model. And while you watch the replay, the commanders already study the next maze: four out of five first orders are ready before the round begins.
 
 *Lesson: a queue can be faster than a crowd.*
 
@@ -320,7 +326,7 @@ Two small things ended that. Standing still now costs a little in training. And 
 
 All of this runs, and was trained, on one laptop with four processor cores, 16 GB of memory and no graphics card worth mentioning. What makes that possible:
 
-- **Small models, packed tightly.** The six have between 0.5 and 1.8 billion weights each. Most of these are stored in 4 bits instead of 16, which costs a little precision and saves two thirds of the space. All six together take 4.3 GB on the disk and 5.6 GB of memory.
+- **Small models, packed tightly.** The six have between 0.5 and 1.8 billion weights each. Most of these are stored in 4 bits instead of 16, which costs a little precision and saves two thirds of the space. All six together take 4.3 GB on the disk and 5.7 GB of memory.
 - **The long page is read only once.** The rules and examples are the same for every question. [Ollama](https://ollama.com), the program that runs the models, remembers how far it had read, so an order only costs the five new lines.
 - **The game comes first.** Windows gives the models less priority than the game and the picture. If the processor is busy, an order comes a little later, but nothing stutters.
 - **Compiled rules.** At its first start the game turns its rules from slow Python into fast machine code. That is what the half minute of waiting is for.
