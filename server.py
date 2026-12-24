@@ -241,8 +241,9 @@ class Driver:
         for part in heads:
             p = np.exp(part - part.max(1, keepdims=True))
             self.seen.append(p / p.sum(1, keepdims=True))
-        # Always its first choice. In training it rolls dice to find new tricks; without them it drives calmer and wins more.
-        return np.stack([part.argmax(1) for part in heads], 1).astype(np.int64)
+        # Nearly always its first choice: that is calmer and wins more than the dice it rolls in training to find new tricks.
+        # Without any chance at all, two tanks can wait for each other around a corner until time is up.
+        return np.stack([(part + 0.3 * np.random.gumbel(size=part.shape)).argmax(1) for part in heads], 1).astype(np.int64)
 
     def scan(self, i):
         """Everything tank i's network sees, thinks and wants, one printable character per number."""
@@ -340,7 +341,7 @@ def play_round():
             if frame['t'] % STEP == 1:
                 frame['x'] = [xray(i) if alive[i] else None for i in range(TANKS)]
             left = int(alive.sum())
-            state['frame'] = {**frame, 'e': []}
+            state['frame'] = {**(state['frame'] or {}), **frame, 'e': []}  # with the last X-ray, which not every frame has
         send('frame', **frame)
         # Like AZ, play on for a moment: the last tank can still be caught by a shell in the air.
         if ending is None and (left <= 1 or arena.clock[0, 0] >= ROUND):
@@ -373,8 +374,6 @@ def open_page():
 
 
 def main():
-    if sys.platform == 'win32':  # the models use every core; the game loop must still wake on time
-        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x8000)
     ThreadingHTTPServer.allow_reuse_address = sys.platform != 'win32'  # Windows would let two copies share the port
     try:
         server = ThreadingHTTPServer(('127.0.0.1', PORT), Page)
