@@ -86,14 +86,14 @@ def ask(i, me, options, timeout=30):
             'model': ROSTER[i]['model'], 'messages': BRIEFING + [{'role': 'user', 'content': content}], 'stream': False, 'think': False,
             'logprobs': True, 'top_logprobs': 20, 'options': {'num_predict': 1, 'temperature': 0, 'num_ctx': 1024, 'num_thread': 3},
         }, timeout))
-    except TimeoutError:
+    except OSError:  # too slow, or Ollama stumbled: no order this time, and it is asked again in a moment
         reply = {}
     for o in options:
         o['p'] = 0.0
     for t in (reply.get('logprobs') or [{}])[0].get('top_logprobs', []):
-        # One token is often only the start of a name ("GEM"), which is enough when it fits a single order.
-        start = t['token'].strip().lower()
-        fits = [o for o in options if start and o['key'].lower().startswith(start)]
+        # One token is often only the start of a name ("GEM"), which is enough when it fits a single order. Capitals tell GEMMA from gatling.
+        start = t['token'].strip()
+        fits = [o for o in options if start and o['key'].startswith(start)] or [o for o in options if start and o['key'].lower().startswith(start.lower())]
         if len(fits) == 1:
             fits[0]['p'] += math.exp(t['logprob'])
     total = sum(o['p'] for o in options)

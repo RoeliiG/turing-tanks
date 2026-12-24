@@ -241,12 +241,12 @@ class Driver:
                 x = np.tanh(x)
                 self.seen.append(x)
         x[obs[:, CAN_FIRE] == 0, 9] = -1e9
-        keys = []
-        for part in (x[:, :3], x[:, 3:8], x[:, 8:]):
+        heads = x[:, :3], x[:, 3:8], x[:, 8:]
+        for part in heads:
             p = np.exp(part - part.max(1, keepdims=True))
             self.seen.append(p / p.sum(1, keepdims=True))
-            keys.append((part + np.random.gumbel(size=part.shape)).argmax(1))  # by their probability, as in training
-        return np.stack(keys, 1).astype(np.int64)
+        # Always its first choice. In training it rolls dice to find new tricks; without them it drives calmer and wins more.
+        return np.stack([part.argmax(1) for part in heads], 1).astype(np.int64)
 
     def scan(self, i):
         """Everything tank i's network sees, thinks and wants, one printable character per number."""
