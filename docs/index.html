@@ -47,7 +47,7 @@ h2 { font-size: 1.28em; line-height: 1.1; margin-bottom: 2px; }
 #brain { flex: 1; min-width: 0; height: 100%; }
 #driver figure { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 #driver figure canvas { width: 100%; min-height: 0; }
-#practice { --ink: #f6bd27; --page: #17140f; font-size: 12.5px; position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; } /* relative: or the empty middle of #fighters takes its clicks */
+#practice { --ink: #f6bd27; --page: #17140f; font-size: clamp(12.5px, 1.7cqi, 1em); position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; } /* relative: or the empty middle of #fighters takes its clicks */
 #practice[hidden] { display: none; }
 #practice .buttons { gap: 4px; }
 #practice button { min-height: 1.76em; padding: 0 .4em; border-width: 1px; }
@@ -150,7 +150,7 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
   <section id="driver">
     <div><h2></h2><p></p><p>Order: <b></b></p></div>
     <figure>
-      <p id="practice" hidden>Drivers with this many moves of practice <span class="buttons"></span></p>
+      <p id="practice" hidden>Drivers after this many moves <span class="buttons"></span></p>
       <canvas id="brain" role="img" aria-label="The driver network at work: what it senses, its neurons, and the keys it presses."></canvas>
     </figure>
   </section>
