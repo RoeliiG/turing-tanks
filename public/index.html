@@ -4,53 +4,53 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turing Tanks</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f6bd27'/%3E%3Crect x='5' y='9' width='18' height='14' rx='3' fill='%23d5302c'/%3E%3Crect x='14' y='14' width='15' height='4' rx='2' fill='%23231f1a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f6bd27' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23d81f1f' stroke='%23000' stroke-width='2' d='M4 8h18v16H4z'/%3E%3Cpath fill='%23d81f1f' stroke='%23000' stroke-width='2' d='M14 13h15v6H14z'/%3E%3C/svg%3E">
 <style>
 @font-face { font-family: Display; src: url(/display.woff2) format('woff2'); font-weight: 800; font-style: italic; font-display: swap; }
 @font-face { font-family: Text; src: url(/text.woff2) format('woff2'); font-weight: 600; font-display: swap; }
-:root { --box: #f6bd27; --box-deep: #e2a50f; --ink: #231f1a; --ink-soft: #55431a; --floor: #eceae4; }
+:root { --box: #f6bd27; --ink: #17140f; --ink-soft: #55431a; }
 * { box-sizing: border-box; margin: 0; }
 ::selection { background: var(--ink); color: var(--box); }
 body { background: var(--box); color: var(--ink); font: 600 16px/1.35 Text, sans-serif; font-variant-numeric: tabular-nums; min-height: 100dvh; }
-main { max-width: 1560px; margin: 0 auto; padding: 20px 28px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px 32px; align-items: start; }
-header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+main { max-width: 1560px; margin: 0 auto; padding: 20px 28px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px 32px; align-items: start; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px 24px; }
 h1 { font: italic 800 38px/1 Display, sans-serif; letter-spacing: -.02em; }
 #clock { margin-right: auto; padding-top: 6px; }
-button { font: inherit; color: var(--box); background: var(--ink); border: 0; border-radius: 8px; padding: 0 18px; min-height: 44px; cursor: pointer; transition: background .2s; }
+button { font: inherit; color: var(--box); background: var(--ink); border: 0; border-radius: 0; padding: 0 22px; min-height: 44px; cursor: pointer; }
 button:hover { background: #4a3d28; }
-button:disabled { background: none; color: var(--ink-soft); box-shadow: inset 0 0 0 2px var(--box-deep); cursor: default; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 #stage { position: relative; }
-canvas { display: block; width: 100%; aspect-ratio: 8.2 / 6.2; border-radius: 14px; background: var(--floor); box-shadow: 0 10px 24px -8px #6b4a0099; }
-#notice { position: absolute; inset: auto 0 9%; margin: auto; width: fit-content; max-width: 88%; padding: 10px 24px 12px; border-radius: 10px; background: var(--ink); color: var(--box); font: italic 800 clamp(20px, 2.6vw, 34px)/1.15 Display, sans-serif; text-align: center; text-wrap: balance; }
+canvas { display: block; width: 100%; aspect-ratio: 10.15 / 6.15; }
+#notice { position: absolute; inset: auto 0 9%; margin: auto; width: fit-content; max-width: 88%; padding: 10px 24px 12px; background: var(--ink); color: var(--box); font: italic 800 clamp(20px, 2.6vw, 34px)/1.15 Display, sans-serif; text-align: center; text-wrap: balance; }
 #notice:empty { display: none; }
 ol { list-style: none; padding: 0; }
-li { padding: 14px 0 16px; border-top: 2px solid var(--box-deep); display: grid; grid-template-columns: 44px 1fr auto; gap: 0 12px; align-items: center; min-height: 198px; align-content: start; }
-li:first-child { border-top: 0; padding-top: 0; min-height: 184px; }
-.badge { width: 44px; height: 36px; border-radius: 8px; color: #fff; display: grid; place-items: center; font: italic 800 22px/1 Display, sans-serif; }
+li { padding: 14px 0; border-top: 3px solid var(--ink); display: grid; grid-template-columns: 44px 1fr auto; gap: 0 12px; align-items: center; }
+.badge { width: 44px; height: 38px; border: 3px solid #000; color: #fff; display: grid; place-items: center; font: italic 800 21px/1 Display, sans-serif; }
 h2 { font: italic 800 21px/1.1 Display, sans-serif; }
 .model, .facts { color: var(--ink-soft); font-size: 14px; }
 .wins { font: italic 800 34px/1 Display, sans-serif; text-align: right; }
 .wins small { font: 600 14px/1 Text, sans-serif; color: var(--ink-soft); margin-left: 5px; }
-.picks { grid-column: 1 / -1; margin-top: 10px; display: grid; gap: 3px; }
-.pick { display: grid; grid-template-columns: 1fr 42px; position: relative; padding: 3px 10px; border-radius: 5px; background: #0000000d; overflow: hidden; }
-.pick i { position: absolute; inset: 0; background: #ffffff70; transform-origin: left; transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
+.picks { grid-column: 1 / -1; margin-top: 9px; display: grid; gap: 2px; min-height: 85px; align-content: start; }
+.pick { display: grid; grid-template-columns: 1fr 42px; position: relative; padding: 3px 9px; background: #0000000f; }
+.pick i { position: absolute; inset: 0; background: #ffffff78; transform-origin: left; }
 .pick span { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pick span + span { text-align: right; }
 .pick.chosen { background: #6b5527; color: #fff; }
 .pick.chosen i { background: var(--ink); }
-.facts { grid-column: 1 / -1; margin-top: 7px; }
-li.out .badge { opacity: .45; }
-li.out .picks { display: none; }
+.foot { grid-column: 1 / -1; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.keys { display: flex; gap: 3px; }
+.keys b { width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--ink); font-size: 13px; line-height: 1; }
+.keys b.fire { width: 40px; }
+.keys b.down { background: var(--ink); color: var(--box); }
+.out .badge, .out .keys { opacity: .35; }
+.out .picks { visibility: hidden; }
 @media (max-width: 1000px) {
   main { grid-template-columns: minmax(0, 1fr); padding: 14px 14px 24px; }
-  header { gap: 6px 10px; }
-  h1 { font-size: 30px; }
-  h1, #clock { width: 100%; padding: 0; }
-  button { flex: 1; margin-top: 4px; }
-  li, li:first-child { min-height: 0; }
+  header { flex-wrap: wrap; gap: 6px 10px; }
+  h1 { font-size: 30px; width: 100%; }
+  #clock { padding: 0; }
+  .out .picks { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .pick i { transition: none; } }
 </style>
 </head>
 <body>
@@ -59,251 +59,230 @@ li.out .picks { display: none; }
     <h1>Turing Tanks</h1>
     <p id="clock">Connecting</p>
     <button id="pause">Pause</button>
-    <button id="replay" disabled>Replay last round</button>
   </header>
   <div id="stage">
-    <canvas role="img" aria-label="Maze with four tanks. Each tank's choice is listed beside it."></canvas>
+    <canvas role="img" aria-label="Maze with four tanks. Each tank's orders are listed beside it."></canvas>
     <p id="notice" role="status"></p>
   </div>
   <ol id="fighters"></ol>
 </main>
 <script type="module">
-import { W, H, TICKS, MAX_TURNS, SUDDEN_DEATH, DIRS, beginTurn, tick } from '/game.mjs';
-
-const COLORS = ['#d5302c', '#1463d6', '#0b7f58', '#8433c4'];
-const INK = '#231f1a';
-const REPLAY_MS = 420; // per turn, close to real TankTrouble speed
+const COLORS = ['#d81f1f', '#1c46dc', '#0d9216', '#9a1fd0'];
+const DARK = ['#8a0d0d', '#0d2482', '#06560b', '#5b0c7e'];
+const INK = '#000', WALL = '#4d4d4d', FLOOR = '#e6e6e6', EDGE = 0.0475;
+const BODY_L = 0.235, BODY_W = 0.185, TIP = 0.34, BARREL_W = 0.05; // the same hull the physics uses
+const LAG = 3; // frames kept in hand, so a late one never shows
 const $ = (id) => document.getElementById(id);
 const canvas = document.querySelector('canvas');
 const g = canvas.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let roster = [], stats = [];
-let queue = [];          // turns waiting to be shown
-let now = null;          // { turn, s, at, ms } being shown
-let recent = [], lastRound = null;
-let lastId = 0, source = null, pace = 2500;
-let paused = false, replaying = false, setup = '';
-let effects = [], treads = [], pose = [];
+let W = 10, H = 6, HZ = 30, roster = [], walls = null, round = 0;
+let frames = [], at = 0, last = 0; // `at` is the tick on screen
+let effects = [], treads = [], source = null, paused = false, setup = '', over = null;
 
 // ---- connection. Closing it is also how pausing works: the match waits while nobody is watching.
 function connect() {
-  source?.close();
-  source = new EventSource(`/events?after=${lastId}`);
+  source = new EventSource('/events');
   source.onmessage = ({ data }) => {
     const m = JSON.parse(data);
     if (m.type === 'hello') {
-      roster = m.roster; stats = m.stats; setup = m.setup;
-      if (!$('fighters').children.length) buildFighters();
+      ({ roster, setup, hz: HZ, w: W, height: H } = m);
+      build();
+      startRound(m);
+      m.minds.forEach((mind, i) => mind && showMind(i, mind));
     } else if (m.type === 'setup') setup = m.text;
-    else {
-      if (m.id < lastId) { queue = []; recent = []; } // the server restarted
-      lastId = m.id;
-      pace = Math.min(6000, Math.max(500, pace * 0.6 + m.ms * 0.4));
-      queue.push(m);
-    }
+    else if (m.type === 'round') startRound(m);
+    else if (m.type === 'mind') showMind(m.i, m.mind);
+    else if (m.type === 'over') { over = m; showScore(m.score); }
+    else frames.push(m);
     notice();
   };
-  source.onerror = () => { if (source.readyState !== EventSource.OPEN) { setup = 'Lost the server. Run npm start, and this page will reconnect.'; notice(); } };
+  source.onerror = () => { if (source?.readyState !== EventSource.OPEN) { setup = 'Lost the server. Run npm start and this page will reconnect.'; notice(); } };
 }
 function sync() {
-  if (paused || replaying || document.hidden) { source?.close(); source = null; }
+  if (paused || document.hidden) { source?.close(); source = null; }
   else if (!source) connect();
 }
 document.addEventListener('visibilitychange', sync);
 $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; sync(); notice(); };
-$('replay').onclick = () => {
-  if (replaying) return stopReplay();
-  replaying = { live: queue, resume: now, turns: lastRound.slice() };
-  queue = replaying.turns; now = null; paused = false;
-  $('pause').textContent = 'Pause'; $('pause').disabled = true; $('replay').textContent = 'Back to live';
-  sync();
-};
-function stopReplay() {
-  queue = replaying.live; now = replaying.resume; if (now) now.at = null;
-  replaying = false; effects = []; treads = [];
-  pose = now ? now.s.tanks.map((k) => ({ angle: k.angle, turret: k.turret })) : [];
-  $('pause').disabled = false; $('replay').textContent = 'Replay last round';
-  if (now) showMinds(now.turn);
-  sync(); notice();
+
+function startRound(m) {
+  if (m.round !== round) { treads = []; effects = []; frames = []; at = 0; }
+  round = m.round; walls = m; over = null;
+  showScore(m.score);
 }
 
 // ---- side panel
-function buildFighters() {
+function build() {
+  if ($('fighters').children.length) return;
   $('fighters').innerHTML = roster.map((r, i) => `<li><span class="badge" style="background:${COLORS[i]}">${r.name[0]}</span>
-    <div><h2>${r.name}</h2><p class="model">${r.label}</p></div><p class="wins"></p><div class="picks"></div><p class="facts"></p></li>`).join('');
-  showStats(stats);
+    <div><h2>${r.name}</h2><p class="model">${r.label}</p></div><p class="wins"></p><div class="picks"></div>
+    <div class="foot"><p class="facts"></p><div class="keys" aria-hidden="true"><b>W</b><b>A</b><b>S</b><b>D</b><b class="fire">fire</b></div></div></li>`).join('');
 }
-function showStats(list) {
-  stats = list;
-  document.querySelectorAll('.wins').forEach((el, i) => { el.innerHTML = `${list[i].wins}<small>${list[i].wins === 1 ? 'win' : 'wins'}</small>`; });
+const rows = () => [...$('fighters').children];
+function showScore(score) {
+  rows().forEach((li, i) => {
+    const { wins, kills, own } = score[i];
+    li.querySelector('.wins').innerHTML = `${wins}<small>${wins === 1 ? 'win' : 'wins'}</small>`;
+    li.dataset.record = `${kills} ${kills === 1 ? 'kill' : 'kills'}${own ? `, shot itself ${own}x` : ''}`;
+  });
 }
-function showMinds(turn) {
-  $('clock').textContent = `Round ${turn.round}, turn ${turn.state.turn + 1} of ${MAX_TURNS}${turn.state.turn >= SUDDEN_DEATH ? ', sudden death: lasers for all' : ''}${replaying ? ', replay' : ''}`;
-  [...$('fighters').children].forEach((li, i) => {
-    const mind = turn.minds[i];
-    li.classList.toggle('out', !mind);
-    const { kills, dodged, threats } = turn.stats[i];
-    const record = `${kills} ${kills === 1 ? 'kill' : 'kills'}, dodged ${dodged} of ${threats}`;
-    li.querySelector('.facts').textContent = mind ? `${record}, thought for ${(mind.ms / 1000).toFixed(1)}s` : `Out this round. ${record}`;
-    if (!mind) return;
-    if (mind.choice < 0) { li.querySelector('.picks').textContent = 'No usable answer, so it waits.'; return; }
-    const ranked = mind.options.map((o, n) => ({ ...o, n })).sort((a, b) => (b.n === mind.choice) - (a.n === mind.choice) || b.p - a.p);
-    li.querySelector('.picks').innerHTML = ranked.slice(0, 3).map((o) => `<div class="pick${o.n === mind.choice ? ' chosen' : ''}"><i style="transform:scaleX(${o.p})"></i><span>${o.name}${o.fatal ? ', into a shell' : ''}</span><span>${Math.round(o.p * 100)}%</span></div>`).join('');
+function showMind(i, mind) {
+  rows()[i].querySelector('.picks').innerHTML = !mind.order ? 'No usable answer. The driver keeps going.'
+    : mind.options.map(([name, p], n) => `<div class="pick${n ? '' : ' chosen'}"><i style="transform:scaleX(${p})"></i><span>${name}</span><span>${Math.round(p * 100)}%</span></div>`).join('');
+}
+function showDrivers(f) {
+  rows().forEach((li, i) => {
+    const k = f.k[i];
+    li.classList.toggle('out', !k);
+    const facts = k ? `${li.dataset.record}, ${k[3] ? `has ${k[3]}` : `${k[4]} ${k[4] === 1 ? 'shell' : 'shells'}`}` : `Out. ${li.dataset.record}`;
+    const p = li.querySelector('.facts');
+    if (p.textContent !== facts) p.textContent = facts;
+    const down = k ? [k[5] === 1, k[6] === 1, k[5] === 2, k[6] === 2, k[7] === 1] : [];
+    li.querySelectorAll('.keys b').forEach((b, n) => b.classList.toggle('down', !!down[n]));
   });
 }
 function notice() {
-  let text = setup;
-  if (!now) $('clock').textContent = setup ? 'Getting ready' : 'Round starting';
-  if (!text && now?.done && now.turn.over) text = now.turn.winner === null ? 'Nobody survives this one' : `${roster[now.turn.winner].name} wins the round`;
-  else if (!text && !now && !queue.length) text = 'The models are choosing their first move';
-  if (!text && paused) text = 'Paused';
+  const text = setup || (paused ? 'Paused' : over ? (over.winner === null ? 'Nobody survives this one' : `${roster[over.winner].name} wins the round`) : '');
   if ($('notice').textContent !== text) $('notice').textContent = text;
+  if (setup) $('clock').textContent = 'Getting ready';
 }
 
-// ---- playback
-function start(turn, t) {
-  const s = structuredClone(turn.state);
-  if (s.turn === 0 || !pose.length) { treads = []; effects = []; pose = s.tanks.map((k) => ({ angle: k.angle, turret: k.turret })); }
-  for (const b of s.shells) { b.px = b.x; b.py = b.y; }
-  beginTurn(s, turn.actions);
-  now = { turn, s, at: t, done: false };
-  if (!replaying) {
-    if (s.turn === 0) recent = [];
-    recent.push(turn);
-  }
-  showMinds(turn);
-}
-const turnMs = () => replaying ? REPLAY_MS : queue.length > 1 ? 500 : pace;
-
-function step(t) {
-  if (now && now.at === null) now.at = t - (now.s.tick / TICKS) * turnMs();
-  if (!now || now.done) {
-    const hold = now?.turn.over ? 2600 : 0;
-    if (queue.length && (!now || t - now.doneAt >= hold)) start(queue.shift(), t);
-    else if (!queue.length && replaying && now && t - now.doneAt >= 1600) stopReplay();
-  }
-  if (!now || now.done) return 1;
-  // Advance by share of the turn, so a change of pace never makes a tank jump.
-  now.share = Math.min(1, (now.share ?? 0) + Math.min(100, t - (now.last ?? t)) / turnMs());
-  now.last = t;
-  const target = now.share * TICKS;
-  while (now.s.tick < Math.ceil(target)) {
-    const { s } = now;
-    for (const o of [...s.tanks, ...s.shells]) { o.px = o.x; o.py = o.y; }
-    const seen = s.events.length;
-    tick(s);
-    for (const e of s.events.slice(seen)) effects.push({ ...e, at: t });
-    s.tanks.forEach((k, i) => { if (k.alive && s.tick % 3 === 0 && (k.x !== k.px || k.y !== k.py)) treads.push([k.x, k.y, k.angle]); });
-    if (treads.length > 900) treads.splice(0, treads.length - 900);
-  }
-  if (now.share === 1) {
-    now.done = true; now.doneAt = t;
-    if (!replaying) {
-      showStats(now.turn.stats);
-      if (now.turn.over) { lastRound = recent; $('replay').disabled = false; }
-    }
-    notice();
-  } else if ($('notice').textContent) notice();
-  return now.done ? 1 : target - Math.floor(target) || 1;
-}
-
-// ---- drawing, in maze cells
+// ---- drawing, in maze cells. Straight edges and mitred corners throughout.
 const lerp = (a, b, k) => a + (b - a) * k;
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
-function box(x, y, w, h, r, fill) { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }
-
-function wallPath(s) {
-  g.beginPath();
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const open = s.open[y * W + x];
-    if (!(open & DIRS.east[2])) { g.moveTo(x + 1, y); g.lineTo(x + 1, y + 1); }
-    if (!(open & DIRS.south[2])) { g.moveTo(x, y + 1); g.lineTo(x + 1, y + 1); }
-  }
-  g.rect(0, 0, W, H);
+function slab(x, y, w, h, fill, line = 0) {
+  g.fillStyle = fill; g.fillRect(x, y, w, h);
+  if (line) { g.lineWidth = line; g.strokeStyle = INK; g.strokeRect(x, y, w, h); }
 }
-
-function drawItem(o, t) {
-  g.save(); g.translate(o.x, o.y + (calm ? 0 : Math.sin(t / 400 + o.x) * 0.03));
-  g.shadowColor = '#0005'; g.shadowBlur = 8; g.shadowOffsetY = 4;
-  box(-0.23, -0.23, 0.46, 0.46, 0.1, '#f6bd27'); g.shadowColor = 'transparent';
-  g.strokeStyle = g.fillStyle = INK; g.lineWidth = 0.05; g.lineCap = g.lineJoin = 'round';
-  g.beginPath();
-  if (o.type === 'laser') { g.moveTo(-0.13, 0.13); g.lineTo(0.13, -0.13); g.moveTo(0.02, -0.13); g.lineTo(0.13, -0.13); g.lineTo(0.13, -0.02); }
-  else if (o.type === 'spread') for (const a of [-0.6, 0, 0.6]) { g.moveTo(-0.12, 0); g.lineTo(-0.12 + Math.cos(a) * 0.25, Math.sin(a) * 0.25); }
-  else { g.moveTo(0, -0.14); g.lineTo(0.12, -0.09); g.quadraticCurveTo(0.12, 0.08, 0, 0.15); g.quadraticCurveTo(-0.12, 0.08, -0.12, -0.09); g.closePath(); }
-  g.stroke(); g.restore();
+function shape(points, fill, line = 0) {
+  g.beginPath(); for (const [x, y] of points) g.lineTo(x, y); g.closePath();
+  g.fillStyle = fill; g.fill();
+  if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); }
 }
+const star = (n, inner, outer) => Array.from({ length: n * 2 }, (_, k) => { const r = k % 2 ? inner : outer, a = k * Math.PI / n; return [Math.cos(a) * r, Math.sin(a) * r]; });
+const OCTAGON = Array.from({ length: 8 }, (_, n) => [Math.cos((n + 0.5) * Math.PI / 4) * 0.135, Math.sin((n + 0.5) * Math.PI / 4) * 0.135]);
 
-function drawTank(k, i, f) {
-  const p = pose[i];
-  const x = lerp(k.px ?? k.x, k.x, f), y = lerp(k.py ?? k.y, k.y, f);
-  p.angle = turnTo(p.angle, k.angle, 0.16);
-  p.turret = turnTo(p.turret, k.aim ?? k.angle, 0.2);
-  g.save(); g.translate(x, y);
-  if (k.shield) { g.fillStyle = '#fff9'; g.strokeStyle = COLORS[i]; g.lineWidth = 0.03; g.beginPath(); g.arc(0, 0, 0.41, 0, 7); g.fill(); g.stroke(); }
-  g.save(); g.rotate(p.angle);
-  g.shadowColor = '#0006'; g.shadowBlur = 8; g.shadowOffsetY = 4;
-  box(-0.28, -0.25, 0.56, 0.5, 0.07, INK); g.shadowColor = 'transparent';
-  box(-0.26, -0.17, 0.53, 0.34, 0.06, COLORS[i]);
-  g.restore(); g.save(); g.rotate(p.turret);
-  box(0, -0.055, 0.45, 0.11, 0.03, k.power ? '#f6bd27' : INK);
+function drawWalls(unit, dx, dy, fill) {
+  // Whole pixels only, so every wall edge is razor sharp.
+  const px = (n) => Math.round(n * unit), t = Math.max(2, Math.round(EDGE * unit));
+  g.save(); g.setTransform(1, 0, 0, 1, dx, dy); g.fillStyle = fill;
+  walls.v.forEach((row, y) => row.forEach((on, x) => { if (on) g.fillRect(px(x) - t, px(y) - t, 2 * t, px(y + 1) - px(y) + 2 * t); }));
+  walls.h.forEach((row, y) => row.forEach((on, x) => { if (on) g.fillRect(px(x) - t, px(y) - t, px(x + 1) - px(x) + 2 * t, 2 * t); }));
   g.restore();
-  g.fillStyle = COLORS[i]; g.strokeStyle = INK; g.lineWidth = 0.035;
-  g.beginPath(); g.arc(0, 0, 0.155, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.font = 'italic 800 0.2px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(roster[i].name[0], -0.01, 0.015);
+}
+
+function drawTank(i, x, y, a, weapon) {
+  g.save(); g.translate(x, y);
+  g.save(); g.translate(0.035, 0.035); g.rotate(a); g.fillStyle = '#0000002e'; g.fillRect(-BODY_L, -BODY_W, 2 * BODY_L, 2 * BODY_W); g.fillRect(BODY_L, -BARREL_W, TIP - BODY_L, 2 * BARREL_W); g.restore();
+  g.rotate(a);
+  slab(-BODY_L, -BODY_W, 2 * BODY_L, 2 * BODY_W, DARK[i], 0.026);
+  // Track links roll with the distance driven.
+  const roll = ((x * Math.cos(a) + y * Math.sin(a)) % 0.07 + 0.07) % 0.07;
+  g.fillStyle = INK;
+  for (const side of [-BODY_W, BODY_W - 0.06]) for (let n = 0.07 - roll - BODY_L; n < BODY_L - 0.016; n += 0.07) g.fillRect(n, side, 0.016, 0.06);
+  slab(-BODY_L + 0.02, -BODY_W + 0.07, 2 * BODY_L - 0.04, 2 * BODY_W - 0.14, COLORS[i]);
+  g.fillStyle = '#ffffff40'; g.fillRect(-BODY_L + 0.02, -BODY_W + 0.07, 2 * BODY_L - 0.04, 0.03);
+  // Gun and turret are bolted to the hull: the tank aims by turning.
+  slab(0.05, -BARREL_W, TIP - 0.05, 2 * BARREL_W, weapon ? '#f6bd27' : COLORS[i], 0.024);
+  shape(OCTAGON, COLORS[i], 0.024);
+  g.rotate(-a); g.fillStyle = '#fff'; g.font = 'italic 800 0.17px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(roster[i].name[0], -0.005, 0.012);
+  g.restore();
+}
+
+function drawCrate(x, y, kind) {
+  g.save(); g.translate(x, y); g.rotate(((x * 7 + y * 13) % 5 - 2) * 0.16);
+  g.fillStyle = '#0000002e'; g.fillRect(-0.14, -0.14, 0.35, 0.35);
+  slab(-0.175, -0.175, 0.35, 0.35, '#9b9b9b', 0.022);
+  g.strokeStyle = g.fillStyle = '#1d1d1d';
+  if (kind === 'laser') { g.lineWidth = 0.035; g.beginPath(); for (const p of [[-0.11, 0.11], [-0.02, -0.03], [0.02, 0.03], [0.11, -0.11]]) g.lineTo(...p); g.stroke(); }
+  else if (kind === 'burst') for (const [a, b] of [[-0.12, -0.025], [-0.035, -0.025], [0.05, -0.025], [0.05, -0.105], [0.05, 0.055]]) g.fillRect(a, b, 0.05, 0.05);
+  else shape([[0.13, 0], [0, -0.06], [-0.07, -0.06], [-0.12, -0.11], [-0.09, 0], [-0.12, 0.11], [-0.07, 0.06], [0, 0.06]], '#1d1d1d');
   g.restore();
 }
 
 function drawEffect(e, t) {
-  const life = { kill: 900, laser: 450, fire: 160, bounce: 180, block: 400, pickup: 500 }[e.type];
-  const k = (t - e.at) / life;
+  const k = (t - e.at) / { kill: 1500, laser: 380, fire: 110, got: 420 }[e.kind];
   if (k >= 1) return false;
-  const fade = 1 - k, out = 1 - (1 - k) ** 3;
-  g.save(); g.globalAlpha = fade; g.lineCap = g.lineJoin = 'round';
-  if (e.type === 'laser') {
-    for (const [w, c] of [[0.16, COLORS[e.by]], [0.05, '#fff']]) { g.lineWidth = w * fade; g.strokeStyle = c; g.beginPath(); e.path.forEach(([x, y]) => g.lineTo(x, y)); g.stroke(); }
-  } else if (e.type === 'kill') {
-    for (let n = 0; n < (calm ? 0 : 14); n++) {
-      const a = n * 2.4, d = out * (0.35 + (n % 5) * 0.13), r = 0.1 * fade * (1 + (n % 3) * 0.4);
-      g.fillStyle = [COLORS[e.victim], INK, '#f6bd27'][n % 3]; g.beginPath(); g.arc(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, r, 0, 7); g.fill();
+  const out = 1 - (1 - k) ** 3;
+  g.save();
+  if (e.kind === 'laser') {
+    for (const [w, c] of [[0.1 * (1 - k), COLORS[e.i]], [0.035 * (1 - k), '#fff']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); for (const p of e.path) g.lineTo(...p); g.stroke(); }
+  } else if (e.kind === 'fire') { g.translate(e.x, e.y); shape(star(4, 0.05, 0.13), '#fff', 0.015); }
+  else if (e.kind === 'got') { const r = 0.2 + 0.2 * out; g.globalAlpha = 1 - k; g.strokeStyle = COLORS[e.i]; g.lineWidth = 0.05; g.strokeRect(e.x - r, e.y - r, 2 * r, 2 * r); }
+  else {
+    // Hard-edged shards of the hull, thrown out and left spinning.
+    for (let n = 0; n < (calm ? 6 : 16); n++) {
+      const a = n * 2.4 + e.x, d = out * (0.25 + (n % 5) * 0.17), r = (0.05 + (n % 3) * 0.028) * (1 - k * k);
+      g.save(); g.translate(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d); g.rotate(a * 3 + out * 6);
+      shape([[r, 0], [-r, r * 0.8], [-r * 0.6, -r]], [COLORS[e.i], INK, DARK[e.i], '#8d8d8d'][n % 4]);
+      g.restore();
     }
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(e.x, e.y, 0.45 * out * fade, 0, 7); g.fill();
-  } else {
-    g.strokeStyle = e.type === 'fire' || e.type === 'bounce' ? INK : COLORS[e.victim ?? e.by];
-    g.lineWidth = 0.04; g.beginPath(); g.arc(e.x, e.y, (e.type === 'bounce' ? 0.12 : e.type === 'fire' ? 0.18 : 0.5) * out + 0.02, 0, 7); g.stroke();
+    if (k < 0.12) { g.translate(e.x, e.y); shape(star(8, 0.2, 0.46), '#fff'); }
   }
   g.restore();
   return true;
 }
 
+function play(f, t) {
+  for (const [kind, i, a, b] of f.e ?? []) {
+    const tank = frames[0].k[i];
+    if (kind === 'fire') effects.push({ kind, i, x: a, y: b, at: t });
+    else if (kind === 'laser') effects.push({ kind, i, path: a, at: t });
+    else if (tank) effects.push({ kind, i, x: tank[0], y: tank[1], at: t });
+  }
+  if (f.t % 2 === 0) for (const k of f.k) if (k?.[5]) treads.push([k[0], k[1], k[2]]);
+  if (treads.length > 1600) treads.splice(0, treads.length - 1600);
+}
+
 function frame(t) {
   requestAnimationFrame(frame);
-  const f = paused && !queue.length && !now ? 1 : step(t);
-  const px = Math.round(canvas.clientWidth * devicePixelRatio);
-  if (canvas.width !== px) { canvas.width = px; canvas.height = Math.round((px * 6.2) / 8.2); }
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, canvas.width, canvas.height);
-  if (!now) return;
-  const { s } = now, unit = px / 8.2;
-  g.setTransform(unit, 0, 0, unit, unit * 0.1, unit * 0.1);
-  g.fillStyle = '#e0ddd4';
-  for (let y = 0; y < H; y++) for (let x = y % 2; x < W; x += 2) g.fillRect(x, y, 1, 1);
-  g.fillStyle = '#0000000f';
-  for (const [x, y, a] of treads) { g.save(); g.translate(x, y); g.rotate(a); g.fillRect(-0.03, -0.24, 0.05, 0.1); g.fillRect(-0.03, 0.14, 0.05, 0.1); g.restore(); }
-  s.items.forEach((o) => drawItem(o, t));
-  s.tanks.forEach((k, i) => { if (k.alive) drawTank(k, i, f); else wreck(k); });
-  for (const b of s.shells) {
-    const x = lerp(b.px ?? b.x - b.vx, b.x, f), y = lerp(b.py ?? b.y - b.vy, b.y, f);
-    g.fillStyle = INK; g.beginPath(); g.arc(x, y, 0.08, 0, 7); g.fill();
-    g.fillStyle = COLORS[b.owner]; g.beginPath(); g.arc(x, y, 0.05, 0, 7); g.fill();
+  const px = Math.round(canvas.clientWidth * devicePixelRatio), py = Math.round(canvas.clientHeight * devicePixelRatio);
+  if (canvas.width !== px || canvas.height !== py) { canvas.width = px; canvas.height = py; }
+  if (!walls) return;
+  const unit = Math.floor(Math.min(px / (W + 0.12), py / (H + 0.12))), ox = Math.round((px - unit * W) / 2), oy = Math.round((py - unit * H) / 2);
+
+  // Play the ticks at their own pace, a few behind the newest, nudging the speed to stay there.
+  if (frames.length) {
+    const newest = frames.at(-1).t, behind = newest - LAG - at;
+    at = Math.abs(behind) > 20 ? newest - LAG : Math.min(newest, Math.max(at, at + Math.min(100, t - last) / 1000 * HZ + behind * 0.04));
   }
-  g.save(); wallPath(s); g.lineWidth = 0.1; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#3a342c';
-  g.shadowColor = '#0005'; g.shadowBlur = 6; g.shadowOffsetY = 4; g.stroke(); g.restore();
+  last = t;
+  while (frames.length > 1 && frames[1].t <= at) { play(frames[1], t); frames.shift(); }
+  const a = frames[0], b = frames[1] ?? a, f = b !== a ? Math.min(1, Math.max(0, (at - a.t) / (b.t - a.t))) : 0;
+
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, px, py);
+  g.lineJoin = 'miter'; g.lineCap = 'butt';
+  g.fillStyle = FLOOR; g.fillRect(ox, oy, unit * W, unit * H);
+  g.setTransform(unit, 0, 0, unit, ox, oy);
+  g.fillStyle = '#00000012';
+  for (const [x, y, r] of treads) { g.save(); g.translate(x, y); g.rotate(r); g.fillRect(-0.02, -BODY_W, 0.03, 0.06); g.fillRect(-0.02, BODY_W - 0.06, 0.03, 0.06); g.restore(); }
+  const shade = Math.max(2, Math.round(unit * 0.05));
+  drawWalls(unit, ox + shade, oy + shade, '#c6c6c6');
+  if (a) {
+    for (const c of a.c) drawCrate(...c);
+    a.k.forEach((k, i) => { if (k) { const n = b.k[i] ?? k; drawTank(i, lerp(k[0], n[0], f), lerp(k[1], n[1], f), turnTo(k[2], n[2], f), k[3]); } });
+    const next = new Map(b.s.map((s) => [s[0], s]));
+    for (const s of a.s) {
+      let n = next.get(s[0]);
+      if (!n || n[3] !== s[3] || Math.hypot(n[1] - s[1], n[2] - s[2]) > 0.4) n = s; // gone, or its slot was reused
+      g.save(); g.translate(lerp(s[1], n[1], f), lerp(s[2], n[2], f));
+      if (s[4] === 3) { g.rotate(Math.atan2(n[2] - s[2], n[1] - s[1])); shape([[0.1, 0], [-0.07, -0.055], [-0.035, 0], [-0.07, 0.055]], COLORS[s[3]], 0.02); }
+      else for (const [r, c] of s[4] ? [[0.032, INK], [0.014, COLORS[s[3]]]] : [[0.048, INK], [0.024, COLORS[s[3]]]]) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
+      g.restore();
+    }
+    showDrivers(a);
+    if (!setup) $('clock').textContent = `Round ${round}, ${Math.floor(a.t / HZ)}s`;
+  }
+  drawWalls(unit, ox, oy, WALL);
   effects = effects.filter((e) => drawEffect(e, t));
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const rim = Math.max(2, Math.round(EDGE * unit)) + 1;
+  g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(ox - rim, oy - rim, unit * W + 2 * rim, unit * H + 2 * rim);
 }
-function wreck(k) { g.fillStyle = '#0002'; g.beginPath(); g.ellipse(k.x, k.y, 0.3, 0.26, 0.4, 0, 7); g.fill(); }
 
 requestAnimationFrame(frame);
 sync();

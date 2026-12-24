@@ -1,9 +1,9 @@
 {
   "name": "turing-tanks",
   "private": true,
-  "type": "module",
   "scripts": {
-    "start": "node server.mjs",
-    "check": "node check.mjs"
+    "start": "python server.py",
+    "train": "python train.py 60 --resume",
+    "check": "python check.py"
   }
 }
