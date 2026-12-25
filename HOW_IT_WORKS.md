@@ -61,7 +61,7 @@ So the language models got a different job, and there are two of them for every 
 
 It works like a football team. The coach writes the plays before the game. On the field somebody looks at what is going on and calls the play that fits. And the legs do the running without being told how to run.
 
-<img src="docs/img/team.svg" width="560" alt="Coach, commander and driver of one tank. The coach, a big language model, writes the rules before the match and improves them after hundreds of practice rounds. The commander, a small language model, reads a few lines of text and says which rule counts now. The driver, a small neural network, gets 188 numbers from the maze and decides about the keys ten times a second. In two seconds a shell crosses four and a half cells.">
+<img src="docs/img/team.svg" width="560" alt="Coach, commander and driver of one tank. The coach, a big language model, writes the rules before the match and tries them out in hundreds of practice rounds. The commander, a small language model, reads a few lines of text and says which rule counts now. The driver, a small neural network, gets 188 numbers from the maze and decides about the keys ten times a second. In two seconds a shell crosses four and a half cells.">
 
 If a shell comes, the driver dodges first, whatever the order says. If another enemy rolls in front of the gun on the way, it fires. Only one thing it may not do on its own: open fire while its order is to hide or to get a weapon. That way the tactics really count.
 
@@ -122,7 +122,7 @@ It writes down what it thinks about that, and then its next tactics. After four 
 |---|---|
 | 1. If a weapon is nearby and the closest enemy is far: get the closest weapon.<br>2. If my gun is empty and the closest enemy can shoot: hide.<br>3. Otherwise: attack the closest enemy. | 1. If my gun is empty and the closest enemy can shoot: hide.<br>2. If only one enemy is left: attack the closest enemy.<br>3. If the closest enemy is far: hide.<br>4. Otherwise: attack the closest enemy. |
 
-Three of them had the same thought: don't fight with an empty gun. DEEPSEEK, the biggest of the four, had another one on top. Keep your distance, let the others shoot each other, and only hunt the last one. ⟨In the league its tank destroys n others a round, the rest n to n, and it still wins the most.⟩
+Three of them had the same thought: don't fight with an empty gun. DEEPSEEK, the biggest of the four, had another one on top. Keep your distance, let the others shoot each other, and only hunt the last one.
 
 ### Are they any good?
 
@@ -206,13 +206,28 @@ Not always. It is a very small model, and reading three or four lines and drawin
 
 You can watch that. When a commander wants something else than its coach, its card says so, and at the bottom stands how often it has obeyed so far. That is part of the contest too: good tactics are worth little when nobody follows them.
 
+### Who wins?
+
+A single round depends a lot on luck. To see which team plays best you need thousands, and at normal speed 72,266 of them take two and a half weeks. So there is a league without language models. The tanks play by the tactics of the four coaches, and each of them makes the mistakes that its commander made in the test, just as often. That takes ten minutes.
+
+| Team | Rounds won | Others destroyed in a round |
+|---|---|---|
+| DEEPSEEK | 24.8% | 0.49 |
+| GEMMA | 23.5% | 0.89 |
+| QWEN | 21.4% | 0.81 |
+| LLAMA | 20.8% | 0.77 |
+
+Give or take 0.3 points. One round in ten ends without a winner.
+
+DEEPSEEK shoots the least and wins the most, although it listens the least. It keeps away while the others shoot each other. GEMMA has the most obedient commander and destroys the most tanks.
+
 Trying out another model means changing one line in `commander.py`.
 
 ### Trash talk
 
 When a tank is hit, and when it wins, its commander gets another text to carry on. A sentence to set the scene, a few examples of what tanks say, and then the news: `GEMMA lost. QWEN shot GEMMA off a wall. GEMMA says: "`
 
-Whatever comes next is what you read on the card. Nobody writes these lines. A few that really came up in test matches:
+Whatever comes next is what you read on the card. Nobody writes these lines. The program only drops what breaks off in the middle or was said a moment ago, and lets the model try again. A few that really came up in test matches:
 
 > LLAMA: You may have been big and strong but you're still as fragile as an eggplant.
 >
@@ -440,7 +455,7 @@ Two small things ended that. Standing still now costs a little in training. And 
 
 All of this runs, and was trained, on one laptop with four processor cores, 16 GB of memory and no graphics card worth mentioning. What makes that possible:
 
-- **Small models, packed tightly.** The commanders have between 0.75 and 1.8 billion weights each. Most of these are stored in 4 bits instead of 16, which costs a little precision and saves two thirds of the space. All four together take 3.3 GB on the disk and ⟨n⟩ GB of memory.
+- **Small models, packed tightly.** The commanders have between 0.75 and 1.8 billion weights each. Most of these are stored in 4 bits instead of 16, which costs a little precision and saves two thirds of the space. All four together take 3.3 GB on the disk and a good 4 GB of memory.
 - **The big ones stay at home.** The coaches have 3 to 8 billion weights and need about a minute for one answer. They did their work before the match. What is left of them is a page of rules.
 - **The long page is read only once.** The rules and examples are the same for every question. [Ollama](https://ollama.com), the program that runs the models, remembers how far it had read, so an order only costs the few new lines.
 - **The game comes first.** Windows gives the models less priority than the game and the picture. If the processor is busy, an order comes a little later, but nothing stutters.
@@ -468,7 +483,7 @@ Half of it. The language model decides what to go for. The driving, dodging and 
 The driver, from random numbers, on the laptop. The language models were not trained. They are used as published. The coaches only read how their last tactics did, and the commanders only got examples.
 
 **"Which model is the best?"**
-At chess, at poems or at your homework? This game can't tell you. At this game: ⟨the league⟩. A single round still depends a lot on luck, so watch more than one.
+At chess, at poems or at your homework? This game can't tell you. At this one it is DEEPSEEK, but not by much: its team won 24.8% of the rounds in [the league](#who-wins), the last one 20.8%. A single round depends a lot on luck, so watch more than one.
 
 **"Does it learn while I watch?"**
 No. The training is finished. The network stays as it is while you watch, and the commanders remember nothing from one order to the next.

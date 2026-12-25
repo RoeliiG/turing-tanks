@@ -136,37 +136,32 @@ LINES = {
 }
 
 
-known = set()  # the beginnings that a model has read
 lately = [collections.deque(maxlen=5) for _ in ROSTER]  # what each of them said, without the names
 
 
-def rehearse(i, how):
-    """The beginning of the trash talk. Model i reads it on its own the first time, because Falcon can only go on from where it stopped
-    reading once. Without this stop it reads all of it again for every line."""
-    start = SCENE + ''.join(f'{told} {told.split()[0]} says: "{said}"\n' for told, said in LINES[how])
-    if (i, how) not in known:
-        write_on(i, start, options={'num_predict': 1})
-        known.add((i, how))
-    return start
+def scene(how):
+    """The beginning of the trash talk, the same every time."""
+    return SCENE + ''.join(f'{told} {told.split()[0]} says: "{said}"\n' for told, said in LINES[how])
 
 
 def react(i, won, hits):
-    """One line from model i about its round, given every hit in it as (victim, killer, weapon, bounces)."""
+    """One line from model i about its round, given every hit in it as (victim, killer, weapon, bounces). Or nothing: the smallest ones,
+    DeepSeek above all, often break off after a word or two, or say the same thing again."""
     name = lambda j: ROSTER[j]['name']
     news = f"{name(i)} {'won' if won else 'lost'}."
     for victim, killer, kind, bounces in hits:
         if i in (victim, killer):
             wall = ' off a wall' if bounces and kind <= 2 and victim != killer else ''
             news += f" {name(killer)} {HITS[kind].format('itself' if victim == killer else name(victim))}{wall}."
-    start = rehearse(i, 'won' if won else 'beat itself' if 'itself' in news else 'lost')
-    for _ in range(3):  # the smallest ones, DeepSeek above all, often break off after a word or two, or say the same thing again
-        said = write_on(i, start + f'{news} {name(i)} says: "', options={
-            'num_predict': 32, 'stop': ['"', '\n', '”'], 'temperature': 0.9, 'min_p': 0.05,
-            'repeat_last_n': 400, 'repeat_penalty': 1, 'presence_penalty': 1, 'frequency_penalty': 0.3,  # or they just repeat an example
-        })['response']
-        said = re.match(r'(.*[.!?])?', re.sub(r'["“”*_#]', '', said).strip())[0]  # whole sentences only
-        plain = re.sub('|'.join(r['name'] for r in ROSTER), '', said)
-        if len(said) > 14 and plain not in lately[i]:
-            break
-    lately[i].append(plain)
-    return said
+    start = scene('won' if won else 'beat itself' if 'itself' in news else 'lost')
+    said = write_on(i, start + f'{news} {name(i)} says: "', options={
+        'num_predict': 32, 'stop': ['"', '\n', '”'], 'temperature': 0.9, 'min_p': 0.05,
+        'repeat_last_n': 400, 'repeat_penalty': 1, 'presence_penalty': 1, 'frequency_penalty': 0.3,  # or they just repeat an example
+    })['response']
+    said = re.match(r'(.*[.!?])?', re.sub(r'["“”*_#]', '', said).strip())[0]  # whole sentences only
+    plain = re.sub('|'.join(r['name'] for r in ROSTER), '', said)
+    words = re.findall(r'[A-Za-z]+', plain)
+    torn = any(w.isupper() and w not in ('I', 'A') for w in words)  # half a name, as in "The wall did all the work, LAA..."
+    if len(said) > 14 and sum(len(w) > 2 for w in words) > 1 and not torn and plain not in lately[i]:
+        lately[i].append(plain)
+        return said

@@ -246,16 +246,20 @@ def command(i):
 
 def react(i, won, hits):
     """Passes on what model i has to say about its round, unless the next one has begun by then."""
-    this_round = state['round']
-    try:
-        with turn:
-            if state['round'] != this_round:
-                return
-            said = commander.react(i, won, hits)
-    except OSError:
-        return
+    this_round, said = state['round'], None
+    for _ in range(3):
+        try:
+            with turn:
+                if state['round'] != this_round:
+                    return
+                said = commander.react(i, won, hits)
+        except OSError:
+            return
+        if said:
+            break
+        time.sleep(0.05)  # the tanks that are still in the game give their orders before the next try
     with lock:
-        if state['round'] == this_round:
+        if said and state['round'] == this_round:
             send('line', i=i, text=said)
 
 
@@ -282,7 +286,7 @@ def wake():
             for i in awake:
                 time.sleep(1)  # the others want their turn as well
                 with contextlib.suppress(OSError), turn:
-                    commander.rehearse(i, how)
+                    commander.write_on(i, commander.scene(how), options={'num_predict': 1})
     except Exception as error:
         setup(str(error))
 

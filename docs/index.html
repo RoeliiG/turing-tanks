@@ -88,14 +88,18 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
 .by { color: var(--soft); line-height: 1.3; }
 .rule { display: grid; grid-template-columns: 1.15em 1fr; line-height: 1.2; color: var(--soft); }
 .rule b { font-weight: inherit; }
-.rule span + b, .rule i { grid-column: 2; }
+.rule b, .rule i { grid-column: 2; }
 .rule i { height: .2em; margin-top: 1px; background: linear-gradient(var(--soft), var(--soft)) no-repeat 0 / calc(var(--p, 0) * 100%) var(--bar); transition: background-size .3s cubic-bezier(.16, 1, .3, 1); }
 .rule.on { color: var(--ink); }
 .rule.on i { height: .28em; background-image: linear-gradient(var(--ink), var(--ink)); }
 .rule.due > :first-child { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.rule b { grid-column: 2; }
-@container (max-height: 330px) { .book:has(.rule:nth-last-of-type(4)) .rule:not(.on) .when { display: none; } } /* room for the conditions of three rules, not of four */
 @container (max-height: 275px) { .rule:not(.on) .when { display: none; } }
+@container (max-height: 330px) { /* two lines a rule fit three times, not four: from there on the order goes behind its condition */
+  .book:has(.rule:nth-last-of-type(4)) .rule { grid-template-columns: 1.15em minmax(0, 1fr) auto; }
+  .book:has(.rule:nth-last-of-type(4)) .rule .when { display: block; }
+  .book:has(.rule:nth-last-of-type(4)) .rule b { grid-column: 3; }
+  .book:has(.rule:nth-last-of-type(4)) .rule i { grid-column: 2 / -1; }
+}
 .end { grid-area: mind; align-self: center; }
 .fate { display: block; font: italic 800 1.28em/1.15 Display, sans-serif; text-wrap: balance; }
 .card q { display: block; margin-top: .2em; font-size: clamp(1em, 86 * var(--h) / sqrt(var(--n)), 2em); line-height: 1.2; text-wrap: pretty; } /* the shorter, the louder */
@@ -314,10 +318,11 @@ function showScore(score) {
     text(li.querySelector('.facts').children[1], calls ? `obeys ${Math.round(100 * right / calls)}%` : '');
   });
 }
+const disarmed = (mind, i) => mind?.order?.startsWith('attack') && THEN[roster[i].rules[mind.rule][2]] === 'get a weapon'; // it picked that rule, and there is no weapon
 function fill(li, mind, i) {
   const strays = mind && !mind.right; // it is a small model, and does not always do what its coach says
   text(li.querySelector('.order'), mind ? mind.order ?? 'no clear answer' : 'attack closest');
-  text(li.querySelector('.by'), strays ? `Its coach says rule ${mind.counts + 1}` : `Tactics by ${roster[i].coach}`);
+  text(li.querySelector('.by'), strays ? `Its coach says rule ${mind.counts + 1}` : disarmed(mind, i) ? 'No weapon there, so it attacks' : `Tactics by ${roster[i].coach}`);
   li.querySelectorAll('.rule').forEach((row, n) => {
     row.classList.toggle('on', n === mind?.rule); row.classList.toggle('due', !!strays && n === mind.counts);
     row.lastChild.style.setProperty('--p', mind?.chances[n] ?? 0);
@@ -342,7 +347,7 @@ function showTanks(a) {
   const [title, report, answer] = $('driver').firstElementChild.children, { name } = roster[follow], mind = minds[follow];
   text(title, `${name} reads`);
   text(report, mind ? mind.asked.replace('\nRule #', '') : `Nothing yet. Its driver goes for the closest enemy until ${name} gives an order.`);
-  text(answer.lastChild, mind?.order ? `Rule ${mind.rule + 1}, ${mind.order}` : 'no clear answer'); answer.hidden = !mind;
+  text(answer.lastChild, mind?.order ? `Rule ${mind.rule + 1}, ${disarmed(mind, follow) ? 'no weapon, ' : ''}${mind.order}` : 'no clear answer'); answer.hidden = !mind;
   text($('clock'), `Round ${round}, ${Math.floor(a.t / HZ)} s`);
 }
 function notice() {

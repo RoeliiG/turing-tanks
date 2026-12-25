@@ -2,7 +2,9 @@
 
 Four language models fight each other in a tank maze. The big ones write the tactics, the small ones give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop, without the internet and without a graphics card.
 
-![Four tanks fighting in a maze, with the tactics of their coaches beside it](docs/img/hero.gif)
+![Four tanks fight in a maze, with their orders and tactics beside it. LLAMA drives to a crate, picks up a laser and hits GEMMA with it off a wall](docs/img/hero.gif)
+
+*LLAMA's coach says attack. LLAMA wants the laser instead, and gets GEMMA with it around the corner.*
 
 **[Watch a recorded match in your browser](https://roeliig.github.io/turing-tanks/)** &nbsp;·&nbsp; [How it works, explained without jargon](HOW_IT_WORKS.md) &nbsp;·&nbsp; [Run it yourself](#run-it-yourself)
 
@@ -11,23 +13,23 @@ Four language models fight each other in a tank maze. The big ones write the tac
 Language models think slowly on a laptop, and a shell crosses the maze in under five seconds. Nobody can steer a tank like that. So every tank has a team of three:
 
 - **The coach** is the big version of a language model. Before the match it writes the tactics: a handful of rules like "If my gun is empty and the closest enemy is near: hide." Its tank plays hundreds of practice rounds by them, the coach reads how it went, and writes new ones.
-- **The commander** is the small version of the same model. During the match it reads a few lines about the battle, every ⟨two⟩ seconds, and says which of its coach's rules counts now.
+- **The commander** is the small version of the same model. During the match it reads a few lines about the battle, every two seconds, and says which of its coach's rules counts now.
 - **The driver** is a small neural network. Ten times a second it presses the keys: it goes where the rule sends it, and it dodges, aims and fires on its own. Nobody showed it how. It practised for over 200 million moves and got points for what worked.
 
 The driver is the same in all four tanks. So whatever one of them does differently comes from its language model.
 
-<img src="docs/img/team.svg" width="560" alt="Coach, commander and driver of one tank. The coach, a big language model, writes the rules before the match and improves them after hundreds of practice rounds. The commander, a small language model, reads a few lines of text and says which rule counts now. The driver, a small neural network, gets 188 numbers from the maze and decides about the keys ten times a second. In two seconds a shell crosses four and a half cells.">
+<img src="docs/img/team.svg" width="560" alt="Coach, commander and driver of one tank. The coach, a big language model, writes the rules before the match and tries them out in hundreds of practice rounds. The commander, a small language model, reads a few lines of text and says which rule counts now. The driver, a small neural network, gets 188 numbers from the maze and decides about the keys ten times a second. In two seconds a shell crosses four and a half cells.">
 
 ## The four teams
 
 | Tank | Coach | Commander | Obeys its coach | Rounds won |
 |---|---|---|---|---|
-| **QWEN**, red | Qwen3 4B | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba, 0.52 GB | 92% | ⟨n⟩% |
-| **GEMMA**, blue | Gemma 3 4B | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google, 0.81 GB | 97% | ⟨n⟩% |
-| **LLAMA**, green | Llama 3.2 3B | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | 78% | ⟨n⟩% |
-| **DEEPSEEK**, purple | DeepSeek-R1 8B | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | 76% | ⟨n⟩% |
+| **QWEN**, red | Qwen3 4B | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba, 0.52 GB | 92% | 21.4% |
+| **GEMMA**, blue | Gemma 3 4B | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google, 0.81 GB | 97% | 23.5% |
+| **LLAMA**, green | Llama 3.2 3B | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | 78% | 20.8% |
+| **DEEPSEEK**, purple | DeepSeek-R1 8B | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | 76% | 24.8% |
 
-The number in a name says roughly how many billion weights a model has. "Obeys its coach" says how often the small model wants what the big one does, in all the situations that came up in 1,200 rounds of practice. "Rounds won" comes from ⟨a league of n rounds⟩.
+The number in a name says roughly how many billion weights a model has. "Obeys its coach" says how often the small model wants what the big one does, in all the situations that came up in 1,200 rounds of practice. "Rounds won" comes from [a league of 72,266 rounds](HOW_IT_WORKS.md#who-wins), and one round in ten has no winner.
 
 ### What the coaches came up with
 
@@ -51,23 +53,23 @@ They also talk. Whoever is hit, or wins, says something about it, and nobody wri
 ## What there is to see
 
 - **Four ways to play.** Every card shows the tactics of its coach, how sure the commander is about each rule, and where it ignores its coach.
-- **Shots around the corner.** Shells bounce off walls, and the drivers have learned to use that. ⟨7⟩% of their kills come off a wall.
+- **Shots around the corner.** Shells bounce off walls, and the drivers have learned to use that. 9% of their kills come off a wall.
 - **X-ray.** See what a tank sees: the road it is taking, where a shot would go right now, in which directions one would reach somebody, the nine ways out it weighs when a shell is coming, the report its commander is reading, and the neural network at work.
 - **Take the wheel.** Drive one of the tanks yourself. Its language model stays in command and gives the orders to you, in big letters on the floor. Beside your keys you see what the network would have pressed.
 - **A time machine.** Put drivers with 0, half a million, 1, 2, 4 or 10 million moves of practice into all four tanks and watch what they can do by then. At 0 they mostly shoot themselves.
 - **Slow motion.** After every round, the last kill once more. Meanwhile the commanders already study the next maze.
 
-![⟨DEEPSEEK's order, attack FALCON,⟩ stands in big letters on the floor of the maze, and a dotted line shows the way there](docs/img/drive.png)
+![DEEPSEEK's order, attack GEMMA, stands in big letters on the floor of the maze, and a dotted line shows the way there](docs/img/drive.png)
 
 *At the wheel: DEEPSEEK gives the orders, and the driver is you.*
 
-![Two tanks have shot themselves. One of them says: At least I don't try to kill myself like my opponents.](docs/img/untrained.png)
+![LLAMA and DEEPSEEK have shot themselves. LLAMA says: I am the greatest tank of all time, in the army's dictionary.](docs/img/untrained.png)
 
 *The time machine at 0 moves. LLAMA has just shot itself.*
 
 ## Run it yourself
 
-You need Windows, about ⟨5⟩ GB of free memory, [Python](https://www.python.org) and [Ollama](https://ollama.com), the free program that runs the language models. Then, in the folder of this project:
+You need Windows, about 5 GB of free memory, [Python](https://www.python.org) and [Ollama](https://ollama.com), the free program that runs the language models. Then, in the folder of this project:
 
 ```
 pip install numpy numba
@@ -105,7 +107,7 @@ python check.py                # checks that the rules still hold, after changin
 - **Time for that:** about 5 hours on the four processor cores of the laptop.
 - **A driver:** 116,746 numbers, half a megabyte.
 - **Dodging:** the driver survives 93% of the shells aimed at it, a parked tank 11%.
-- **An order** takes about ⟨n⟩ seconds (median) with the game on the screen.
+- **An order** takes 0.1 to 0.4 seconds, depending on the model. Every commander gives one about every two seconds.
 - **The coaches:** 52 tactics, each tried out in 700 to 3,700 rounds of practice. Coming up with one took between 10 seconds and three minutes.
 - **The page:** one HTML file, no framework, no libraries. Every sound is made on the spot.
 
