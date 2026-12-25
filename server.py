@@ -37,7 +37,7 @@ arena = Arena()
 lock = threading.Lock()
 turn = threading.Semaphore(1)  # one model thinks at a time, in the order they asked. All at once are far slower, every one of them.
 viewers = set()
-score = [{'wins': 0, 'kills': 0, 'own': 0, 'calls': 0, 'right': 0} for _ in ROSTER]  # right: how many of its calls were the rule that counted
+score = [{'wins': 0, 'kills': 0, 'own': 0, 'calls': 0, 'right': 0} for _ in ROSTER]  # right: how many of its calls were what its coach wants
 minds = [None] * TANKS
 known = [tactics.known()[r['name']] for r in ROSTER]  # the tactics of each commander, and the examples it learned them by
 briefings = [commander.brief(k['rules'], k['examples']) for k in known]
@@ -108,7 +108,7 @@ class Page(BaseHTTPRequestHandler):
         q = queue.Queue(HZ * 5)
         with lock:
             hello = {'type': 'hello', 'roster': [r | {'rules': k['rules'], 'league': k.get('league')} for r, k in zip(ROSTER, known)], 'setup': state['setup'], 'w': W, 'height': H, 'hz': HZ,
-                     'brains': [d.brain for d in drivers], 'stages': [d.brain['moves'] for d in stages], 'page': id(q), 'frame': state['frame'], **scene()}
+                     'brain': driver.brain, 'stages': [d.brain['moves'] for d in stages], 'page': id(q), 'frame': state['frame'], **scene()}
             viewers.add(q)
             wheel[id(q)] = None
         try:
@@ -234,9 +234,10 @@ def command(i):
                 rule = chances.index(max(chances)) if chances else None
                 if chances:
                     arena.goal[0, i] = means[rule][0]
+                right = bool(chances) and means[rule][0] == means[counts][0]  # another rule with the same order is fine
                 score[i]['calls'] += 1
-                score[i]['right'] += rule == counts
-                minds[i] = {'rule': rule, 'counts': counts, 'order': means[rule][1] if chances else None, 'chances': chances, 'ms': round(took * 1000), 'asked': told}
+                score[i]['right'] += right
+                minds[i] = {'rule': rule, 'counts': counts, 'right': right, 'order': means[rule][1] if chances else None, 'chances': chances, 'ms': round(took * 1000), 'asked': told}
                 if state['live']:  # or else it comes with the round
                     send('mind', i=i, mind=minds[i])
         while state['plan'] == this_round and (not state['live'] or time.perf_counter() - started < THINK_EVERY and valid(i)):
@@ -287,7 +288,7 @@ def wake():
 
 
 class Driver:
-    """A network trained by train.py or rivals.py, in plain numpy."""
+    """The network trained by train.py, in plain numpy."""
 
     def __init__(self, file):
         w = np.load(file)
@@ -312,39 +313,26 @@ class Driver:
         # Without any chance at all, two tanks can wait for each other around a corner until time is up.
         return np.stack([(part + 0.3 * np.random.gumbel(size=part.shape)).argmax(1) for part in heads], 1).astype(np.int64)
 
+    def scan(self, i):
+        """Everything tank i's network sees, thinks and wants, one printable character per number."""
+        return (35.5 + 45 * (1 + np.concatenate([layer[i] for layer in self.seen]).clip(-1, 1))).astype(np.uint8).tobytes().decode()
 
-def trained(name):
-    own = os.path.join(HERE, 'drivers', f'{name}.npz')  # raised under the tactics of its own coach, if there is one already
-    return Driver(own if os.path.exists(own) else os.path.join(HERE, 'driver.npz'))
 
-
-drivers = own_drivers = [trained(r['name']) for r in ROSTER]
-# What the page can put into all tanks, least practised first, and then everybody's own again. The files are the early days of a driver that started from zero
-# and stopped at 10 million moves. They are not the past of the others, which grew up in another maze and with fewer senses.
-stages = sorted(map(Driver, glob.glob(os.path.join(HERE, 'drivers', '*M.npz'))), key=lambda d: d.brain['moves']) + own_drivers[:1]
+driver = Driver(os.path.join(HERE, 'driver.npz'))
+# What the page can put into all four tanks, least practised first. The files in the repository are the early days of a second driver, which started from zero and
+# stopped at 10 million moves. They are not the past of driver.npz: that one grew up with fewer senses, so its early days cannot drive here.
+stages = sorted(map(Driver, glob.glob(os.path.join(HERE, 'drivers', '*.npz'))), key=lambda d: d.brain['moves']) + [driver]
 
 
 def change_driver(path):
-    """Puts the driver with that much practice into all tanks: /driver/<moves>"""
-    global drivers
+    """Puts the driver with that much practice into all four tanks: /driver/<moves>"""
+    global driver
     for stage in stages:
         if path == f"/driver/{stage.brain['moves']}":
             with lock:
-                drivers = own_drivers if stage is stages[-1] else [stage] * TANKS
-                send('driver', brains=[d.brain for d in drivers])
+                driver = stage
+                send('driver', brain=stage.brain)
             return True
-
-
-def think():
-    """What the four networks press now."""
-    obs, keys = arena.observe(), []
-    for i, d in enumerate(drivers):
-        keys.append(d(obs[i:i + 1])[0])
-        seen[i] = [layer[0] for layer in d.seen]
-    return np.array(keys)
-
-
-seen = [None] * TANKS  # everything that went through each network the last time
 
 
 line, line9 = np.empty((12, 2)), np.empty((9, DODGE // 2 + 1, 2))
@@ -367,12 +355,11 @@ def xray(i):
     while goal >= 0 and road[-1] != goal and len(road) < CELLS:
         road.append(int(arena.nxt[0, road[-1], goal]))
     loaded = arena.power[0, i] or shots(arena.shell[0], arena.own[0], arena.kind[0], i)[0] == 0
-    ways, until = None, seen[i][0][AT_DODGE:AT_DODGE + 9]
+    ways, until = None, driver.seen[0][i, AT_DODGE:AT_DODGE + 9]
     if until.min() < 1:
         futures(arena.v[0], arena.h[0], arena.tank[0], i, line9)
         ways = [np.round(w[:len(w) if t == 1 else int(t * DODGE) // 2 + 2], 2).tolist() for w, t in zip(line9, until)]
-    scan = (35.5 + 45 * (1 + np.concatenate(seen[i]).clip(-1, 1))).astype(np.uint8).tobytes().decode()  # one printable character per number
-    return [*arena.goal[0, i].tolist(), road, ahead_of_gun(i, 75) if loaded else None, scan, ways]
+    return [*arena.goal[0, i].tolist(), road, ahead_of_gun(i, 75) if loaded else None, driver.scan(i), ways]
 
 
 def shell_line(n):
@@ -410,7 +397,7 @@ def play_round():
                     # A dead target or a taken crate voids the order. The driver goes for the closest enemy until the next one.
                     if arena.alive[0, i] and not valid(i) and nearest_enemy(i) is not None:
                         arena.goal[0, i] = ATTACK, nearest_enemy(i)
-                wish = think()
+                wish = driver(arena.observe())
             keys, driven = wish.copy(), [seat for seat in wheel.values() if seat]
             for seat in driven:  # a person takes the place of the network, and may change keys on any tick
                 tank, held, pressed = seat
@@ -495,7 +482,7 @@ def main():
         return open_page()
     server.daemon_threads = True
     print('Getting the arena ready. The very first start takes about half a minute.', flush=True)
-    think()  # compiles the physics before anybody is watching
+    driver(arena.observe())  # compiles the physics before anybody is watching
     arena.tick(np.zeros((TANKS, 3), np.int64))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=wake, daemon=True).start()

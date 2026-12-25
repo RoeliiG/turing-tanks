@@ -8,7 +8,7 @@ You don't need to know anything about AI to read this. The first section takes a
 4. [The coach: tactics from a language model](#the-coach-tactics-from-a-language-model)
 5. [The commander: getting an order out of a text](#the-commander-getting-an-order-out-of-a-text)
 6. [The driver: what a neural network is](#the-driver-what-a-neural-network-is)
-7. [How the drivers learned](#how-the-drivers-learned)
+7. [How the driver learned](#how-the-driver-learned)
 8. [What went wrong, and what it taught](#what-went-wrong-and-what-it-taught)
 9. [How it fits on a laptop](#how-it-fits-on-a-laptop)
 10. [What you see on the screen](#what-you-see-on-the-screen)
@@ -26,7 +26,7 @@ The **commander** is a small version of the same model, small enough that all fo
 
 In two seconds a shell crosses four and a half cells of the maze. No commander could ever steer out of the way in time. That is the job of the **driver**: a small neural network that looks at the battle ten times a second and presses the keys. Nobody programmed it to aim, to dodge or to shoot off a wall. It began by pressing random keys, got points when things went well, lost points when they didn't, and practised for over 200 million moves. The rest it worked out on its own.
 
-The game, the points and the practice are the same for all four. What differs is what the language models make of them.
+The game is the same for all four tanks, and so is the driver. Whatever one of them does differently comes from its language model.
 
 ## The game
 
@@ -93,23 +93,52 @@ The coach cannot write anything that is not a rule. A language model writes [one
 
 ### Practice
 
-Then the tactics are put to the test: about 700 rounds of the real game, without a picture, in ⟨a minute⟩. The opponents are a few sparring partners and the best tactics that the other coaches have come up with so far. Afterwards the coach reads this:
+Then the tactics are put to the test: about 900 rounds of the real game, without a picture. The opponents are a few sparring partners and the best tactics that the other coaches have come up with so far. Before a coach writes the next ones, it reads two things. The first is a scouting report about 30 experiments, and the second is how its best tactics did, rule by rule. This is from DEEPSEEK's:
 
 ```
-⟨a real report⟩
+WHAT PRACTICE HAS SHOWN. In each of these experiments a tank had one single rule and attacked the
+closest enemy otherwise. Without any rule it won 23% of the rounds. With one rule, by situation:
+...
+- only one enemy is left: attack an enemy that cannot shoot 22%, get the closest weapon 22%, hide 12%
+- all three enemies are left: attack an enemy that cannot shoot 21%, get the closest weapon 21%, hide 26%
+
+YOUR BEST TACTICS SO FAR, won 25.9% of the rounds
+...
+3. If the closest enemy is far: hide. (in force 55% of the time: destroys 0.1 tanks a minute, is
+   destroyed 0.7 times a minute)
+4. Otherwise: attack the closest enemy. (in force 17% of the time: destroys 5.4 tanks a minute, is
+   destroyed 6.3 times a minute)
 ```
 
-It writes down what it thinks about that, and then its next tactics. After ⟨n⟩ sessions the best ones it ever had go into the match.
+It writes down what it thinks about that, and then its next tactics. After four sessions, the best ones it ever had went into the match. Rules that change nothing are struck out first, because coaches like to write three in a row that all say "attack the closest enemy".
+
+### What they came up with
+
+| QWEN | GEMMA |
+|---|---|
+| 1. If my gun is empty and the closest enemy can shoot: hide.<br>2. If my gun is empty and a weapon is nearby: get the closest weapon.<br>3. Otherwise: attack the closest enemy. | 1. If my gun is empty and a weapon is nearby: get the closest weapon.<br>2. If my gun is empty: hide.<br>3. Otherwise: attack the closest enemy. |
+
+| LLAMA | DEEPSEEK |
+|---|---|
+| 1. If a weapon is nearby and the closest enemy is far: get the closest weapon.<br>2. If my gun is empty and the closest enemy can shoot: hide.<br>3. Otherwise: attack the closest enemy. | 1. If my gun is empty and the closest enemy can shoot: hide.<br>2. If only one enemy is left: attack the closest enemy.<br>3. If the closest enemy is far: hide.<br>4. Otherwise: attack the closest enemy. |
+
+Three of them had the same thought: don't fight with an empty gun. DEEPSEEK, the biggest of the four, had another one on top. Keep your distance, let the others shoot each other, and only hunt the last one. ⟨In the league its tank destroys n others a round, the rest n to n, and it still wins the most.⟩
 
 ### Are they any good?
 
-Anybody can write rules. So there is a fifth coach in every session, and it rolls dice. It gets the same number of tries, and its best ones count too. A coach that can't beat the dice hasn't understood anything.
+Anybody can write rules. So there is a fifth coach, and it rolls dice. It gets as many tries as the others, its tactics go through the same practice, and its best ones count too. A coach that can't beat the dice hasn't understood anything.
 
-⟨result⟩
+The dice won. Was that luck? To find out, nine more dice got 14 rolls each, which is how many tries DEEPSEEK had. Then the best of everybody met in new games:
+
+⟨table: who, rounds won⟩
+
+⟨So three of the four coaches are no better than dice. Only DEEPSEEK can keep up with the luckiest ones.⟩
+
+How can dice be so good at this? Because the practice does the real work. If you try 14 things and keep the best one, you get far without understanding anything. That is no trick, by the way. It is how [the driver learned](#how-the-driver-learned) to drive.
 
 ### How many tactics are there?
 
-One or two out of ten conditions and one of four orders make 220 different rules, and one that always counts makes four more. That gives 224 × 224 = 50,176 ways to write two rules in a row, and more than 126 million million ways to write six. Trying them all out is not an option. You need an idea.
+One or two out of ten conditions and one of four orders make 220 different rules, and one that always counts makes four more. That gives 224 × 224 = 50,176 ways to write two rules in a row, and more than 126 million million ways to write six. Trying them all out is not an option. You need an idea, or luck.
 
 ## The commander: getting an order out of a text
 
@@ -121,7 +150,7 @@ That is all it does. Everything a chatbot can do grows out of it. And it means t
 
 ### The text
 
-Every question begins with the same page: what the job is, the rules of its coach, and sixteen worked examples. It starts like this:
+Every question begins with the same page: what the job is, the rules of its coach, and 24 worked examples. It starts like this:
 
 ```
 ⟨the real beginning, with the rules of one coach and one example⟩
@@ -148,9 +177,9 @@ Reading the odds is quicker than waiting for a written answer, because a single 
 
 ### Does it obey?
 
-Not always. It is a very small model, and reading four lines and drawing the right conclusion is work for it. In a test with 40 questions for every rule, about situations it had never seen, ⟨numbers⟩.
+Not always. It is a very small model, and reading three or four lines and drawing the right conclusion is work for it. After its practice, every commander was asked about all the situations that had come up in 64 matches. ⟨QWEN's tank does what its coach wants in n% of them, GEMMA's in n%, LLAMA's in n% and DEEPSEEK's in n%.⟩
 
-You can watch that. When a commander picks another rule than the one that counts, its card says so, and at the bottom stands how often it has obeyed so far. That is part of the contest too: good tactics are worth little when nobody follows them.
+You can watch that. When a commander wants something else than its coach, its card says so, and at the bottom stands how often it has obeyed so far. That is part of the contest too: good tactics are worth little when nobody follows them.
 
 Trying out another model means changing one line in `commander.py`.
 
@@ -236,7 +265,7 @@ A tap turns the tank by 8 degrees instead of 25. That is what aiming takes.
 
 A language model is a neural network too, by the way, only a far bigger one of a different build. The smallest commander, QWEN, has about 750 million weights. That is more than six thousand times as many as a driver has.
 
-## How the drivers learned
+## How the driver learned
 
 A new driver starts with random weights, and that is how it drives. In the first 100,000 moves, four out of five tanks that die have shot themselves, and a round is over after five seconds.
 
@@ -282,13 +311,9 @@ One move is a tenth of a second at the keys. 203 million moves are 234 days of d
 
 The game changed twice on the way, and the driver never had to start all over. After 121 million moves it grew from four tanks to six, so the driver got a bigger brain: more senses and more neurons, connected with weights of zero. Zero means "I don't care", so on its first day the bigger network drove exactly like the small one. Then it learned to use its new parts. When the game went back to four tanks, the senses for the two farthest enemies were simply cut out. It didn't mind: a tank that isn't there looks just like one that has already been hit.
 
-### Four drivers out of one
+### One driver for all
 
-Up to this point there is one driver, and it has learned to follow any order. Now it is copied three times. Each copy practises on for its own team, by the tactics of its own coach: ⟨n⟩ million moves each, all four at the same time and in the same games.
-
-The commanders are too slow to take part in millions of moves, so the program stands in for them, mistakes included. The test above shows how often each commander mixes up which rules, and in practice it happens just as often. So a driver learns to live with the commander it will really get.
-
-They get the same points for the same things. But a driver whose coach likes to hide spends its days hiding, and one whose coach always attacks is always in a fight. ⟨what became of it⟩
+All four tanks have the very same driver. That is on purpose. If each had its own, nobody could tell whether a tank wins because of its language model or because of the network at the keys. This way, whatever differs comes from the coach and the commander.
 
 ### Go back in time
 
@@ -304,7 +329,7 @@ These stages belong to a second driver, which started from zero when the game ha
 
 ## What went wrong, and what it taught
 
-Most of the work was seeing something odd and finding out why. Eight examples.
+Most of the work was seeing something odd and finding out why. Nine examples.
 
 ### Six models, and no idea
 
@@ -314,9 +339,17 @@ You couldn't. So the rules had to go, and every model should decide for itself. 
 
 The next idea: a bigger version of each model decides what its driver gets points for, and so shapes its character. A trial with six made-up characters, from a daredevil to a coward, ran for 20 minutes. All of them still drove much the same.
 
-The third idea held. With one and the same driver, the best of 160 tactics won 36 of 100 rounds and the worst 11. Tactics decide a lot, and big language models can write them. That is where the coaches come from. Two of the six models had to leave, because four teams that play well are better than six that don't.
+The third idea held. With one and the same driver, the best of 128 rolled tactics won 25 of 100 rounds and the worst 9. So tactics do matter, and big language models can write them. That is where the coaches come from. Two of the six models had to leave, because four teams that play well are better than six that don't.
 
 *Lesson: test the idea before you build it. Two out of three were wrong.*
+
+### The coaches and the dice
+
+At first a coach only read how many rounds its tactics had won. It threw them away and wrote new ones, every time. LLAMA went from 23 to 25 to 27% in three sessions, and that looked a lot like learning.
+
+It wasn't. 27% after a few hundred rounds can just as well be 23% and some luck, and the dice had lucky sessions too. So the coaches got more to work with. First the numbers for every single rule: nothing changed. Then they were asked to change only one thing at a time, and some of them proposed the same change ten times in a row. Then they got the scouting report. It says in plain words that hiding pays while all three enemies are left. None of them used that. It is the very rule with which the dice won.
+
+*Lesson: always let dice play along. Without them we would have been proud of our coaches.*
 
 ### The four cowards
 
@@ -348,7 +381,7 @@ The reason was a tie. When two enemies were equally far away, every tank picked 
 
 At first the models got a list of all enemies and weapons with their distances, and clear instructions on how to choose. In a test with about 40 real situations each, the four models gave the right order in only 16 to 29% of the cases. QWEN said "hide" every single time. The other three wanted a weapon in two cases out of three, though it was hardly ever right. Finding the smallest number in a list was too much for them.
 
-So the program now does the comparing and hands over finished roles, "Closest enemy" and "Weapon nearby". The chat became a text to carry on. The examples became the real teachers, and they matter more than one would like: sets of examples that look equally good to a person made the difference between 79% and 91%. That is why every commander now tries out six sets and keeps the one with which it makes the fewest mistakes.
+So the program now does the comparing and hands over finished roles, "Closest enemy" and "Weapon nearby". The chat became a text to carry on. The examples became the real teachers, and they matter more than one would like: sets of examples that look equally good to a person made the difference between 79% and 91%. That is why every commander now tries out ten sets and keeps the one with which it makes the fewest mistakes.
 
 *Lesson: with small models, show, don't tell. And measure, because you can't see which examples are good.*
 
@@ -407,7 +440,7 @@ The internet is needed once, to download the models. After that you can pull the
 Half of it. The language model decides what to go for. The driving, dodging and shooting is done by a second, much smaller network that was trained for exactly this game.
 
 **"What was trained here?"**
-The drivers, from random numbers, on the laptop. The language models were not trained. They are used as published. The coaches do get better from session to session, but only because they read how the last one went.
+The driver, from random numbers, on the laptop. The language models were not trained. They are used as published. The coaches only read how their last tactics did, and the commanders only got examples.
 
 **"Which model is the best?"**
 At chess, at poems or at your homework? This game can't tell you. At this game: ⟨the league⟩. A single round still depends a lot on luck, so watch more than one.
@@ -446,8 +479,9 @@ It gets help. The game calculates for it where shells are going to fly. In retur
 | the rules: driving, walls, shells, weapons | `tick()` in [sim.py](sim.py) |
 | the 188 senses | `observe()` in [sim.py](sim.py) |
 | the points | `advance()` and `progress()` in [sim.py](sim.py) |
-| the training loop | `main()` in [train.py](train.py), and in [rivals.py](rivals.py) for the four drivers |
-| what the coaches are told | `BRIEF` and `ask()` in [coach.py](coach.py) |
+| the training loop | `main()` in [train.py](train.py) |
+| what the coaches are told | `BRIEF`, `scout()` and `ask()` in [coach.py](coach.py) |
+| how a commander finds its examples | `drill()` in [coach.py](coach.py) |
 | how a rule is found and carried out | `facts()` and `command()` in [sim.py](sim.py) |
 | what the commanders are told | `brief()` and `look()` in [commander.py](commander.py) |
 | how an order is read from the odds | `ask()` and `likely()` in [commander.py](commander.py) |

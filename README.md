@@ -1,6 +1,6 @@
 # Turing Tanks
 
-Four language models fight each other in a tank maze. The big ones write the tactics, the small ones give the orders, and neural networks that taught themselves to drive press the keys. All of it runs on one laptop, without the internet and without a graphics card.
+Four language models fight each other in a tank maze. The big ones write the tactics, the small ones give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop, without the internet and without a graphics card.
 
 ![Four tanks fighting in a maze, with the tactics of their coaches beside it](docs/img/hero.gif)
 
@@ -10,11 +10,11 @@ Four language models fight each other in a tank maze. The big ones write the tac
 
 Language models think slowly on a laptop, and a shell crosses the maze in under five seconds. Nobody can steer a tank like that. So every tank has a team of three:
 
-- **The coach** is the big version of a language model. Before the match it writes the tactics: a handful of rules like "If my gun is empty and the closest enemy is near: hide." Its tank plays hundreds of practice rounds by them, the coach reads how it went, and writes better ones.
+- **The coach** is the big version of a language model. Before the match it writes the tactics: a handful of rules like "If my gun is empty and the closest enemy is near: hide." Its tank plays hundreds of practice rounds by them, the coach reads how it went, and writes new ones.
 - **The commander** is the small version of the same model. During the match it reads a few lines about the battle, every ⟨two⟩ seconds, and says which of its coach's rules counts now.
-- **The driver** is a small neural network. Ten times a second it presses the keys: it goes where the rule sends it, and it dodges, aims and fires on its own. Nobody showed it how. It practised for over 200 million moves and got points for what worked, and then ⟨n⟩ million more under the tactics of its own coach.
+- **The driver** is a small neural network. Ten times a second it presses the keys: it goes where the rule sends it, and it dodges, aims and fires on its own. Nobody showed it how. It practised for over 200 million moves and got points for what worked.
 
-The game, the points and the practice are the same for all four. What differs is what the models make of them.
+The driver is the same in all four tanks. So whatever one of them does differently comes from its language model.
 
 <img src="docs/img/team.svg" width="560" alt="Coach, commander and driver of one tank. The coach, a big language model, writes the rules before the match and improves them after hundreds of practice rounds. The commander, a small language model, reads a few lines of text and says which rule counts now. The driver, a small neural network, gets 188 numbers from the maze and decides about the keys ten times a second. In two seconds a shell crosses four and a half cells.">
 
@@ -27,11 +27,18 @@ The game, the points and the practice are the same for all four. What differs is
 | **LLAMA**, green | Llama 3.2 3B | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | ⟨n⟩% | ⟨n⟩% |
 | **DEEPSEEK**, purple | DeepSeek-R1 8B | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | ⟨n⟩% | ⟨n⟩% |
 
-The number in a name says roughly how many billion weights a model has. "Obeys its coach" is a test with 40 questions for every rule, about situations the commander had never seen. "Rounds won" comes from ⟨a league of n rounds⟩.
+The number in a name says roughly how many billion weights a model has. "Obeys its coach" says how often the small model wants what the big one does, in all the situations that came up in 1,200 rounds of practice. "Rounds won" comes from ⟨a league of n rounds⟩.
 
 ### What the coaches came up with
 
-⟨the tactics of all four, in their own words, and what the dice reached⟩
+| | |
+|---|---|
+| **QWEN** | 1. If my gun is empty and the closest enemy can shoot: hide.<br>2. If my gun is empty and a weapon is nearby: get the closest weapon.<br>3. Otherwise: attack the closest enemy. |
+| **GEMMA** | 1. If my gun is empty and a weapon is nearby: get the closest weapon.<br>2. If my gun is empty: hide.<br>3. Otherwise: attack the closest enemy. |
+| **LLAMA** | 1. If a weapon is nearby and the closest enemy is far: get the closest weapon.<br>2. If my gun is empty and the closest enemy can shoot: hide.<br>3. Otherwise: attack the closest enemy. |
+| **DEEPSEEK** | 1. If my gun is empty and the closest enemy can shoot: hide.<br>2. If only one enemy is left: attack the closest enemy.<br>3. If the closest enemy is far: hide.<br>4. Otherwise: attack the closest enemy. |
+
+Is that any good? To find out, there was a fifth coach: dice. They rolled as many tactics as the others wrote, and played the same practice rounds. ⟨The result.⟩ [The whole story.](HOW_IT_WORKS.md#are-they-any-good)
 
 They also talk. Whoever is hit, or wins, says something about it, and nobody writes these lines for them. From test matches:
 
@@ -45,7 +52,7 @@ They also talk. Whoever is hit, or wins, says something about it, and nobody wri
 
 - **Four ways to play.** Every card shows the tactics of its coach, how sure the commander is about each rule, and where it ignores its coach.
 - **Shots around the corner.** Shells bounce off walls, and the drivers have learned to use that. ⟨7⟩% of their kills come off a wall.
-- **X-ray.** See what a tank sees: the road it is taking, where a shot would go right now, in which directions one would reach somebody, the nine ways out it weighs when a shell is coming, the report its commander is reading, and its neural network at work.
+- **X-ray.** See what a tank sees: the road it is taking, where a shot would go right now, in which directions one would reach somebody, the nine ways out it weighs when a shell is coming, the report its commander is reading, and the neural network at work.
 - **Take the wheel.** Drive one of the tanks yourself. Its language model stays in command and gives the orders to you, in big letters on the floor. Beside your keys you see what the network would have pressed.
 - **A time machine.** Put drivers with 0, half a million, 1, 2, 4 or 10 million moves of practice into all four tanks and watch what they can do by then. At 0 they mostly shoot themselves.
 - **Slow motion.** After every round, the last kill once more. Meanwhile the commanders already study the next maze.
@@ -86,10 +93,9 @@ To train a driver of your own, `pip install torch` as well:
 ```
 python train.py 180            # three hours from random numbers to a new driver, replaces driver.npz
 python train.py 60 --resume    # one more hour for the driver you have
-python coach.py 4              # the coaches write tactics, practise and improve them, four times (they need another 13 GB)
+python coach.py 1              # one more session in which the coaches and the dice write tactics and practise (needs another 13 GB)
 python coach.py drill          # the commanders learn the best tactics of their coach
-python rivals.py 60 drivers    # one more hour for the four drivers, each under its own coach
-python coach.py league         # thousands of rounds between the four teams, with the mistakes that each commander makes
+python coach.py league         # thousands of rounds between the four, with the mistakes that each commander makes
 python check.py                # checks that the rules still hold, after changing them
 ```
 
@@ -100,12 +106,12 @@ python check.py                # checks that the rules still hold, after changin
 - **A driver:** 116,746 numbers, half a megabyte.
 - **Dodging:** the driver survives 93% of the shells aimed at it, a parked tank 11%.
 - **An order** takes about ⟨n⟩ seconds (median) with the game on the screen.
-- **The coaches:** ⟨n sessions, n rounds of practice⟩.
+- **The coaches:** 52 tactics, tested in 79,000 rounds of practice together with 15 from the dice.
 - **The page:** one HTML file, no framework, no libraries. Every sound is made on the spot.
 
 <img src="docs/img/learning.svg" width="560" alt="How good the driver was after how much practice: from 0 points with random keys to 600 after 10 million moves and 850 after 203 million">
 
-What went wrong on the way is the best part of the story: tanks that rammed each other, a seat that won too often, six models without an idea, four tanks that all hid. [Read it here.](HOW_IT_WORKS.md#what-went-wrong-and-what-it-taught)
+What went wrong on the way is the best part of the story: tanks that rammed each other, a seat that won too often, six models without an idea, and coaches that lost to dice. [Read it here.](HOW_IT_WORKS.md#what-went-wrong-and-what-it-taught)
 
 ## What it is not
 
@@ -120,11 +126,10 @@ What went wrong on the way is the best part of the story: tanks that rammed each
 |---|---|
 | [HOW_IT_WORKS.md](HOW_IT_WORKS.md) | the whole project explained for people who have never heard of a neural network |
 | [sim.py](sim.py) | the rules, the senses of the drivers and the points they learn from |
-| [train.py](train.py) | the training of the first driver |
+| [train.py](train.py) | the training of the driver |
 | [coach.py](coach.py), [coaches.json](coaches.json) | the coaches and their practice, and everything they wrote |
 | [tactics.py](tactics.py), [tactics.json](tactics.json) | the language of the tactics, and the ones they play by |
-| [rivals.py](rivals.py) | the training of the four drivers, each under its own coach |
-| [driver.npz](driver.npz), [drivers/](drivers) | the driver they all come from, the four themselves, and drivers with less practice for the time machine |
+| [driver.npz](driver.npz), [drivers/](drivers) | the driver, and others with less practice for the time machine |
 | [commander.py](commander.py) | what the commanders are told, and how an order is read from their answer |
 | [server.py](server.py) | runs a match and streams it to the page |
 | [docs/index.html](docs/index.html) | the page |
