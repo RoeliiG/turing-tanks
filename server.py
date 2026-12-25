@@ -22,7 +22,7 @@ import numpy as np
 
 import commander
 import tactics
-from commander import OLLAMA, ROSTER, WEAPONS
+from commander import OLLAMA, ROSTER
 from sim import (AFTER, AT_DODGE, ATTACK, BOMB, CAN_FIRE, CELLS, DODGE, H, HOMING, HOMING_AFTER, HOMING_LIFE, HZ, KINDS, LASER, MUZZLE, NONE, ROUND, SHARD,
                  SHELL_LIFE, SHELL_V, STEP, TANKS, W, Arena, cell_of, corners, futures, goal_cell, shots, steer, way)
 
@@ -159,6 +159,7 @@ def start_ollama():
         raise RuntimeError('Ollama is not installed. Get it free from ollama.com')
     process = subprocess.Popen([exe, 'serve'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={
         **os.environ, 'OLLAMA_HOST': OLLAMA.split('//')[1], 'OLLAMA_MAX_LOADED_MODELS': str(len(ROSTER)), 'OLLAMA_NUM_PARALLEL': '1', 'OLLAMA_KEEP_ALIVE': '30m',
+        'OLLAMA_NOPRUNE': '1',  # or it throws away every download that is not finished, its own and those of the desktop app
         'LLAMA_ARG_SWA_FULL': '1',  # without it Gemma re-reads its whole prompt every time, 10 times slower
     })
     tie(process)

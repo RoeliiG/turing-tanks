@@ -44,6 +44,8 @@ def main(minutes, folder):
     def save():
         for name, net, m in zip(plans, nets, moves):
             file = os.path.join(folder, f'{name}.npz')
+            if not all(v.isfinite().all() for v in net.state_dict().values()):
+                sys.exit(f'The driver of {name} is broken. Its file still holds the last good one.')
             np.savez(file + '.tmp.npz', moves=m, **{k: v.numpy() for k, v in net.state_dict().items()})
             os.replace(file + '.tmp.npz', file)
 
@@ -88,7 +90,7 @@ def main(minutes, folder):
                         heads = net.heads(seen)
                         new = sum(lp.gather(-1, pressed[:, n:n + 1])[:, 0] for n, lp in enumerate(heads))
                         a = edge[pick]
-                        a = (a - a.mean()) / (a.std() + 1e-8)
+                        a = (a - a.mean()) / (a.std(unbiased=False) + 1e-8)  # the last batch can be a single move, and that has no other spread
                         ratio = (new - logp[pick]).exp()
                         loss = loss - torch.min(ratio * a, ratio.clamp(1 - CLIP, 1 + CLIP) * a).mean() + entropy * sum((lp.exp() * lp).sum(-1) for lp in heads).mean()
                     opt.zero_grad()

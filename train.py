@@ -173,7 +173,7 @@ def main(minutes, resume):
                 new = sum(lp.gather(-1, pressed[:, n:n + 1])[:, 0] for n, lp in enumerate(heads))
                 spread = -sum((lp.exp() * lp).sum(-1) for lp in heads).mean()
                 a = adv[pick]
-                a = (a - a.mean()) / (a.std() + 1e-8)
+                a = (a - a.mean()) / (a.std(unbiased=False) + 1e-8)  # the last batch can be a single move, and that has no other spread
                 ratio = (new - logp[pick]).exp()
                 loss = (-torch.min(ratio * a, ratio.clamp(1 - CLIP, 1 + CLIP) * a).mean()
                         + 0.5 * (net.v(seen)[:, 0] - goal[pick]).pow(2).mean() - entropy * spread)
