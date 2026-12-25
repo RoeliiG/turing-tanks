@@ -58,8 +58,13 @@ SCHEMA = {'type': 'object', 'required': ['observation', 'idea', 'rules'], 'prope
     'observation': SENTENCE, 'idea': SENTENCE,
     'rules': {'type': 'array', 'minItems': 2, 'maxItems': RULES - 1, 'items': {'type': 'object', 'required': [*RULE], 'properties': RULE}}}}
 KINDS = ['new rule', 'replace rule', 'remove rule']
-CHANGE = {'type': 'object', 'required': ['why', 'change', 'number', *RULE], 'properties': {
-    'why': SENTENCE, 'change': {'type': 'string', 'enum': KINDS}, 'number': {'type': 'string', 'enum': [str(n + 1) for n in range(RULES)]}, **RULE}}
+
+
+def change(count):
+    """What a coach can answer when its tactics have this many rules: with six and the last one there is no room for another."""
+    full = count == RULES
+    return {'type': 'object', 'required': ['why', 'change', 'number', *RULE], 'properties': {
+        'why': SENTENCE, 'change': {'type': 'string', 'enum': KINDS[full:]}, 'number': {'type': 'string', 'enum': [str(n + 1) for n in range(count - full)]}, **RULE}}
 
 
 def load(file=DRIVER):
@@ -129,8 +134,9 @@ def result(s):
     return f"won {100 * share(s):.1f}% of the rounds\n" + '\n'.join(rows)
 
 
-def ask(model, tries, seed, heat):
-    """The first tactics of a coach, and from then on one change at a time to its best ones. Returns what it thinks, the tactics, and what it has changed."""
+def ask(model, tries, today, seed, heat):
+    """The first tactics of a coach, and from then on one change at a time to its best ones. today: what it has already proposed in this session.
+    Returns what it thinks, the tactics, and what it has changed."""
     if tries:
         top, tried = best(tries), [s for s in tries if 'change' in s]
         gain = lambda s: 100 * (share(s) - share(tries[s['base']]))
@@ -138,11 +144,12 @@ def ask(model, tries, seed, heat):
                 + ('CHANGES YOU HAVE TRIED SO FAR:\n' + '\n'.join(f"- {s['change']} {100 * share(tries[s['base']]):.1f}% before, {100 * share(s):.1f}% after: "
                    + ('better' if gain(s) > 1.5 else 'worse' if gain(s) < -1.5 else 'no real difference') for s in tried[-14:]) + '\n\n' if tried else '')
                 + 'Now propose ONE change to your best tactics. Look at the numbers: under which rule is your tank destroyed most often, and what should it do instead in such a situation? '
-                  'A new rule takes the number you give it, and the rules from there on move down. Do not repeat a change that you have tried.\n'
-                  'First one short sentence that says why, then the change.')
+                + ('You have six rules and cannot have more, so replace or remove one. ' if len(lines(top['tactic'])) == RULES else 'A new rule takes the number you give it, and the rules from there on move down. ')
+                + 'Do not repeat a change that you have tried.\nFirst one short sentence that says why, then the change.'
+                + ('\nThese you have already proposed today, so propose something else:\n' + '\n'.join(f'- {c}' for c in today) if today else ''))
     else:
         text = BRIEF + '\nFirst one short sentence with your observation, then one short sentence with your idea, then the rules.'
-    path, body = '/api/chat', {'model': model, 'messages': [{'role': 'user', 'content': text}], 'stream': False, 'format': CHANGE if tries else SCHEMA, 'keep_alive': '5m',
+    path, body = '/api/chat', {'model': model, 'messages': [{'role': 'user', 'content': text}], 'stream': False, 'format': change(len(lines(top['tactic']))) if tries else SCHEMA, 'keep_alive': '5m',
                                'options': {'num_ctx': 4096, 'num_thread': 4, 'temperature': heat, 'seed': seed, 'num_predict': 700}}
     if model.startswith('qwen3'):
         body['think'] = False
@@ -188,19 +195,20 @@ def practice(tactics, partners, decisions=DECISIONS):
 
 def hand_in(name, tries):
     """The proposals of this coach for a session, together with what it thinks. A coach that repeats itself gets a little more imagination."""
-    new, old = [], {say(s['tactic']) for s in tries}
+    new, today, old = [], [], {say(s['tactic']) for s in tries}
     for attempt in range(3 * MANY if name == DICE else 2 * MANY):
         began = time.time()
         try:
-            thoughts, tactic, change = roll(tries) if name == DICE else ask(COACHES[name], tries, 100 * len(tries) + attempt, 0.7 + 0.05 * attempt)
+            thoughts, tactic, what = roll(tries) if name == DICE else ask(COACHES[name], tries, today, 100 * len(tries) + attempt, 0.7 + 0.05 * attempt)
         except (ValueError, KeyError) as problem:  # the answer broke off in the middle
             print(f'  {name}: unusable answer, {problem}', flush=True)
             continue
+        today.append(what)
         if say(tactic) in old:
-            print(f'  {name}: the same tactics again', flush=True)
+            print(f'  {name}: known already. {what}', flush=True)
             continue
         old.add(say(tactic))
-        new.append({'thoughts': thoughts, 'tactic': tactic, 'seconds': round(time.time() - began)} | ({'change': change, 'base': tries.index(best(tries))} if tries else {}))
+        new.append({'thoughts': thoughts, 'tactic': tactic, 'seconds': round(time.time() - began)} | ({'change': what, 'base': tries.index(best(tries))} if tries else {}))
         if len(new) == MANY:
             break
     if name != DICE:
