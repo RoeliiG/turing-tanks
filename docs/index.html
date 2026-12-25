@@ -51,6 +51,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 h2 { font-size: 1.28em; line-height: 1.1; margin-bottom: 2px; }
 #driver p { line-height: 1.18; color: #cbb06a; white-space: pre-line; }
 #driver b { font: italic 800 1.2em/1 Display, sans-serif; color: var(--page); }
+#driver p + p { margin-top: 3px; }
 #brain { flex: 1; min-width: 0; height: 100%; }
 #driver figure { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 #driver figure canvas { width: 100%; min-height: 0; }
@@ -92,7 +93,9 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
 .rule.on { color: var(--ink); }
 .rule.on i { height: .28em; background-image: linear-gradient(var(--ink), var(--ink)); }
 .rule.due > :first-child { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-@container (max-height: 330px) { .rule:not(.on) .when { display: none; } .rule b { grid-column: 2; } }
+.rule b { grid-column: 2; }
+@container (max-height: 330px) { .book:has(.rule:nth-last-of-type(4)) .rule:not(.on) .when { display: none; } } /* room for the conditions of three rules, not of four */
+@container (max-height: 275px) { .rule:not(.on) .when { display: none; } }
 .end { grid-area: mind; align-self: center; }
 .fate { display: block; font: italic 800 1.28em/1.15 Display, sans-serif; text-wrap: balance; }
 .card q { display: block; margin-top: .2em; font-size: clamp(1em, 86 * var(--h) / sqrt(var(--n)), 2em); line-height: 1.2; text-wrap: pretty; } /* the shorter, the louder */
@@ -140,6 +143,7 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
   .card svg { width: 3.4em; }
   .card { grid: "name wins" auto "model wins" auto "mind mind" 1fr "facts tank" auto / minmax(0, 1fr) auto; min-height: 190px; }
   .facts { display: grid; }
+  .league { white-space: normal; }
 }
 </style>
 </head>
@@ -297,7 +301,7 @@ function build() {
   $('fighters').innerHTML = roster.map((r, i) => `<li><button class="card" style="fill:${COLORS[i]};--dark:${DARK[i]}">${TANK}
     <span class="name">${r.name}</span><span class="wins"></span><span class="model">${r.label}</span>
     <span class="book"><span class="order"></span><span class="by"></span>${r.rules.map(([a, b, then], n) => `<span class="rule"><span>${n + 1}</span><span class="when">${[...new Set([a, b])].filter(Boolean).map((c) => WHEN[c]).join(', ') || (n ? 'otherwise' : 'always')}</span><b>${THEN[then]}</b><i></i></span>`).join('')}</span><span class="end"><span class="fate"></span><q></q></span>
-    <span class="facts"><span></span><span></span>${r.league ? `<span class="league">won ${Math.round(r.league.won * 100)}% of ${r.league.rounds.toLocaleString('en')} test rounds</span>` : ''}</span></button></li>`).join('');
+    <span class="facts"><span></span><span></span>${r.league ? `<span class="league">won ${(r.league.won * 100).toFixed(1)}% of ${r.league.rounds.toLocaleString('en')} test rounds</span>` : ''}</span></button></li>`).join('');
   rows().forEach((li, i) => { li.firstChild.onclick = () => { picked = follow = i; drawBrain(); }; });
 }
 const rows = () => [...$('fighters').children];
@@ -348,7 +352,7 @@ function notice() {
   text(aside, told ? told.aside : over && !lost && !paused ? verdict() : '');
   $('notice').hidden = !news.textContent;
   $('notice').classList.toggle('high', told ? told.y > H / 2 : !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
-  text($('pitch').firstChild, setup ? `${setup}.${setup.includes('. ') ? '' : ' A tank without orders goes for the closest enemy.'}` : tape ? 'Four language models give the orders, each by the tactics of its own coach. A self-taught neural network drives and shoots.' : net ? `Four language models on this laptop give the orders, each by the tactics of its own coach. A neural network that ${net.moves ? `taught itself over ${millions(net.moves)} million moves` : 'has not learned anything yet'} drives, dodges and shoots.` : '');
+  text($('pitch').firstChild, setup ? `${setup}.${setup.includes('. ') ? '' : ' A tank without orders goes for the closest enemy.'}` : tape ? "Four language models give the orders, by their coaches' tactics. A self-taught neural network does the driving." : net ? `Four language models on this laptop give the orders, by their coaches' tactics. A neural network${net.moves ? `, self-taught in ${millions(net.moves)} million moves,` : ' that has not learned anything yet'} does the driving.` : '');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.

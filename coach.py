@@ -297,7 +297,7 @@ def store(learned):
     os.replace(FILE + '.tmp', FILE)
 
 
-def league(decisions=2 * DECISIONS):
+def league(decisions=10 * DECISIONS):  # 72,000 rounds, or the first two cannot be told apart
     learned = known()
     teams = [learned[r['name']] for r in commander.ROSTER]
     who = np.random.random((GAMES, TANKS)).argsort(1)

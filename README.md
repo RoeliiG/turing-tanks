@@ -22,10 +22,10 @@ The driver is the same in all four tanks. So whatever one of them does different
 
 | Tank | Coach | Commander | Obeys its coach | Rounds won |
 |---|---|---|---|---|
-| **QWEN**, red | Qwen3 4B | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba, 0.52 GB | ⟨n⟩% | ⟨n⟩% |
-| **GEMMA**, blue | Gemma 3 4B | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google, 0.81 GB | ⟨n⟩% | ⟨n⟩% |
-| **LLAMA**, green | Llama 3.2 3B | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | ⟨n⟩% | ⟨n⟩% |
-| **DEEPSEEK**, purple | DeepSeek-R1 8B | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | ⟨n⟩% | ⟨n⟩% |
+| **QWEN**, red | Qwen3 4B | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba, 0.52 GB | 92% | ⟨n⟩% |
+| **GEMMA**, blue | Gemma 3 4B | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google, 0.81 GB | 97% | ⟨n⟩% |
+| **LLAMA**, green | Llama 3.2 3B | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | 78% | ⟨n⟩% |
+| **DEEPSEEK**, purple | DeepSeek-R1 8B | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | 76% | ⟨n⟩% |
 
 The number in a name says roughly how many billion weights a model has. "Obeys its coach" says how often the small model wants what the big one does, in all the situations that came up in 1,200 rounds of practice. "Rounds won" comes from ⟨a league of n rounds⟩.
 
@@ -38,7 +38,7 @@ The number in a name says roughly how many billion weights a model has. "Obeys i
 | **LLAMA** | 1. If a weapon is nearby and the closest enemy is far: get the closest weapon.<br>2. If my gun is empty and the closest enemy can shoot: hide.<br>3. Otherwise: attack the closest enemy. |
 | **DEEPSEEK** | 1. If my gun is empty and the closest enemy can shoot: hide.<br>2. If only one enemy is left: attack the closest enemy.<br>3. If the closest enemy is far: hide.<br>4. Otherwise: attack the closest enemy. |
 
-Is that any good? To find out, there was a fifth coach: dice. They rolled as many tactics as the others wrote, and played the same practice rounds. ⟨The result.⟩ [The whole story.](HOW_IT_WORKS.md#are-they-any-good)
+Is that any good? To find out, there was a fifth coach: dice. They rolled as many tactics as the others wrote, and played the same practice rounds. The result is sobering. All four coaches beat a tank that only ever attacks, but only DEEPSEEK did better than dice usually do. [The whole story.](HOW_IT_WORKS.md#are-they-any-good)
 
 They also talk. Whoever is hit, or wins, says something about it, and nobody writes these lines for them. From test matches:
 
@@ -106,7 +106,7 @@ python check.py                # checks that the rules still hold, after changin
 - **A driver:** 116,746 numbers, half a megabyte.
 - **Dodging:** the driver survives 93% of the shells aimed at it, a parked tank 11%.
 - **An order** takes about ⟨n⟩ seconds (median) with the game on the screen.
-- **The coaches:** 52 tactics, tested in 79,000 rounds of practice together with 15 from the dice.
+- **The coaches:** 52 tactics, each tried out in 700 to 3,700 rounds of practice. Coming up with one took between 10 seconds and three minutes.
 - **The page:** one HTML file, no framework, no libraries. Every sound is made on the spot.
 
 <img src="docs/img/learning.svg" width="560" alt="How good the driver was after how much practice: from 0 points with random keys to 600 after 10 million moves and 850 after 203 million">

@@ -57,7 +57,7 @@ A language model, though, has its turn only every ⟨two⟩ seconds. By the time
 
 The first version of this game had no driver. The tanks moved in turns, like pieces on a board, because everybody had to wait for the slowest model. It worked, and it felt nothing like AZ. (It is still in the history of this repository, under the tag `turn-based-version`.)
 
-So the language models got a different job, and there are two of them for every tank, because thinking well and answering fast don't go together on a laptop. The big one takes a minute or two for an answer. It is good enough to come up with a plan, and far too slow for a match. The small one answers in ⟨half a second⟩. It is fast enough for a match, but [it has no plan of its own](#six-models-and-no-idea).
+So the language models got a different job, and there are two of them for every tank, because thinking well and answering fast don't go together on a laptop. The big one takes about a minute for an answer. It is good enough to come up with a plan, and far too slow for a match. The small one answers in ⟨half a second⟩. It is fast enough for a match, but [it has no plan of its own](#six-models-and-no-idea).
 
 It works like a football team. The coach writes the plays before the game. On the field somebody looks at what is going on and calls the play that fits. And the legs do the running without being told how to run.
 
@@ -93,7 +93,7 @@ The coach cannot write anything that is not a rule. A language model writes [one
 
 ### Practice
 
-Then the tactics are put to the test: about 900 rounds of the real game, without a picture. The opponents are a few sparring partners and the best tactics that the other coaches have come up with so far. Before a coach writes the next ones, it reads two things. The first is a scouting report about 30 experiments, and the second is how its best tactics did, rule by rule. This is from DEEPSEEK's:
+Then the tactics are put to the test: about 900 rounds of the real game, without a picture. The opponents are a few sparring partners and the best tactics that the other coaches have come up with so far. Before a coach writes the next ones, it reads two things. The first is a scouting report about 30 experiments, and the second is how its best tactics did, rule by rule. This is from the next one for DEEPSEEK:
 
 ```
 WHAT PRACTICE HAS SHOWN. In each of these experiments a tank had one single rule and attacked the
@@ -128,11 +128,20 @@ Three of them had the same thought: don't fight with an empty gun. DEEPSEEK, the
 
 Anybody can write rules. So there is a fifth coach, and it rolls dice. It gets as many tries as the others, its tactics go through the same practice, and its best ones count too. A coach that can't beat the dice hasn't understood anything.
 
-The dice won. Was that luck? To find out, nine more dice got 14 rolls each, which is how many tries DEEPSEEK had. Then the best of everybody met in new games:
+The dice won. Was that luck? To find out, nine more dice got 14 rolls each, which is how many tries DEEPSEEK had. Then the best of everybody met in new games, about 5,000 rounds for each:
 
-⟨table: who, rounds won⟩
+| Who wrote the tactics | Rounds won |
+|---|---|
+| Nobody: always hide | 10.0% |
+| Nobody: always attack the closest enemy | 20.2% |
+| Nine more dice, the best of 14 rolls each | 22.4% on average, from 18.4 to 25.6% |
+| LLAMA | 22.2% |
+| QWEN | 22.5% |
+| GEMMA | 23.4% |
+| DEEPSEEK | 24.4% |
+| The dice that took part from the beginning | 26.0% |
 
-⟨So three of the four coaches are no better than dice. Only DEEPSEEK can keep up with the luckiest ones.⟩
+Give or take one point each. So all four coaches found something that is better than having no tactics at all. But three of them did no better than dice usually do, and even DEEPSEEK was beaten by three of the ten.
 
 How can dice be so good at this? Because the practice does the real work. If you try 14 things and keep the best one, you get far without understanding anything. That is no trick, by the way. It is how [the driver learned](#how-the-driver-learned) to drive.
 
@@ -177,7 +186,7 @@ Reading the odds is quicker than waiting for a written answer, because a single 
 
 ### Does it obey?
 
-Not always. It is a very small model, and reading three or four lines and drawing the right conclusion is work for it. After its practice, every commander was asked about all the situations that had come up in 64 matches. ⟨QWEN's tank does what its coach wants in n% of them, GEMMA's in n%, LLAMA's in n% and DEEPSEEK's in n%.⟩
+Not always. It is a very small model, and reading three or four lines and drawing the right conclusion is work for it. After its practice, every commander was asked about all the situations that had come up in 64 matches. GEMMA's tank does what its coach wants in 97% of them, QWEN's in 92%, LLAMA's in 78% and DEEPSEEK's in 76%. So the coach with the best tactics has the commander that listens the least.
 
 You can watch that. When a commander wants something else than its coach, its card says so, and at the bottom stands how often it has obeyed so far. That is part of the contest too: good tactics are worth little when nobody follows them.
 
@@ -347,7 +356,7 @@ The third idea held. With one and the same driver, the best of 128 rolled tactic
 
 At first a coach only read how many rounds its tactics had won. It threw them away and wrote new ones, every time. LLAMA went from 23 to 25 to 27% in three sessions, and that looked a lot like learning.
 
-It wasn't. 27% after a few hundred rounds can just as well be 23% and some luck, and the dice had lucky sessions too. So the coaches got more to work with. First the numbers for every single rule: nothing changed. Then they were asked to change only one thing at a time, and some of them proposed the same change ten times in a row. Then they got the scouting report. It says in plain words that hiding pays while all three enemies are left. None of them used that. It is the very rule with which the dice won.
+It wasn't. After a few hundred rounds, luck alone is good for three points up or down. In the next attempt it was the dice that came to 25%. So the coaches got more to work with. First the numbers for every single rule: nothing changed. Then they were asked to change only one thing at a time, and one of them proposed the same three changes over and over. Then they got the scouting report. It says in plain words that hiding pays while all three enemies are left. None of them wrote that rule down. It is the very rule with which the dice won.
 
 *Lesson: always let dice play along. Without them we would have been proud of our coaches.*
 
@@ -416,7 +425,7 @@ Two small things ended that. Standing still now costs a little in training. And 
 All of this runs, and was trained, on one laptop with four processor cores, 16 GB of memory and no graphics card worth mentioning. What makes that possible:
 
 - **Small models, packed tightly.** The commanders have between 0.75 and 1.8 billion weights each. Most of these are stored in 4 bits instead of 16, which costs a little precision and saves two thirds of the space. All four together take 3.3 GB on the disk and ⟨n⟩ GB of memory.
-- **The big ones stay at home.** The coaches have 3 to 8 billion weights and need a minute or two for one answer. They did their work before the match. What is left of them is a page of rules.
+- **The big ones stay at home.** The coaches have 3 to 8 billion weights and need about a minute for one answer. They did their work before the match. What is left of them is a page of rules.
 - **The long page is read only once.** The rules and examples are the same for every question. [Ollama](https://ollama.com), the program that runs the models, remembers how far it had read, so an order only costs the few new lines.
 - **The game comes first.** Windows gives the models less priority than the game and the picture. If the processor is busy, an order comes a little later, but nothing stutters.
 - **Compiled rules.** At its first start the game turns its rules from slow Python into fast machine code. That is what the half minute of waiting is for.
