@@ -14,7 +14,8 @@ import sys
 import time
 
 import commander
-from sim import ALWAYS, ARMED, CLOSEST, COVER, CRATE_NEAR, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, HELPLESS, HZ, LOADED, MANY_LEFT, ONE_LEFT, RULES, STEP, TANKS, WEAPON, Arena
+from sim import (ALWAYS, BLAST, BOMB, CHARGE, EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, GATLING, HAS_GATLING, HAS_LASER, HIDE, HOMING, HZ, LASER, LOADED, MANY_LEFT, ONE_LEFT,
+                 ROUND, RULES, RUSH, SNIPE, STEP, TANKS, Arena)
 from tactics import DO, FILE, IF, bare, known, lines, odds, say, whole
 from train import FILE as DRIVER, Driver, np, torch
 
@@ -26,33 +27,32 @@ SHOWN = 24  # examples for a commander
 GAMES, DECISIONS, MANY = 256, 6000, 3  # every coach hands in three proposals a session, and each is tested in about 900 rounds
 
 SPARRING = [whole(rules) for rules in (
-    [[LOADED, ALWAYS, CLOSEST], [ARMED, ALWAYS, CLOSEST], [CRATE_NEAR, ALWAYS, WEAPON], [ALWAYS, ALWAYS, COVER]],
     [],
-    [[EMPTY, FOE_LOADED, COVER], [FOE_EMPTY, ALWAYS, CLOSEST], [CRATE_NEAR, ALWAYS, WEAPON]],
-    [[ARMED, ALWAYS, CLOSEST], [CRATE_NEAR, FOE_FAR, WEAPON], [LOADED, ALWAYS, HELPLESS], [ONE_LEFT, ALWAYS, CLOSEST], [ALWAYS, ALWAYS, COVER]],
-    [[ARMED, ALWAYS, CLOSEST], [MANY_LEFT, ALWAYS, WEAPON], [LOADED, ALWAYS, CLOSEST], [ALWAYS, ALWAYS, COVER]])]
+    [[ALWAYS, ALWAYS, SNIPE]],
+    [[EMPTY, FOE_LOADED, HIDE], [ALWAYS, ALWAYS, SNIPE]],
+    [[LOADED, ALWAYS, RUSH], [MANY_LEFT, ALWAYS, HIDE], [ALWAYS, ALWAYS, SNIPE]],
+    [[HAS_LASER, ALWAYS, SNIPE], [HAS_GATLING, LOADED, RUSH], [ONE_LEFT, ALWAYS, RUSH], [EMPTY, FOE_NEAR, HIDE], [ALWAYS, ALWAYS, SNIPE]])]
 
-BRIEF = '''You are the coach of a robot tank. It fights against three other tanks in a small maze. All four fight each other, and the last tank standing wins the round. If two or more are left after 75 seconds, nobody wins.
+BRIEF = f'''You are the coach of a robot tank. It fights against three other tanks. All four fight each other, and the last tank standing wins the round. If two or more are left after {ROUND // HZ} seconds, nobody wins.
 
 HOW THE GAME WORKS
-- A tank has only one shell. After a shot its gun is empty until that shell has hit a tank or is gone, which can take ten seconds. A tank with an empty gun cannot shoot.
-- Shells bounce off the walls. They also destroy the tank that fired them.
+- The first round is in an open field, the second one between a few walls, the third one in a maze. Then it starts over.
+- Every tank fires plain shells, one a second. Shells bounce off the walls. They also destroy the tank that fired them.
+- Every tank also has a strong weapon: laser, gatling, missile or bomb. All four have different ones, and in every round they get other ones. A strong weapon fires once and then has to load again. That takes {CHARGE[LASER] / HZ:g} seconds for the laser, {CHARGE[GATLING] / HZ:g} for the gatling, {CHARGE[HOMING] / HZ:g} for the missile and {CHARGE[BOMB] / HZ:g} for the bomb.
+- A tank that is destroyed explodes and destroys everybody within {BLAST:g} cells.
 - A shot from close by is hard to dodge, for both sides.
-- Crates with weapons appear in the maze: laser, gatling gun, missile and bomb. A tank that has picked up a weapon can use it once, even while its own shell is still flying.
-- Your tank has a trained driver. It aims, shoots and dodges on its own, but it only shoots while the order is to attack.
+- Your tank has a trained driver. It aims, shoots and dodges on its own, but it does not shoot while the order is to hide.
 
 YOUR JOB
-You write the tactics: two to six rules. Every two to three seconds your tank gets a new order. The rules are read from top to bottom, and only the first one that fits counts. When none fits, your tank attacks the closest enemy.
+You write the tactics: two to six rules. Every two to three seconds your tank gets a new order. The rules are read from top to bottom, and only the first one that fits counts. When none fits, your tank rushes the closest enemy.
 A rule has one or two conditions:
-''' + '\n'.join(f'- {c}' + {CRATE_NEAR: ' (closer than the closest enemy)', FOE_NEAR: ' (at most three cells away by road)', FOE_FAR: ' (four cells or more)',
-                                    ARMED: ' (then my own gun counts as neither loaded nor empty)'}.get(n, '') for n, c in enumerate(IF)) + f'''
+''' + '\n'.join(f'- {c}' + {EMPTY: ' (it is loading)', FOE_NEAR: ' (at most three cells away by road)', FOE_FAR: ' (four cells or more)'}.get(n, '') for n, c in enumerate(IF)) + f'''
 and an order:
-- {DO[CLOSEST]}: drives up to it and shoots.
-- {DO[HELPLESS]}: the closest one with an empty gun. The rule is skipped when there is none.
-- {DO[WEAPON]}: drives to the crate and does not shoot on the way. The rule is skipped when there is none.
-- {DO[COVER]}: drives to the spot farthest from all enemies, dodges and does not shoot.
+- {DO[RUSH]}: drives up to it and shoots.
+- {DO[SNIPE]}: stays three to four cells away, where it can hit it, and shoots.
+- {DO[HIDE]}: drives to the spot farthest from all enemies, dodges and does not shoot.
 
-In practice, a tank that always attacks the closest enemy wins 20% of the rounds, and one that always hides wins 10%. Write tactics that win more than that.'''
+Write tactics that win as many rounds as possible.'''
 NONE_ELSE = 'nothing else'
 RULE = {'if': {'type': 'string', 'enum': IF}, 'and': {'type': 'string', 'enum': [NONE_ELSE, *IF[1:]]}, 'then': {'type': 'string', 'enum': DO}}
 SENTENCE = {'type': 'string', 'maxLength': 200}
@@ -126,12 +126,12 @@ def result(s):
 
 
 def scout(partners):
-    """What a single rule is worth: a tank that always attacks the closest enemy, except in one situation."""
-    rules = [(c, order) for c in range(1, len(IF)) for order in (HELPLESS, WEAPON, COVER)]
-    plain, *how = practice([whole([]), *(whole([[c, ALWAYS, order]]) for c, order in rules)], partners, 6 * DECISIONS)  # about 2,700 rounds for each
+    """What a single rule is worth: a tank that always rushes the closest enemy, except in one situation."""
+    rules = [(c, order) for c in range(1, len(IF)) for order in (SNIPE, HIDE)]
+    plain, *how = practice([whole([]), *(whole([[c, ALWAYS, order]]) for c, order in rules)], partners, 6 * DECISIONS)
     won = {rule: f'{DO[rule[1]]} {100 * share(s):.0f}%' for rule, s in zip(rules, how)}
-    return (f'WHAT PRACTICE HAS SHOWN. In each of these experiments a tank had one single rule and attacked the closest enemy otherwise. Without any rule it won {100 * share(plain):.0f}% '
-            'of the rounds. With one rule, by situation:\n' + '\n'.join(f'- {IF[c]}: ' + ', '.join(won[c, order] for order in (HELPLESS, WEAPON, COVER)) for c in range(1, len(IF))))
+    return (f'WHAT PRACTICE HAS SHOWN. In each of these experiments a tank had one single rule and rushed the closest enemy otherwise. Without any rule it won {100 * share(plain):.0f}% '
+            'of the rounds. With one rule, by situation:\n' + '\n'.join(f'- {IF[c]}: ' + ', '.join(won[c, order] for order in (SNIPE, HIDE)) for c in range(1, len(IF))))
 
 
 def ask(model, tries, report, seed, heat):
@@ -242,10 +242,12 @@ def situations(match, rules, i):
     return found
 
 
-def show(found, rng):
+def show(found, rules, rng):
     """The examples for a commander: every rule about equally often, and as many kinds of situations as possible. What differs only in the names
-    of tanks and weapons is the same kind to the rules."""
-    names, kinds, chosen = {r['name']: 'X' for r in commander.ROSTER} | dict.fromkeys(commander.WEAPONS[1:], 'weapon'), [{} for _rule in found], []
+    of tanks is the same kind to the rules, and so are the weapons when no rule asks which one it is."""
+    names, kinds, chosen = {r['name']: 'X' for r in commander.ROSTER}, [{} for _rule in found], []
+    if all(c < HAS_LASER for *when, _order in rules for c in when):
+        names |= dict.fromkeys(commander.WEAPONS[1:], 'weapon')
     for some, by in zip(found, kinds):
         for told in sorted({told for told, _means in some}):
             by.setdefault(re.sub('|'.join(names), lambda m: names[m[0]], told), []).append(told)
@@ -278,7 +280,7 @@ def drill():
                     picks[told] = chances.index(max(chances)) if chances else -1
                 count[n, n if means[picks[told]] == means[n] else picks[told]] += 1
             return count
-        sets = [show(found, rng) for _set in range(10)]
+        sets = [show(found, rules, rng) for _set in range(10)]
         scores = [tally(examples, test).trace() / len(test) for examples in sets]
         examples = sets[int(np.argmax(scores))]
         count = tally(examples, everything)

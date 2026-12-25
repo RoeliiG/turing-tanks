@@ -2,7 +2,7 @@
  "QWEN": {
   "rules": [
    [
-    3,
+    2,
     0,
     0
    ],
@@ -115,9 +115,9 @@
  "GEMMA": {
   "rules": [
    [
-    2,
-    8,
-    3
+    1,
+    6,
+    2
    ],
    [
     0,
@@ -228,9 +228,9 @@
  "LLAMA": {
   "rules": [
    [
-    2,
+    1,
     0,
-    3
+    2
    ],
    [
     0,
@@ -341,7 +341,7 @@
  "DEEPSEEK": {
   "rules": [
    [
-    9,
+    7,
     0,
     0
    ],
@@ -353,99 +353,99 @@
   ],
   "examples": [
    [
-    "My gatling: empty\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
+    "My weapon: gatling\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My gatling: empty\nClosest enemy: LLAMA\nEnemies left: 3\nRule #",
+    "My weapon: gatling\nClosest enemy: LLAMA\nEnemies left: 3\nRule #",
     1
    ],
    [
-    "My gatling: empty\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
+    "My weapon: gatling\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My gatling: empty\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
+    "My weapon: gatling\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My bomb: loaded\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
+    "My weapon: bomb\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My gatling: empty\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
+    "My weapon: gatling\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My bomb: empty\nClosest enemy: LLAMA\nEnemies left: 2\nRule #",
+    "My weapon: bomb\nClosest enemy: LLAMA\nEnemies left: 2\nRule #",
     1
    ],
    [
-    "My bomb: loaded\nClosest enemy: LLAMA\nEnemies left: 3\nRule #",
+    "My weapon: bomb\nClosest enemy: LLAMA\nEnemies left: 3\nRule #",
     1
    ],
    [
-    "My missile: empty\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
+    "My weapon: missile\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My bomb: loaded\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
+    "My weapon: bomb\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My gatling: loaded\nClosest enemy: GEMMA\nEnemies left: 2\nRule #",
+    "My weapon: gatling\nClosest enemy: GEMMA\nEnemies left: 2\nRule #",
     1
    ],
    [
-    "My missile: loaded\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
+    "My weapon: missile\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My gatling: loaded\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
+    "My weapon: gatling\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My laser: empty\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
+    "My weapon: laser\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My laser: loaded\nClosest enemy: GEMMA\nEnemies left: 2\nRule #",
+    "My weapon: laser\nClosest enemy: GEMMA\nEnemies left: 2\nRule #",
     1
    ],
    [
-    "My gatling: empty\nClosest enemy: QWEN\nEnemies left: 3\nRule #",
+    "My weapon: gatling\nClosest enemy: QWEN\nEnemies left: 3\nRule #",
     1
    ],
    [
-    "My laser: empty\nClosest enemy: QWEN\nEnemies left: 2\nRule #",
+    "My weapon: laser\nClosest enemy: QWEN\nEnemies left: 2\nRule #",
     1
    ],
    [
-    "My gatling: empty\nClosest enemy: QWEN\nEnemies left: 2\nRule #",
+    "My weapon: gatling\nClosest enemy: QWEN\nEnemies left: 2\nRule #",
     1
    ],
    [
-    "My missile: loaded\nClosest enemy: LLAMA\nEnemies left: 3\nRule #",
+    "My weapon: missile\nClosest enemy: LLAMA\nEnemies left: 3\nRule #",
     1
    ],
    [
-    "My gatling: empty\nClosest enemy: GEMMA\nEnemies left: 3\nRule #",
+    "My weapon: gatling\nClosest enemy: GEMMA\nEnemies left: 3\nRule #",
     1
    ],
    [
-    "My gatling: loaded\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
+    "My weapon: gatling\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "My gatling: loaded\nClosest enemy: GEMMA\nEnemies left: 2\nRule #",
+    "My weapon: gatling\nClosest enemy: GEMMA\nEnemies left: 2\nRule #",
     1
    ],
    [
-    "My laser: loaded\nClosest enemy: QWEN\nEnemies left: 3\nRule #",
+    "My weapon: laser\nClosest enemy: QWEN\nEnemies left: 3\nRule #",
     1
    ],
    [
-    "My bomb: loaded\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
+    "My weapon: bomb\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
     0
    ]
   ],

@@ -23,8 +23,8 @@ import numpy as np
 import commander
 import tactics
 from commander import OLLAMA, ROSTER
-from sim import (AFTER, AT_DODGE, ATTACK, BOMB, CAN_FIRE, CELLS, CHARGE, DODGE, H, HOMING, HOMING_AFTER, HOMING_LIFE, HZ, KINDS, LASER, MUZZLE, NONE, QUICK, ROUND, SHARD,
-                 SHELL_V, STEP, TANKS, W, Arena, cell_of, corners, futures, goal_cell, shots, steer, way)
+from sim import (AFTER, AT_DODGE, BOMB, CAN_FIRE, CELLS, DODGE, H, HOMING, HOMING_AFTER, HOMING_LIFE, HZ, KINDS, LASER, LASER_STEPS, MUZZLE, NONE, QUICK, ROUND, RUSH, SHARD,
+                 SHELL_V, SPIN, STEP, TANKS, W, Arena, cell_of, charged, corners, futures, goal_cell, shots, steer, way)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 4177
@@ -208,7 +208,7 @@ def nearest_enemy(i):
 
 
 def valid(i):
-    return goal_cell(arena.dist[0], arena.tank[0], arena.alive[0], arena.power[0], arena.item[0], arena.goal[0], i) >= 0
+    return goal_cell(arena.dist[0], arena.tank[0], arena.alive[0], arena.goal[0], i) >= 0
 
 
 def ready(i):
@@ -308,7 +308,6 @@ class Driver:
             if n < 2:
                 x = np.tanh(x)
                 self.seen.append(x)
-        x[:, 9] += 5  # shortcut: it learned to save its only shell, and now it gets one a second. Goes after training
         x[obs[:, CAN_FIRE] == 0, 9] = -1e9
         heads = x[:, :3], x[:, 3:8], x[:, 8:]
         for part in heads:
@@ -356,15 +355,15 @@ def ahead_of_gun(i, steps):
 def xray(i):
     """What the page shows of tank i in X-ray mode: [order, its target, the road there, where a shot would go now, the network,
     and while a shell is coming the nine ways out it is weighing, each cut off where it would be hit]"""
-    goal, road = goal_cell(arena.dist[0], arena.tank[0], arena.alive[0], arena.power[0], arena.item[0], arena.goal[0], i), [cell_of(*arena.tank[0, i, :2])]
+    goal, road = goal_cell(arena.dist[0], arena.tank[0], arena.alive[0], arena.goal[0], i), [cell_of(*arena.tank[0, i, :2])]
     while goal >= 0 and road[-1] != goal and len(road) < CELLS:
         road.append(int(arena.nxt[0, road[-1], goal]))
     loaded = arena.power[0, i] or shots(arena.gun[0], arena.shell[0], arena.own[0], arena.kind[0], i)[0] == 0
     ways, until = None, driver.seen[0][i, AT_DODGE:AT_DODGE + 9]
     if until.min() < 1:
-        futures(arena.v[0], arena.h[0], arena.tank[0], i, line9)
+        futures(arena.v[0], arena.h[0], arena.tank[0], i, int(arena.burst[0, i]) if arena.power[0, i] == LASER else 0, line9)
         ways = [np.round(w[:len(w) if t == 1 else int(t * DODGE) // 2 + 2], 2).tolist() for w, t in zip(line9, until)]
-    return [int(arena.goal[0, i, 0]), int(arena.goal[0, i, 1]) % TANKS, road, ahead_of_gun(i, 75) if loaded else None, driver.scan(i), ways]
+    return [*arena.goal[0, i].tolist(), road, ahead_of_gun(i, 75) if loaded else None, driver.scan(i), ways]
 
 
 def shell_line(n):
@@ -382,7 +381,7 @@ def lay_out():
         arena.reset(field=state['plan'] % 3)  # open, a few walls, a maze
         minds[:] = [None] * TANKS
         for i in range(TANKS):
-            arena.goal[0, i] = ATTACK, nearest_enemy(i)
+            arena.goal[0, i] = RUSH, nearest_enemy(i)
         state['plan'] += 1
 
 
@@ -399,9 +398,9 @@ def play_round():
         with lock:
             if arena.clock[0, 0] % STEP == 0:
                 for i in range(TANKS):
-                    # A dead target or a taken crate voids the order. The driver goes for the closest enemy until the next one.
+                    # A dead target voids the order. The driver goes for the closest enemy until the next one.
                     if arena.alive[0, i] and not valid(i) and nearest_enemy(i) is not None:
-                        arena.goal[0, i] = ATTACK, nearest_enemy(i)
+                        arena.goal[0, i] = RUSH, nearest_enemy(i)
                 wish = driver(arena.observe())
             keys, driven = wish.copy(), [seat for seat in wheel.values() if seat]
             for seat in driven:  # a person takes the place of the network, and may change keys on any tick
@@ -430,9 +429,9 @@ def play_round():
                 'k': [[round(t[i, 0], 3), round(t[i, 1], 3), round(t[i, 2], 3), int(arena.power[0, i]) or (2 if arena.burst[0, i] else 0),
                        round(int(arena.gun[0, i, 0]) / QUICK, 3), *keys[i].tolist()] if alive[i] else None for i in range(TANKS)],
                 's': [shell_line(n) for n in now],
-                'w': [[w, 1 if arena.power[0, i] or arena.burst[0, i] else round(1 - t / int(CHARGE[w]), 2)] for i, (_, w, t) in enumerate(arena.gun[0].tolist())],  # its own weapon, and how far it is charged
-                'c': [[x, y, int(k)] for x, y, k in arena.item[0].tolist() if k],
-                'l': [[i, ahead_of_gun(i, 53)] for i in range(TANKS) if alive[i] and arena.power[0, i] == LASER],
+                'w': [[int(arena.gun[0, i, 1]), round(charged(arena.power[0], arena.burst[0], arena.gun[0], i), 2)] for i in range(TANKS)],  # its own weapon, and how far it is charged
+                # where a loaded laser points, and once it is fired the whole line that it will burn, and how soon
+                'l': [[i, ahead_of_gun(i, LASER_STEPS if arena.burst[0, i] else 53), round(int(arena.burst[0, i]) / SPIN, 2)] for i in range(TANKS) if alive[i] and arena.power[0, i] == LASER],
                 'n': {tank: wish[tank].tolist() for tank, *_ in driven},  # what the network would do where a person drives
             }
             if events:

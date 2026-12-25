@@ -11,7 +11,7 @@ import urllib.request
 import numpy as np
 
 import tactics
-from sim import ARMED, ATTACK, CLOSEST, CRATE_NEAR, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, GRAB, HELPLESS, HIDE, MANY_LEFT, ONE_LEFT, WEAPON, facts
+from sim import EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, HIDE, LOADED, MANY_LEFT, ONE_LEFT, RUSH, facts
 
 OLLAMA = 'http://127.0.0.1:11500'
 
@@ -28,31 +28,16 @@ WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb']  # in the order sim.py num
 def look(a, i, rules, e=0):
     """What commander i reads about its tank in game e, only as much as its rules ask about. Also which rule counts, and for every rule
     what it means right now: [what the driver has to do, its target], and that in words."""
-    true, power = np.zeros(len(tactics.IF), np.bool_), a.power[e]
-    foe, _foe, crate = facts(a.dist[e], a.tank[e], a.alive[e], power, a.shell[e], a.own[e], a.kind[e], a.item[e], i, true)
-    asks, name = {c for *when, _ in rules for c in when}, lambda j: ROSTER[j]['name']
-    kind = WEAPONS[int(a.item[e, crate, 2])] if crate >= 0 else 'none'
-    told = [f"My {WEAPONS[a.gun[e, i, 1]]}: {'loaded' if true[ARMED] else 'empty'}",
-            f'Closest enemy: {name(foe)}' + (', near' if true[FOE_NEAR] else ', far') * bool(asks & {FOE_NEAR, FOE_FAR})
+    true = np.zeros(len(tactics.IF), np.bool_)
+    foe = facts(a.dist[e], a.tank[e], a.alive[e], a.power[e], a.gun[e], i, true)
+    asks, name, weapon = {c for *when, _ in rules for c in when}, ROSTER[foe]['name'], WEAPONS[a.gun[e, i, 1]]
+    told = [f"My {weapon}: {'loaded' if true[LOADED] else 'empty'}" if asks & {EMPTY, LOADED} else f'My weapon: {weapon}',
+            f'Closest enemy: {name}' + (', near' if true[FOE_NEAR] else ', far') * bool(asks & {FOE_NEAR, FOE_FAR})
             + (', weapon empty' if true[FOE_EMPTY] else ', weapon loaded') * bool(asks & {FOE_EMPTY, FOE_LOADED})]
-    if CRATE_NEAR in asks:
-        told.append(f"Weapon nearby: {kind if true[CRATE_NEAR] else 'none'}")
-    if any(order == WEAPON and CRATE_NEAR not in when for *when, order in rules):
-        told.append(f'Closest weapon: {kind}')
     if asks & {ONE_LEFT, MANY_LEFT}:
         told.append(f'Enemies left: {a.alive[e].sum() - 1}')
-    can = {WEAPON: crate >= 0}
-    counts = next(n for n, (x, y, order) in enumerate(rules) if true[x] and true[y] and can.get(order, True))
-    means = []
-    for *_, order in rules:
-        if order == WEAPON and crate >= 0:
-            means.append(((GRAB, crate), f'get {kind}'))
-        elif order == HELPLESS:
-            means.append(((ATTACK, foe + len(ROSTER)), f'snipe {name(foe)}'))
-        elif order in (CLOSEST, WEAPON):  # what cannot be carried out becomes the closest enemy
-            means.append(((ATTACK, foe), f'rush {name(foe)}'))
-        else:
-            means.append(((HIDE, 0), 'hide'))
+    counts = next(n for n, (x, y, _order) in enumerate(rules) if true[x] and true[y])
+    means = [((HIDE, 0), 'hide') if order == HIDE else ((order, foe), f"{'rush' if order == RUSH else 'snipe'} {name}") for *_, order in rules]
     return '\n'.join(told) + '\nRule #', counts, means
 
 

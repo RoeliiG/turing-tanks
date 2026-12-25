@@ -15,14 +15,14 @@ import numpy as np
 import torch
 from torch import nn
 
-from sim import (AIMS, AT_AIM, AT_BANK, AT_BLOCK, AT_CRATE, AT_DODGE, AT_FOES, AT_FUSE, AT_HABIT, AT_THREATS, AT_WAY, CAN_FIRE, FOE, HZ, NEAR_SHELLS, OBS, RAYS,
+from sim import (AIMS, AT_AIM, AT_BANK, AT_BLOCK, AT_DODGE, AT_FOES, AT_FUSE, AT_HABIT, AT_LATER, AT_THREATS, AT_WAY, CAN_FIRE, FOE, HZ, KINDS, NEAR_SHELLS, OBS, RAYS,
                  STEP, TANKS, THREAT, Arena)
 
 GAMES, LENGTH, EPOCHS, BATCH = 256, 64, 2, 8192
 OLD_GAMES, HALF = 64, TANKS // 2  # games in which the second half of the seats belongs to an older copy
-GAMMA, LAMBDA, CLIP = 0.995, 0.95, 0.2  # looks about 20 seconds ahead: a shell fired now is missed for the next 10
-WEAPONS = ('shell', 'laser', 'gatling', 'missile', 'bomb', 'shard')
-WIDTH = 256
+GAMMA, LAMBDA, CLIP = 0.995, 0.95, 0.2  # looks about 20 seconds ahead, which is most of a round
+WEAPONS = ('shell', 'laser', 'gatling', 'missile', 'bomb', 'shard', 'blast')
+WIDTH = 512
 KEYS = (3, 5, 2)  # forward/back, left/right/tap left/tap right, fire
 STAGES = (0, 0.5, 1, 2, 4, 10)  # million moves after which a copy stays behind. Later ones win more, but look the same.
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'driver.npz')
@@ -64,8 +64,9 @@ FLIP[:RAYS] = -np.arange(RAYS) % RAYS
 FLIP[AT_BANK:] = AT_BANK + FLIP[:RAYS]
 FLIP[AT_BLOCK + 2:AT_BLOCK + 4] = AT_BLOCK + 3, AT_BLOCK + 2
 FLIP[AT_AIM:AT_DODGE] = (AT_AIM + 3 * np.arange(AIMS)[::-1, None] + np.arange(3)).ravel()
-FLIP[AT_DODGE:AT_CRATE] = AT_DODGE + np.array([0, 2, 1, 3, 5, 4, 6, 8, 7])
-SIGN[[AT_WAY + 1, AT_CRATE + 1, AT_HABIT + 1] + [AT_FOES + FOE * q + n for q in range(TANKS - 1) for n in (2, 4, 6)]
+for ways in (AT_DODGE, AT_LATER):
+    FLIP[ways:ways + 9] = ways + np.array([0, 2, 1, 3, 5, 4, 6, 8, 7])
+SIGN[[AT_WAY + 1, AT_HABIT + 1] + [AT_FOES + FOE * q + n for q in range(TANKS - 1) for n in (2, 4, 6)]
      + [AT_THREATS + THREAT * q + n for q in range(NEAR_SHELLS) for n in (2, 4)]] = -1
 
 
@@ -192,8 +193,9 @@ def main(minutes, resume):
             arena.tally[:] = 0
             print(f'{(time.time() - start) / 60:5.1f} min  {steps / 1e6:6.1f}M decisions  vs bot: {kills:4.0%} of kills, {wins:4.0%} of wins, '
                   f'own goals {own:4.0%} of deaths  | self-play: {played[3] / max(1, played[4]):4.0%} of rounds decided, {played[5] / max(1, played[4]) / HZ:4.1f}s each, '
-                  f'own goals {played[2] / max(1, played[1]):4.0%}, off a wall {played[18] / max(1, played[0]):4.0%}, spread {spread.item():.2f}', flush=True)
-            print('          kills / own goals:  ' + ',  '.join(f'{name} {played[6 + n]:.0f}/{played[12 + n]:.0f}' for n, name in enumerate(WEAPONS)), flush=True)
+                  f'own goals {played[2] / max(1, played[1]):4.0%}, off a wall {played[6 + 2 * KINDS] / max(1, played[0]):4.0%}, '
+                  f'kills from {played[7 + 2 * KINDS] / max(1, played[0]):.1f} cells, {played[8 + 2 * KINDS] / max(1, played[0]):.0%} from under 2, spread {spread.item():.2f}', flush=True)
+            print('          kills / own goals:  ' + ',  '.join(f'{name} {played[6 + n]:.0f}/{played[6 + KINDS + n]:.0f}' for n, name in enumerate(WEAPONS)), flush=True)
     save(net, before + steps)
 
 

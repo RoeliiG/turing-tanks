@@ -80,9 +80,12 @@ for t in range(5 * QUICK):
     fired += flying(a, NONE) > before
 assert fired == 5, fired
 
-# A weapon that is charged goes off once, and then it charges again.
-a = alone(); a.gun[0, 0] = 0, LASER, 2; hold(a, 2 / HZ); assert a.power[0, 0] == LASER
-hold(a, 1 / HZ, fire=1); assert a.power[0, 0] == NONE; hold(a, (CHARGE[LASER] - 2) / HZ); assert a.power[0, 0] == NONE; hold(a, 2 / HZ); assert a.power[0, 0] == LASER
+# A weapon that is charged goes off once, and then it charges again. A laser lights up its line first, and its tank cannot turn meanwhile.
+a = alone(); a.alive[0, 1] = 1; a.tank[0, 1] = 6.5, 2.5, 0; a.gun[0, 0] = 0, LASER, 2; hold(a, 2 / HZ); assert a.power[0, 0] == LASER
+hold(a, 1 / HZ, fire=1); hold(a, (SPIN - 2) / HZ, turn=1); assert a.power[0, 0] == LASER and a.tank[0, 0, 2] == 0 and a.alive[0, 1]
+a.observe(); assert a.obs[0, 1, AT_DODGE] == min(1, 1 / DODGE) and a.obs[0, 1, AT_DODGE:AT_DODGE + 9].max() < 1, 'a lit laser is a danger that a driver sees'
+hold(a, 1 / HZ); assert a.power[0, 0] == NONE and not a.alive[0, 1]
+hold(a, (CHARGE[LASER] - 1) / HZ); assert a.power[0, 0] == NONE; hold(a, 1 / HZ); assert a.power[0, 0] == LASER
 
 # A destroyed tank takes its neighbours along, one after the other, but not through a wall and not from afar.
 def blast(at, walls=()):
@@ -120,8 +123,8 @@ a.advance(np.zeros((32, TANKS, 3), np.int64))
 for t in range(400):
     a.advance(np.stack([np.random.randint(0, 3, (32, TANKS)), np.random.randint(0, 5, (32, TANKS)), np.random.randint(0, 2, (32, TANKS))], 2))
     for e in np.flatnonzero(a.alive.sum(1) > 1) if t % 5 == 0 else ():
-        i, tactic = np.random.choice(np.flatnonzero(a.alive[e])), tactics.whole(np.random.randint(0, (11, 11, 4), (np.random.randint(1, RULES), 3)))
-        counts = command(a.dist[e], a.tank[e], a.alive[e], a.power[e], a.shell[e], a.own[e], a.kind[e], a.item[e], np.array(tactic), np.eye(RULES).cumsum(1), i, a.answer[e])
+        i, tactic = np.random.choice(np.flatnonzero(a.alive[e])), tactics.whole(np.random.randint(0, (len(tactics.IF), len(tactics.IF), len(tactics.DO)), (np.random.randint(1, RULES), 3)))
+        counts = command(a.dist[e], a.tank[e], a.alive[e], a.power[e], a.gun[e], np.array(tactic), np.eye(RULES).cumsum(1), i, a.answer[e])
         rules = tactics.lines(tactic)
         told, same, means = commander.look(a, i, rules, e)
         assert counts == same and means[counts][0] == tuple(a.answer[e, i]), (tactics.say(tactic), told, counts, same, means, a.answer[e, i])

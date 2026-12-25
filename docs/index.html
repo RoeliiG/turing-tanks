@@ -184,11 +184,11 @@ const COLORS = ['#d81f1f', '#1238c8', '#0b7a12', '#b03be8'], DARK = ['#8a0d0d', 
 const LIGHT = ['#ff6a5c', '#7da2ff', '#45d95a', '#d48bff']; // the same four, readable on ink
 const INK = '#000', WALL = '#4d4d4d', FLOOR = '#e6e6e6', EDGE = 0.0475;
 const BODY_L = 0.235, BODY_W = 0.185, TIP = 0.34, BARREL_W = 0.05; // the same hull the physics uses
-const [SHELL, LASER, GATLING, MISSILE, BOMB, SHARD] = [0, 1, 2, 3, 4, 5], WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb'];
+const [SHELL, LASER, GATLING, MISSILE, BOMB, SHARD] = [0, 1, 2, 3, 4, 5], WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb'], ARMS = ['Unarmed', 'Laser', 'Gatling', 'Missile', 'Bomb'];
 const FATES = [['Shot itself', 'Shot by'], ['Lasered itself', 'Lasered by'], ['Ran into its own bullets', 'Gunned down by'], ['Caught by its own missile', 'Caught by a missile from'],
   ['Blew itself up', 'Blown up by'], ['Hit by its own shrapnel', 'Hit by shrapnel from'], ['Too close to its own victim', 'Caught in a blast by']];
-const WHEN = ['', 'gun loaded', 'weapon empty', 'weapon loaded', 'weapon nearby', 'enemy near', 'enemy far', 'enemy empty', 'enemy loaded', 'one enemy left', 'three enemies left'];
-const THEN = ['rush the closest', 'snipe at the closest', 'get a weapon', 'hide'], BLAST = 1.5; // the tactics in short, numbered as in sim.py, and how far a blast reaches
+const WHEN = ['', 'weapon empty', 'weapon loaded', 'enemy near', 'enemy far', 'enemy empty', 'enemy loaded', 'one enemy left', 'three enemies left', 'with the laser', 'with the gatling', 'with the missile', 'with the bomb'];
+const THEN = ['rush the closest', 'snipe at the closest', 'hide'], BLAST = 1.5; // the tactics in short, numbered as in sim.py, and how far a blast reaches
 const LAG = 3; // frames kept in hand, so a late one never shows
 const SLOW = 0.4, BEFORE = 45, AFTER = 26; // the replay: how slow, and which ticks around the kill
 const $ = (id) => document.getElementById(id);
@@ -201,7 +201,7 @@ let source = null, lamp = null, paused = false, setup = '', lost = false, over =
 const live = { list: [], at: 0 }; // frames still to show, and the tick on screen
 let past = [], film = null, lastKill = null; // frames already shown, and the replay cut from them
 let now = 0, last = 0, built = 0; // show time in ticks: a replay slows it down
-let arms = [], bits = [], fx = [], scorch = [], trails = new Map(), crates = new Map(), kick = [], fate = [], lines = [], minds = [], shake = 0;
+let arms = [], bits = [], fx = [], scorch = [], trails = new Map(), kick = [], fate = [], lines = [], minds = [], shake = 0;
 let seen = null, follow = 0, picked = null, xray = true, audio = null, master = null, hiss = null;
 let cam = { x: W / 2, y: H / 2, z: 1 };
 const ground = new OffscreenCanvas(W * 160, H * 160), dirt = ground.getContext('2d'); // the floor and the tracks left on it
@@ -270,7 +270,7 @@ function startRound(m) {
   if (m.round !== round) {
     Object.assign(live, { list: [], at: 0 });
     past = []; bits = []; fx = []; scorch = []; fate = []; lines = []; minds = []; film = lastKill = null;
-    trails.clear(); crates.clear();
+    trails.clear();
     built = now; cam = { x: W / 2, y: H / 2, z: 1 };
     dirt.fillStyle = FLOOR; dirt.fillRect(0, 0, ground.width, ground.height);
     follow = seat ?? picked ?? follow; alike = [0, 0];
@@ -318,11 +318,10 @@ function showScore(score) {
     text(li.querySelector('.facts').children[1], calls ? `obeys ${Math.round(100 * right / calls)}%` : '');
   });
 }
-const disarmed = (mind, i) => mind?.order?.startsWith('attack') && THEN[roster[i].rules[mind.rule][2]] === 'get a weapon'; // it picked that rule, and there is no weapon
 function fill(li, mind, i) {
   const strays = mind && !mind.right; // it is a small model, and does not always do what its coach says
   text(li.querySelector('.order'), mind ? mind.order ?? 'no clear answer' : 'rush the closest');
-  text(li.querySelector('.by'), strays ? `Its coach says rule ${mind.counts + 1}` : disarmed(mind, i) ? 'No weapon there, so it attacks' : roster[i].league ? `Tactics by ${roster[i].coach}` : `${WEAPONS[arms[i]] ?? 'No weapon'} this round, trial tactics`);
+  text(li.querySelector('.by'), strays ? `Its coach says rule ${mind.counts + 1}` : `${ARMS[arms[i] ?? 0]}, ${roster[i].league ? `tactics by ${roster[i].coach}` : 'trial tactics'}`);
   li.querySelectorAll('.rule').forEach((row, n) => {
     row.classList.toggle('on', n === mind?.rule); row.classList.toggle('due', !!strays && n === mind.counts);
     row.lastChild.style.setProperty('--p', mind?.chances[n] ?? 0);
@@ -348,7 +347,7 @@ function showTanks(a) {
   const [title, report, answer] = $('driver').firstElementChild.children, { name } = roster[follow], mind = minds[follow];
   text(title, `${name} reads`);
   text(report, mind ? mind.asked.replace('\nRule #', '') : `Nothing yet. Its driver goes for the closest enemy until ${name} gives an order.`);
-  text(answer.lastChild, mind?.order ? `Rule ${mind.rule + 1}, ${disarmed(mind, follow) ? 'no weapon, ' : ''}${mind.order}` : 'no clear answer'); answer.hidden = !mind;
+  text(answer.lastChild, mind?.order ? `Rule ${mind.rule + 1}, ${mind.order}` : 'no clear answer'); answer.hidden = !mind;
   text($('clock'), `Round ${round}, ${Math.floor(a.t / HZ)} s`);
 }
 function notice() {
@@ -419,26 +418,6 @@ function drawTank(i, x, y, a, weapon, empty, gunless) {
     if (weapon === MISSILE) drawGun(i, weapon, empty);
     g.rotate(-a); g.fillStyle = '#fff'; g.font = 'italic 800 0.16px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (weapon !== MISSILE) g.fillText(roster[i].name[0], -0.006, 0.012);
-  });
-}
-
-const ICONS = [, () => trace([[-0.03, -0.12], [0.06, -0.05], [-0.06, 0.03], [0.05, 0.12]], '#1d1d1d', 0.04),
-  () => { g.fillStyle = '#1d1d1d'; for (const [x, y] of ring(6, 0.085)) g.fillRect(x - 0.024, y - 0.024, 0.048, 0.048); },
-  () => shape([[0, -0.13], [0.055, -0.02], [0.055, 0.06], [0.1, 0.12], [-0.1, 0.12], [-0.055, 0.06], [-0.055, -0.02]], '#1d1d1d'),
-  () => shape(star(6, 0.05, 0.13), '#1d1d1d')];
-function drawCrate(x, y, kind) {
-  const key = `${x},${y}`;
-  if (!crates.has(key)) crates.set(key, { born: now });
-  const crate = crates.get(key), age = now - crate.born; // they pop up too big in a puff of purple, then settle
-  if (age > 5 && !crate.puffed) { crate.puffed = true; puff(calm ? 0 : 9, x, y, { speed: 0.022, r: 0.13, grow: 0.004, life: 26, drag: 0.92, colors: ['#6d5b8c', '#8f7fae', '#54466e'] }); }
-  const size = calm ? 1 : age < 7 ? 1.4 * ease(age / 7) : lerp(1.4, 1, ease((age - 7) / 7));
-  at(x, y, ((x * 7 + y * 13) % 5 - 2) * 0.16, () => {
-    g.scale(size, size);
-    g.fillStyle = '#00000030'; g.fillRect(-0.14, -0.14, 0.35, 0.35);
-    box(-0.175, -0.175, 0.35, 0.35, '#9b9b9b', 0.022);
-    shape([[-0.164, 0.164], [-0.164, -0.164], [0.164, -0.164], [0.13, -0.13], [-0.13, -0.13], [-0.13, 0.13]], '#c4c4c4');
-    shape([[0.164, -0.164], [0.164, 0.164], [-0.164, 0.164], [-0.13, 0.13], [0.13, 0.13], [0.13, -0.13]], '#6f6f6f');
-    ICONS[kind]();
   });
 }
 
@@ -536,6 +515,7 @@ function show(f, before) {
     for (const side of [-BODY_W + 0.01, BODY_W - 0.085]) dirt.fillRect(-0.02, side, 0.03, 0.075);
     dirt.restore();
   });
+  for (const [i, , lit] of f.l) if (lit && !before.l.some((l) => l[0] === i && l[2])) sound('light', f.k[i]?.[0]);
   const flying = new Map();
   for (const [slot, x, y, , kind, after] of f.s) {
     const old = trails.get(slot);
@@ -550,8 +530,8 @@ function show(f, before) {
 function drawPlan(a, tx, ty) {
   if (!seen?.[follow] || !a.k[follow]) return;
   const [order, which, road] = seen[follow], c = COLORS[follow], mid = (cell) => [cell % W + 0.5, Math.floor(cell / W) + 0.5];
-  const target = order === 0 && a.k[which] ? a.k[which] : mid(road.at(-1));
-  trace([[tx, ty], ...road.slice(1, order === 0 ? -1 : undefined).map(mid), target], `${c}b0`, 0.075, [0.075, 0.105]);
+  const foe = order < 2 && a.k[which], end = order === 0 && foe ? foe : mid(road.at(-1)), target = foe || end; // a sniper goes to one place and has its eyes on another
+  trace([[tx, ty], ...road.slice(1, order === 0 ? -1 : undefined).map(mid), end], `${c}b0`, 0.075, [0.075, 0.105]);
   const r = 0.36 + 0.03 * Math.sin(now * 0.25), n = 0.13;
   at(target[0], target[1], 0, () => { for (let q = 0; q < 4; q++) { g.rotate(Math.PI / 2); trace([[r, r - n], [r, r], [r - n, r]], c, 0.045); } });
 }
@@ -683,7 +663,7 @@ $('practice').onclick = ({ target }) => {
 // ---- sound, all made on the spot: [wave, from Hz, to Hz, seconds, loudness, delay]
 const SOUNDS = {
   fire: [['noise', 2200, 200, 0.13, 0.5], ['square', 190, 55, 0.1, 0.12]], bullet: [['noise', 3400, 900, 0.05, 0.5]], missile: [['noise', 400, 2800, 0.55, 1]],
-  bounce: [['triangle', 1500, 900, 0.035, 0.12]], laser: [['sawtooth', 2400, 130, 0.38, 0.3], ['square', 1200, 65, 0.38, 0.1]], burst: [['noise', 2600, 110, 0.5, 0.7]],
+  bounce: [['triangle', 1500, 900, 0.035, 0.12]], light: [['sawtooth', 180, 900, 0.4, 0.07]], laser: [['sawtooth', 2400, 130, 0.38, 0.3], ['square', 1200, 65, 0.38, 0.1]], burst: [['noise', 2600, 110, 0.5, 0.7]],
   kill: [['noise', 1500, 45, 1.2, 0.9], ['sine', 120, 28, 0.8, 0.7]], got: [['square', 520, 520, 0.07, 0.12], ['square', 780, 780, 0.13, 0.12, 0.07]],
 };
 function sound(name, x = W / 2) {
@@ -743,7 +723,7 @@ function paint(words, y, size, color, alpha) { // on the floor: there it can be 
 }
 function drawOrder(a) {
   const said = minds[seat] && (minds[seat].order ?? order?.said), [verb, what] = said?.split(' ') ?? [];
-  const stands = verb === 'rush' || verb === 'snipe' ? a.k[roster.findIndex((r) => r.name === what)] : verb === 'get' ? !a.k[seat][3] && a.c.some((c) => WEAPONS[c[2]] === what) : verb;
+  const stands = verb === 'rush' || verb === 'snipe' ? a.k[roster.findIndex((r) => r.name === what)] : verb;
   if (!stands) order = null; else if (order?.said !== said) order = { said, at: now };
   const alpha = 0.22 + (order && !calm ? 0.6 * (1 - ease((now - order.at) / 20)) : 0), color = COLORS[seat]; // every new order flashes up
   paint(`${roster[seat].name} ${order ? 'orders' : 'is thinking'}`, 0.65, 0.8, color, alpha);
@@ -831,9 +811,10 @@ function frame(t) {
     if (a.k[seat] && !film) drawOrder(a);
     if (live.at < 14 && !film && !(a.k[seat] && order)) paint(`ROUND ${round}`, H / 2, 2.6, WALL, 0.5 * clamp((14 - live.at) / 13)); // every round waits at its first tick for the first orders
     if (xray && !film) drawPlan(a, ...mine);
-    for (const key of crates.keys()) if (!a.c.some((c) => `${c[0]},${c[1]}` === key)) crates.delete(key);
-    for (const c of a.c) drawCrate(...c);
-    for (const [i, line] of a.l) if (a.k[i]) trace(line, COLORS[i], 0.03, [0.03, 0.09]);
+    for (const [i, line, lit] of a.l) if (a.k[i]) { // where a laser points. Once it is fired, the whole line lights up before it burns
+      if (lit) trace(line, `${COLORS[i]}55`, 0.05 + 0.13 * (1 - lit));
+      trace(line, COLORS[i], 0.03, lit ? undefined : [0.03, 0.09]);
+    }
     a.k.forEach((k, i) => { if (k) drawTank(i, ...place(i), k[3], k[4], a.s.some((s) => s[4] === MISSILE && s[3] === i)); });
     a.k.forEach((k, i) => { // how far its own weapon is charged
       if (!k || !a.w || a.w[i][1] >= 1) return;
