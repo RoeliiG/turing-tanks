@@ -1,6 +1,6 @@
-"""The coaches: a bigger version of each commander writes its tactics and improves them from practice.
+"""The coaches: a bigger version of each commander writes its tactics and tries them out in practice.
 
-python coach.py <sessions>   the coaches write, practise and improve, that many times more. Without coaches.json they start from nothing
+python coach.py <sessions>   the coaches write and practise, that many times more. Without coaches.json they start from nothing
 python coach.py drill        the commanders learn the best tactics of their coach, which writes tactics.json for the game
 python coach.py league       the four teams play each other without the language models, but with the mistakes that each commander makes
 python coach.py show         prints what a coach gets to read
@@ -59,6 +59,7 @@ SENTENCE = {'type': 'string', 'maxLength': 200}
 SCHEMA = {'type': 'object', 'required': ['observation', 'idea', 'rules'], 'properties': {
     'observation': SENTENCE, 'idea': SENTENCE,
     'rules': {'type': 'array', 'minItems': 2, 'maxItems': RULES - 1, 'items': {'type': 'object', 'required': [*RULE], 'properties': RULE}}}}
+
 
 def load(file=DRIVER):
     """A driver as it plays in the game: a little chance in its fingers."""
