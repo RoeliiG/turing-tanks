@@ -134,8 +134,8 @@
   ],
   "obeys": 0.917,
   "league": {
-   "won": 0.2151,
-   "rounds": 72253
+   "won": 0.2138,
+   "rounds": 72266
   }
  },
  "GEMMA": {
@@ -273,8 +273,8 @@
   ],
   "obeys": 0.972,
   "league": {
-   "won": 0.2305,
-   "rounds": 72253
+   "won": 0.2351,
+   "rounds": 72266
   }
  },
  "LLAMA": {
@@ -412,8 +412,8 @@
   ],
   "obeys": 0.781,
   "league": {
-   "won": 0.2124,
-   "rounds": 72253
+   "won": 0.208,
+   "rounds": 72266
   }
  },
  "DEEPSEEK": {
@@ -565,8 +565,8 @@
   ],
   "obeys": 0.762,
   "league": {
-   "won": 0.2485,
-   "rounds": 72253
+   "won": 0.2477,
+   "rounds": 72266
   }
  }
 }

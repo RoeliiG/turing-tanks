@@ -22,7 +22,7 @@ Four tanks hunt each other through a maze. Each one belongs to a family of langu
 
 The **coach** is a big version of the model. It works before the match only. It writes the tactics, a handful of rules like "If my gun is empty and the closest enemy is near: hide." The tank then plays hundreds of practice rounds by them. The coach reads how it went and writes better ones.
 
-The **commander** is a small version of the same model, small enough that all four run on one laptop during the match. It reads a short report about the battle and says which of its coach's rules counts now. ⟨An answer takes it about half a second⟩, but the four share the laptop, so each has its turn only every ⟨two⟩ seconds.
+The **commander** is a small version of the same model, small enough that all four run on one laptop during the match. It reads a short report about the battle and says which of its coach's rules counts now. An answer takes it less than half a second, but the four share the laptop with the game, so each has its turn only every two seconds.
 
 In two seconds a shell crosses four and a half cells of the maze. No commander could ever steer out of the way in time. That is the job of the **driver**: a small neural network that looks at the battle ten times a second and presses the keys. Nobody programmed it to aim, to dodge or to shoot off a wall. It began by pressing random keys, got points when things went well, lost points when they didn't, and practised for over 200 million moves. The rest it worked out on its own.
 
@@ -53,11 +53,11 @@ Two things are different from AZ on purpose: four tanks instead of three, and a 
 
 Imagine a shell coming at you from two cells away. It arrives in less than a second.
 
-A language model, though, has its turn only every ⟨two⟩ seconds. By the time it says "left!", there is nothing left to steer.
+A language model, though, has its turn only every two seconds. By the time it says "left!", there is nothing left to steer.
 
 The first version of this game had no driver. The tanks moved in turns, like pieces on a board, because everybody had to wait for the slowest model. It worked, and it felt nothing like AZ. (It is still in the history of this repository, under the tag `turn-based-version`.)
 
-So the language models got a different job, and there are two of them for every tank, because thinking well and answering fast don't go together on a laptop. The big one takes about a minute for an answer. It is good enough to come up with a plan, and far too slow for a match. The small one answers in ⟨half a second⟩. It is fast enough for a match, but [it has no plan of its own](#six-models-and-no-idea).
+So the language models got a different job, and there are two of them for every tank, because thinking well and answering fast don't go together on a laptop. The big one takes about a minute for an answer. It is good enough to come up with a plan, and far too slow for a match. The small one answers in less than half a second. It is fast enough for a match, but [it has no plan of its own](#six-models-and-no-idea).
 
 It works like a football team. The coach writes the plays before the game. On the field somebody looks at what is going on and calls the play that fits. And the legs do the running without being told how to run.
 
@@ -162,13 +162,25 @@ That is all it does. Everything a chatbot can do grows out of it. And it means t
 Every question begins with the same page: what the job is, the rules of its coach, and 24 worked examples. It starts like this:
 
 ```
-⟨the real beginning, with the rules of one coach and one example⟩
+You command a tank in a maze battle against three other tanks. Your driver steers, dodges and shoots.
+You choose what the driver goes for.
+These are the rules of your coach. The first one that fits counts.
+1. If a weapon is nearby and the closest enemy is far: get the closest weapon.
+2. If my gun is empty and the closest enemy can shoot: hide.
+3. Otherwise: attack the closest enemy.
+
+Gun: empty
+Closest enemy: GEMMA, far, can shoot
+Weapon nearby: gatling
+Rule #1: get the closest weapon
 ```
 
-After the examples comes the report about the battle as it is right now. It only has the lines that these rules ask about. This one is from a real match:
+After the examples comes the report about the battle as it is right now. It only has the lines that these rules ask about. This one is from a real match of LLAMA:
 
 ```
-⟨a real report⟩
+Gun: empty
+Closest enemy: DEEPSEEK, far, can shoot
+Weapon nearby: none
 Rule #
 ```
 
@@ -176,11 +188,15 @@ And there the text stops, in the middle of a line. The model can't help it: it c
 
 ### The odds
 
-A language model never has just one next word in mind. It has odds for every word it knows, and the program looks at those. For the report above, ⟨NAME⟩ gave:
+A language model never has just one next word in mind. It has odds for every word it knows, and the program looks at those. For the report above, LLAMA gave:
 
-⟨table⟩
+| Rule | Its odds |
+|---|---|
+| 1. Get the closest weapon | 26% |
+| 2. Hide | 32% |
+| 3. Attack the closest enemy | 42% |
 
-The likeliest rule is the one that counts, however close it was. The bars on the cards in the game are exactly these numbers, new for every order.
+The likeliest rule becomes the order, however close it was. Here that was a mistake: the gun is empty and DEEPSEEK can shoot, so its coach would have said "hide". LLAMA drove at it all the same. The bars on the cards in the game are exactly these numbers, new for every order.
 
 Reading the odds is quicker than waiting for a written answer, because a single token is enough. And the model never gets the chance to ramble.
 
@@ -408,7 +424,7 @@ In the days of the six tanks, all commanders thought at the same time at first. 
 
 Four processor cores don't get more done because six models pull at them. Everyone just gets slower. So now they take turns: one thinks, the others wait. And while you watch the replay, the commanders already study the next maze, so most of the first orders are ready before the round begins.
 
-⟨An order now takes n seconds with the game on the screen.⟩
+With four of them, an order now takes between 0.1 and 0.4 seconds, even with the game on the screen.
 
 *Lesson: a queue can be faster than a crowd.*
 

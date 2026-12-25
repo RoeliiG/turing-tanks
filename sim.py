@@ -801,7 +801,7 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
 
 # A tactic is a list of rules: two conditions and an order. The first one counts whose conditions both hold and whose order can be carried
 # out. A coach writes up to six. The line after them says what happens when none fits: the closest enemy, as long as there is no order at all.
-RULES, LATE = 7, 7  # LATE: decisions until the answer to a question is there
+RULES, LATE = 7, 3  # LATE: decisions until the answer to a question is there, as measured in the game
 ALWAYS, LOADED, EMPTY, ARMED, CRATE_NEAR, FOE_NEAR, FOE_FAR, FOE_EMPTY, FOE_LOADED, ONE_LEFT, MANY_LEFT = range(11)
 CLOSEST, HELPLESS, WEAPON, COVER = range(4)  # attack the closest, attack one that cannot shoot, get the closest weapon, hide
 REST = [ALWAYS, ALWAYS, CLOSEST]
@@ -940,12 +940,12 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                 continue
             if patience[e, i] < 0:  # a new round: its commander had the break to think
                 rule[e, i, 0] = command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], finds[e, i], i, goal[e])
-                patience[e, i] = np.random.randint(LATE + 1, 30)
+                patience[e, i] = np.random.randint(LATE + 1, 25)
             patience[e, i] -= 1
             if patience[e, i] == LATE:
                 rule[e, i, 1] = command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], finds[e, i], i, answer[e])
             elif patience[e, i] <= 0:
-                goal[e, i], rule[e, i, 0], patience[e, i] = answer[e, i], rule[e, i, 1], np.random.randint(22, 35)
+                goal[e, i], rule[e, i, 0], patience[e, i] = answer[e, i], rule[e, i, 1], np.random.randint(16, 30)
             if goal_cell(dist[e], tank[e], alive[e], power[e], item[e], goal[e], i) < 0:  # it has come to nothing: the closest enemy, as in the game
                 goal[e, i, 0], goal[e, i, 1] = HIDE, 0
                 for j in range(TANKS):
