@@ -207,35 +207,35 @@
    ],
    "seconds": 43,
    "session": 1,
-   "rounds": 1930,
-   "won": 423,
-   "kills": 1518,
-   "deaths": 1516,
+   "rounds": 3113,
+   "won": 712,
+   "kills": 2490,
+   "deaths": 2418,
    "used": [
     [
-     8591,
-     66,
-     87
+     13563,
+     100,
+     137
     ],
     [
-     34932,
-     240,
-     139
+     57727,
+     410,
+     224
     ],
     [
-     57633,
-     645,
-     536
+     92592,
+     1034,
+     848
     ],
     [
-     19849,
-     21,
-     331
+     32370,
+     31,
+     504
     ],
     [
-     97588,
-     546,
-     423
+     156777,
+     915,
+     705
     ],
     [
      0,
@@ -497,6 +497,516 @@
      183
     ]
    ]
+  },
+  {
+   "thoughts": "The tank is destroyed most often when the closest enemy can shoot and my gun is empty, which happens 9% of the time (9% of the time) with 10.0 destructions per minute.",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 55,
+   "change": "Rule 4, \"If the closest enemy can shoot and my gun is empty: hide.\", replaced by: If my gun is empty and the closest enemy can shoot: hide.",
+   "base": 2,
+   "session": 3,
+   "rounds": 1264,
+   "won": 287,
+   "kills": 1041,
+   "deaths": 982,
+   "used": [
+    [
+     5079,
+     38,
+     59
+    ],
+    [
+     27393,
+     181,
+     101
+    ],
+    [
+     40027,
+     464,
+     336
+    ],
+    [
+     13436,
+     22,
+     202
+    ],
+    [
+     62110,
+     336,
+     284
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "the current best tactics have a rule that gets destroyed 10.0 times a minute (10.0 destroys per minute) when the closest enemy can shoot and my gun is empty, which is a high destruction rate. this is ",
+   "tactic": [
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     8,
+     2,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 26,
+   "change": "Rule 1 removed: If my gun is empty and a weapon is nearby: get the closest weapon.",
+   "base": 2,
+   "session": 3,
+   "rounds": 1257,
+   "won": 274,
+   "kills": 926,
+   "deaths": 989,
+   "used": [
+    [
+     28016,
+     158,
+     116
+    ],
+    [
+     35573,
+     415,
+     324
+    ],
+    [
+     18059,
+     10,
+     241
+    ],
+    [
+     63833,
+     343,
+     308
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The tank is destroyed most often when the closest enemy can shoot and the tank's gun is empty (rule 4). To improve, the tank should avoid hiding when the enemy can shoot but is far away, as hiding in\u8fdc",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 24,
+   "change": "Rule 4 removed: If the closest enemy can shoot and my gun is empty: hide.",
+   "base": 2,
+   "session": 3,
+   "rounds": 1355,
+   "won": 294,
+   "kills": 1055,
+   "deaths": 1068,
+   "used": [
+    [
+     4237,
+     37,
+     57
+    ],
+    [
+     24191,
+     175,
+     82
+    ],
+    [
+     41659,
+     470,
+     359
+    ],
+    [
+     75009,
+     373,
+     570
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "This change addresses the situation where the tank is destroyed most often when it's in a state where it has no shell but can still be shot, which is critical for survival. The current rule 4 is too '",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 25,
+   "change": "New rule 1: If my gun is empty and the closest enemy can shoot: hide.",
+   "base": 2,
+   "session": 3,
+   "rounds": 1289,
+   "won": 303,
+   "kills": 1046,
+   "deaths": 997,
+   "used": [
+    [
+     16738,
+     17,
+     221
+    ],
+    [
+     1838,
+     21,
+     10
+    ],
+    [
+     25879,
+     165,
+     102
+    ],
+    [
+     38349,
+     455,
+     387
+    ],
+    [
+     64869,
+     388,
+     277
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current best tactics destroy the tank most often in Rule 4 (9% of the time) when the closest enemy can shoot and my gun is empty. The most destruction happens here because the tank is vulnerable, ",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 25,
+   "change": "New rule 4: If my gun is empty and the closest enemy can shoot: hide.",
+   "base": 2,
+   "session": 3,
+   "rounds": 1245,
+   "won": 268,
+   "kills": 982,
+   "deaths": 982,
+   "used": [
+    [
+     5334,
+     35,
+     47
+    ],
+    [
+     25842,
+     148,
+     112
+    ],
+    [
+     36442,
+     411,
+     336
+    ],
+    [
+     12014,
+     15,
+     195
+    ],
+    [
+     63231,
+     373,
+     292
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "To reduce the high destruction rate in Rule 4 (10.0 times a minute), the tank should avoid hiding when it's already in a vulnerable state (gun empty) and the enemy can shoot. Instead, it should use a ",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 26,
+   "change": "New rule 3: If my gun is empty and the closest enemy can shoot: hide.",
+   "base": 2,
+   "session": 3,
+   "rounds": 1291,
+   "won": 291,
+   "kills": 1040,
+   "deaths": 1009,
+   "used": [
+    [
+     6244,
+     48,
+     67
+    ],
+    [
+     24137,
+     146,
+     122
+    ],
+    [
+     11447,
+     14,
+     177
+    ],
+    [
+     40365,
+     401,
+     355
+    ],
+    [
+     64799,
+     431,
+     288
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
   }
  ],
  "GEMMA": [
@@ -707,40 +1217,40 @@
    ],
    "seconds": 48,
    "session": 1,
-   "rounds": 1854,
-   "won": 440,
-   "kills": 1458,
-   "deaths": 1422,
+   "rounds": 3004,
+   "won": 696,
+   "kills": 2360,
+   "deaths": 2320,
    "used": [
     [
-     75280,
-     795,
-     567
+     117576,
+     1251,
+     911
     ],
     [
-     10175,
-     69,
-     100
+     16438,
+     114,
+     165
     ],
     [
-     38217,
-     43,
-     384
+     61899,
+     67,
+     631
     ],
     [
-     19175,
-     91,
-     76
+     29640,
+     145,
+     135
     ],
     [
-     47738,
-     274,
-     183
+     80852,
+     451,
+     296
     ],
     [
-     25789,
-     186,
-     112
+     42610,
+     332,
+     182
     ],
     [
      0,
@@ -997,6 +1507,176 @@
      109
     ]
    ]
+  },
+  {
+   "thoughts": "Rule 3, 'If my gun is empty: hide,' is consistently the most destructive, indicating the tank is frequently getting stuck in a defensive posture and vulnerable to opportunistic attacks.",
+   "tactic": [
+    [
+     1,
+     5,
+     0
+    ],
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     2,
+     5,
+     0
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 54,
+   "change": "Rule 3, \"If my gun is empty: hide.\", replaced by: If my gun is empty and the closest enemy is near: attack the closest enemy.",
+   "base": 2,
+   "session": 3,
+   "rounds": 1365,
+   "won": 278,
+   "kills": 1022,
+   "deaths": 1096,
+   "used": [
+    [
+     51629,
+     548,
+     419
+    ],
+    [
+     3994,
+     27,
+     58
+    ],
+    [
+     21737,
+     68,
+     337
+    ],
+    [
+     11441,
+     50,
+     46
+    ],
+    [
+     33846,
+     216,
+     132
+    ],
+    [
+     16444,
+     113,
+     104
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Rule 3 is consistently the most destructive, with a high rate of destruction (6.0 times per minute) and a significant portion of the time spent hiding (18%). This indicates the tank is being overly c0",
+   "tactic": [
+    [
+     1,
+     5,
+     0
+    ],
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     2,
+     0,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 23,
+   "change": "Rule 6, \"Otherwise: attack the closest enemy.\", replaced by: If my gun is empty and the closest enemy is near: attack the closest enemy.",
+   "base": 2,
+   "session": 3,
+   "rounds": 1295,
+   "won": 308,
+   "kills": 1036,
+   "deaths": 992,
+   "used": [
+    [
+     51787,
+     532,
+     387
+    ],
+    [
+     6694,
+     46,
+     75
+    ],
+    [
+     27310,
+     30,
+     282
+    ],
+    [
+     14254,
+     65,
+     52
+    ],
+    [
+     34274,
+     187,
+     121
+    ],
+    [
+     18921,
+     176,
+     75
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
   }
  ],
  "LLAMA": [
@@ -1041,45 +1721,45 @@
    ],
    "seconds": 56,
    "session": 1,
-   "rounds": 1876,
-   "won": 413,
-   "kills": 1470,
-   "deaths": 1471,
+   "rounds": 2964,
+   "won": 660,
+   "kills": 2352,
+   "deaths": 2320,
    "used": [
     [
-     21098,
-     102,
-     105
+     34922,
+     143,
+     156
     ],
     [
-     22011,
-     335,
-     105
+     35730,
+     567,
+     164
     ],
     [
-     21364,
-     24,
-     322
+     33066,
+     39,
+     505
     ],
     [
-     57688,
-     527,
-     477
+     90699,
+     829,
+     772
     ],
     [
-     49673,
-     241,
-     141
+     77037,
+     360,
+     224
     ],
     [
-     7048,
-     23,
-     24
+     11514,
+     39,
+     37
     ],
     [
-     43148,
-     218,
-     297
+     69776,
+     375,
+     462
     ]
    ]
   },
@@ -1497,6 +2177,261 @@
      241
     ]
    ]
+  },
+  {
+   "thoughts": "the tank is destroyed most often in rule 3, where it hides when its gun is empty and the closest enemy can shoot",
+   "tactic": [
+    [
+     4,
+     6,
+     2
+    ],
+    [
+     7,
+     1,
+     0
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 44,
+   "change": "Rule 3 removed: If my gun is empty and the closest enemy can shoot: hide.",
+   "base": 0,
+   "session": 3,
+   "rounds": 1316,
+   "won": 287,
+   "kills": 1086,
+   "deaths": 1040,
+   "used": [
+    [
+     12223,
+     50,
+     51
+    ],
+    [
+     17229,
+     295,
+     69
+    ],
+    [
+     38879,
+     377,
+     338
+    ],
+    [
+     32134,
+     182,
+     105
+    ],
+    [
+     5367,
+     10,
+     18
+    ],
+    [
+     37580,
+     172,
+     459
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "This rule is destroyed most often because the tank is destroyed when it has a gun empty and the closest enemy can shoot, but the closest enemy is far away. The tank should hide instead if it is far, a",
+   "tactic": [
+    [
+     4,
+     6,
+     2
+    ],
+    [
+     7,
+     1,
+     0
+    ],
+    [
+     2,
+     6,
+     3
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 17,
+   "change": "Rule 3, \"If my gun is empty and the closest enemy can shoot: hide.\", replaced by: If my gun is empty and the closest enemy is far: hide.",
+   "base": 0,
+   "session": 3,
+   "rounds": 1290,
+   "won": 271,
+   "kills": 1021,
+   "deaths": 1027,
+   "used": [
+    [
+     12951,
+     44,
+     52
+    ],
+    [
+     15463,
+     258,
+     64
+    ],
+    [
+     6104,
+     6,
+     54
+    ],
+    [
+     36599,
+     340,
+     332
+    ],
+    [
+     32180,
+     172,
+     101
+    ],
+    [
+     4572,
+     14,
+     17
+    ],
+    [
+     32117,
+     187,
+     407
+    ]
+   ]
+  },
+  {
+   "thoughts": "it destroys most often",
+   "tactic": [
+    [
+     4,
+     6,
+     2
+    ],
+    [
+     7,
+     1,
+     0
+    ],
+    [
+     2,
+     7,
+     3
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 10,
+   "change": "Rule 3, \"If my gun is empty and the closest enemy can shoot: hide.\", replaced by: If my gun is empty and the closest enemy cannot shoot: hide.",
+   "base": 0,
+   "session": 3,
+   "rounds": 1232,
+   "won": 273,
+   "kills": 948,
+   "deaths": 970,
+   "used": [
+    [
+     15256,
+     53,
+     72
+    ],
+    [
+     15232,
+     218,
+     49
+    ],
+    [
+     14054,
+     17,
+     61
+    ],
+    [
+     37104,
+     321,
+     319
+    ],
+    [
+     32977,
+     158,
+     95
+    ],
+    [
+     4585,
+     16,
+     24
+    ],
+    [
+     25556,
+     165,
+     350
+    ]
+   ]
   }
  ],
  "DEEPSEEK": [
@@ -1541,30 +2476,30 @@
    ],
    "seconds": 89,
    "session": 1,
-   "rounds": 1528,
-   "won": 391,
-   "kills": 795,
-   "deaths": 1133,
+   "rounds": 2416,
+   "won": 626,
+   "kills": 1273,
+   "deaths": 1773,
    "used": [
     [
-     14410,
-     15,
-     208
+     21859,
+     25,
+     332
     ],
     [
-     56696,
-     348,
-     290
+     92236,
+     565,
+     456
     ],
     [
-     136686,
-     32,
-     160
+     224429,
+     50,
+     252
     ],
     [
-     44454,
-     400,
-     475
+     70244,
+     633,
+     733
     ],
     [
      0,
@@ -1997,6 +2932,431 @@
      342
     ]
    ]
+  },
+  {
+   "thoughts": "To reduce the high number of times the tank is destroyed, I'll replace the rule that leads to most losses with a different action.",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     6,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 30,
+   "change": "New rule 4: If my gun is empty and the closest enemy can shoot: hide.",
+   "base": 0,
+   "session": 3,
+   "rounds": 1015,
+   "won": 255,
+   "kills": 535,
+   "deaths": 742,
+   "used": [
+    [
+     9323,
+     9,
+     117
+    ],
+    [
+     37985,
+     217,
+     194
+    ],
+    [
+     99363,
+     24,
+     106
+    ],
+    [
+     28948,
+     285,
+     325
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current tactics often lead to being destroyed when the gun is empty and the closest enemy can shoot, which is a high-risk situation where hiding could avoid damage.",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     6,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 34,
+   "change": "New rule 3: If my gun is empty and the closest enemy can shoot: hide.",
+   "base": 0,
+   "session": 3,
+   "rounds": 1003,
+   "won": 253,
+   "kills": 492,
+   "deaths": 734,
+   "used": [
+    [
+     8758,
+     11,
+     134
+    ],
+    [
+     37038,
+     206,
+     197
+    ],
+    [
+     100674,
+     12,
+     104
+    ],
+    [
+     31316,
+     263,
+     299
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The third rule in the best tactics (if the closest enemy is far: hide) leads to the highest rate of being destroyed (76.7% of the time under rule 3, resulting in being destroyed 0.7 times per minute).",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     0,
+     9,
+     0
+    ],
+    [
+     1,
+     7,
+     3
+    ],
+    [
+     0,
+     6,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 43,
+   "change": "New rule 3: If my gun is loaded and the closest enemy cannot shoot: hide.",
+   "base": 0,
+   "session": 3,
+   "rounds": 908,
+   "won": 233,
+   "kills": 456,
+   "deaths": 666,
+   "used": [
+    [
+     8692,
+     10,
+     104
+    ],
+    [
+     35813,
+     204,
+     169
+    ],
+    [
+     15143,
+     8,
+     32
+    ],
+    [
+     74309,
+     11,
+     91
+    ],
+    [
+     22698,
+     223,
+     270
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Because in the current tactics, when my gun is empty and the closest enemy can shoot, we hide, but we are still getting destroyed often in other situations. The idea is to recognize that sometimes the",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     6,
+     3
+    ],
+    [
+     2,
+     5,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 34,
+   "change": "New rule 4: If my gun is empty and the closest enemy is near: hide.",
+   "base": 0,
+   "session": 3,
+   "rounds": 962,
+   "won": 256,
+   "kills": 474,
+   "deaths": 701,
+   "used": [
+    [
+     9021,
+     10,
+     138
+    ],
+    [
+     35617,
+     223,
+     169
+    ],
+    [
+     86023,
+     15,
+     100
+    ],
+    [
+     2664,
+     4,
+     21
+    ],
+    [
+     22733,
+     222,
+     273
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The highest destruction rate is from rule 3 (which now handles 'get the closest weapon'), suggesting it is frequently engaged with enemies but unable to defend itself effectively. Changing its order, ",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     6,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 36,
+   "change": "New rule 3: If my gun is empty and a weapon is nearby: attack the closest enemy.",
+   "base": 0,
+   "session": 3,
+   "rounds": 992,
+   "won": 206,
+   "kills": 489,
+   "deaths": 790,
+   "used": [
+    [
+     9065,
+     9,
+     148
+    ],
+    [
+     35472,
+     179,
+     218
+    ],
+    [
+     77089,
+     20,
+     104
+    ],
+    [
+     27273,
+     275,
+     315
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
   }
  ],
  "DICE": [
@@ -2124,25 +3484,25 @@
    ],
    "seconds": 0,
    "session": 1,
-   "rounds": 1887,
-   "won": 381,
-   "kills": 1499,
-   "deaths": 1521,
+   "rounds": 3032,
+   "won": 614,
+   "kills": 2405,
+   "deaths": 2439,
    "used": [
     [
-     52631,
-     505,
-     298
+     86476,
+     826,
+     493
     ],
     [
-     6088,
-     40,
-     48
+     10070,
+     68,
+     69
     ],
     [
-     145991,
-     953,
-     1173
+     235647,
+     1510,
+     1875
     ],
     [
      0,
@@ -2480,6 +3840,516 @@
      44933,
      245,
      209
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     7,
+     0,
+     1
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "change": "Rule 3, \"Otherwise: attack the closest enemy.\", replaced by: If my gun is empty and the closest enemy cannot shoot: hide.",
+   "base": 1,
+   "session": 3,
+   "rounds": 1173,
+   "won": 223,
+   "kills": 848,
+   "deaths": 959,
+   "used": [
+    [
+     34276,
+     317,
+     180
+    ],
+    [
+     4621,
+     26,
+     23
+    ],
+    [
+     87140,
+     505,
+     756
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     7,
+     0,
+     1
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "change": "Rule 3, \"Otherwise: attack the closest enemy.\", replaced by: If only one enemy is left: attack an enemy that cannot shoot.",
+   "base": 1,
+   "session": 3,
+   "rounds": 1190,
+   "won": 269,
+   "kills": 950,
+   "deaths": 926,
+   "used": [
+    [
+     35372,
+     364,
+     185
+    ],
+    [
+     3863,
+     30,
+     22
+    ],
+    [
+     92062,
+     556,
+     719
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "change": "Rule 1 removed: If the closest enemy cannot shoot: attack an enemy that cannot shoot.",
+   "base": 1,
+   "session": 3,
+   "rounds": 1229,
+   "won": 262,
+   "kills": 1009,
+   "deaths": 969,
+   "used": [
+    [
+     13082,
+     130,
+     61
+    ],
+    [
+     112154,
+     879,
+     908
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     7,
+     0,
+     1
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "change": "New rule 3: If all three enemies are left and only one enemy is left: hide.",
+   "base": 1,
+   "session": 3,
+   "rounds": 1183,
+   "won": 247,
+   "kills": 887,
+   "deaths": 941,
+   "used": [
+    [
+     36291,
+     329,
+     179
+    ],
+    [
+     3837,
+     25,
+     29
+    ],
+    [
+     90884,
+     533,
+     733
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     7,
+     0,
+     1
+    ],
+    [
+     6,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "change": "New rule 2: If the closest enemy is far: attack the closest enemy.",
+   "base": 1,
+   "session": 3,
+   "rounds": 1213,
+   "won": 275,
+   "kills": 921,
+   "deaths": 947,
+   "used": [
+    [
+     36449,
+     373,
+     182
+    ],
+    [
+     51234,
+     252,
+     222
+    ],
+    [
+     40890,
+     296,
+     543
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     7,
+     0,
+     1
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "change": "Rule 3, \"Otherwise: attack the closest enemy.\", replaced by: If I have a weapon and all three enemies are left: hide.",
+   "base": 1,
+   "session": 3,
+   "rounds": 1155,
+   "won": 224,
+   "kills": 890,
+   "deaths": 936,
+   "used": [
+    [
+     33179,
+     312,
+     190
+    ],
+    [
+     3980,
+     28,
+     21
+    ],
+    [
+     89818,
+     549,
+     725
+    ],
+    [
+     0,
+     0,
+     0
     ],
     [
      0,
