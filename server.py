@@ -107,7 +107,7 @@ class Page(BaseHTTPRequestHandler):
         self.end_headers()
         q = queue.Queue(HZ * 5)
         with lock:
-            hello = {'type': 'hello', 'roster': [r | {'rules': k['rules']} for r, k in zip(ROSTER, known)], 'setup': state['setup'], 'w': W, 'height': H, 'hz': HZ,
+            hello = {'type': 'hello', 'roster': [r | {'rules': k['rules'], 'league': k.get('league')} for r, k in zip(ROSTER, known)], 'setup': state['setup'], 'w': W, 'height': H, 'hz': HZ,
                      'brains': [d.brain for d in drivers], 'stages': [d.brain['moves'] for d in stages], 'page': id(q), 'frame': state['frame'], **scene()}
             viewers.add(q)
             wheel[id(q)] = None

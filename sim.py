@@ -800,11 +800,11 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
 # ---- tactics
 
 # A tactic is a list of rules: two conditions and an order. The first one counts whose conditions both hold and whose order can be carried
-# out. When none does, it is the closest enemy.
-RULES, LATE = 6, 7  # LATE: decisions until the answer to a question is there
+# out. A coach writes up to six. The line after them says what happens when none fits: the closest enemy, as long as there is no order at all.
+RULES, LATE = 7, 7  # LATE: decisions until the answer to a question is there
 ALWAYS, LOADED, EMPTY, ARMED, CRATE_NEAR, FOE_NEAR, FOE_FAR, FOE_EMPTY, FOE_LOADED, ONE_LEFT, MANY_LEFT = range(11)
-CLOSEST, HELPLESS, WEAPON, COVER, NOTHING = range(5)  # attack the closest, attack one that cannot shoot, get the closest weapon, hide, an unused line
-SENSIBLE = np.array([[LOADED, ALWAYS, CLOSEST], [ARMED, ALWAYS, CLOSEST], [CRATE_NEAR, ALWAYS, WEAPON], [ALWAYS, ALWAYS, COVER], [ALWAYS, ALWAYS, NOTHING], [ALWAYS, ALWAYS, NOTHING]])
+CLOSEST, HELPLESS, WEAPON, COVER = range(4)  # attack the closest, attack one that cannot shoot, get the closest weapon, hide
+REST = [ALWAYS, ALWAYS, CLOSEST]
 
 
 @njit(cache=True)
@@ -832,18 +832,18 @@ def facts(dist, tank, alive, power, shell, own, kind, item, i, true):
 
 
 @njit(cache=True)
-def command(dist, tank, alive, power, shell, own, kind, item, tactic, slip, i, goal):
-    """The order that tank i's tactic gives now, with a slip now and then, because commanders make mistakes. Returns which rule it was, or -1."""
+def command(dist, tank, alive, power, shell, own, kind, item, tactic, finds, i, goal):
+    """The order that tank i's commander gives now. Returns which rule of its coach counts, and that is not always the one it picks:
+    finds[r] says how likely it is to pick each of them while r counts, added up from the first."""
     true = np.zeros(11, np.bool_)
     foe, helpless, crate = facts(dist, tank, alive, power, shell, own, kind, item, i, true)
-    rule, order = -1, CLOSEST
-    for n in range(RULES):
-        o = tactic[n, 2]
-        if o != NOTHING and true[tactic[n, 0]] and true[tactic[n, 1]] and not (o == HELPLESS and helpless < 0 or o == WEAPON and crate < 0):
-            rule, order = n, o
-            break
-    if np.random.random() < slip:
-        order = np.random.randint(0, 4)
+    rule, pick, roll = 0, 0, np.random.random()
+    while rule < RULES - 1 and not (true[tactic[rule, 0]] and true[tactic[rule, 1]] and (tactic[rule, 2] != HELPLESS or helpless >= 0)
+                                    and (tactic[rule, 2] != WEAPON or crate >= 0)):
+        rule += 1
+    while pick < RULES - 1 and roll >= finds[rule, pick]:
+        pick += 1
+    order = tactic[pick, 2]
     if foe < 0 or order == COVER:
         goal[i, 0], goal[i, 1] = HIDE, 0
     elif order == WEAPON and crate >= 0:
@@ -871,7 +871,7 @@ def progress(dist, tank, alive, power, item, goal, i):
 
 @njit(parallel=True, cache=True)
 def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, own, kind, item, clock, goal, patience,
-            answer, tactic, slip, used, keys, obs, reward, done, tally):
+            answer, tactic, finds, used, keys, obs, reward, done, tally):
     """One decision for every game: hold the keys for STEP ticks, score it, start new games where needed."""
     for e in prange(len(tank)):
         was = alive[e].copy()
@@ -936,11 +936,11 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
             if not alive[e, i]:
                 continue
             if patience[e, i] < 0:  # a new round: its commander had the break to think
-                command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], slip, i, goal[e])
+                command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], finds[e, i], i, goal[e])
                 patience[e, i] = np.random.randint(LATE + 1, 30)
             patience[e, i] -= 1
             if patience[e, i] == LATE:
-                used[e, i, command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], slip, i, answer[e])] += 1
+                used[e, i, command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], finds[e, i], i, answer[e])] += 1
             elif patience[e, i] <= 0:
                 goal[e, i], patience[e, i] = answer[e, i], np.random.randint(22, 35)
             if goal_cell(dist[e], tank[e], alive[e], power[e], item[e], goal[e], i) < 0:  # it has come to nothing: the closest enemy, as in the game
@@ -966,8 +966,11 @@ class Arena:
         self.move = np.zeros((n, TANKS, 4))  # smoothed speed, for leading a shot, and which way its last keys leaned
         self.item, self.clock = np.zeros((n, ITEMS, 3)), np.zeros((n, 2), np.int64)  # time, and when a won round ends
         self.goal, self.patience = np.zeros((n, TANKS, 2), np.int64), np.full((n, TANKS), -1)
-        self.answer, self.tactic, self.slip = np.zeros((n, TANKS, 2), np.int64), np.tile(SENSIBLE, (n, TANKS, 1, 1)), 0.15
-        self.used = np.zeros((n, TANKS, RULES + 1))  # how often each rule gave the order; the last one: none did
+        self.answer = np.zeros((n, TANKS, 2), np.int64)
+        # Without a coach the orders are drawn at random, for a driver has to learn to follow any of them
+        self.tactic = np.tile(np.array([[ALWAYS, ALWAYS, order] for order in range(4)] + [REST] * (RULES - 4)), (n, TANKS, 1, 1))
+        self.finds = np.tile(np.minimum(1, np.arange(1, RULES + 1) / 4), (n, TANKS, RULES, 1))
+        self.used = np.zeros((n, TANKS, RULES))  # how often each rule was the one that counted
         self.obs = np.zeros((n, TANKS, OBS), np.float32)
         self.reward, self.done = np.zeros((n, TANKS), np.float32), np.zeros((n, TANKS), np.uint8)
         self.tally = np.zeros((n, TANKS, 19))  # kills, deaths, own goals, wins, rounds and their ticks (seat 0), kills and own goals by weapon, kills off a wall
@@ -981,7 +984,7 @@ class Arena:
     def advance(self, keys):
         """Training step for all games at once."""
         advance(self.v, self.h, self.nxt, self.dist, self.tank, self.alive, self.power, self.burst, self.wait, self.stuck,
-                self.move, self.shell, self.own, self.kind, self.item, self.clock, self.goal, self.patience, self.answer, self.tactic, self.slip, self.used, keys, self.obs, self.reward,
+                self.move, self.shell, self.own, self.kind, self.item, self.clock, self.goal, self.patience, self.answer, self.tactic, self.finds, self.used, keys, self.obs, self.reward,
                 self.done, self.tally)
 
     def tick(self, keys, e=0):

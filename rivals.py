@@ -1,25 +1,26 @@
 """Trains one driver for each coach, all at once: python rivals.py <minutes> <folder>
 
 Every driver starts from driver.npz, or from where it stopped in <folder>. It learns by the same PPO and for the same points as in
-train.py, but only from its own tank, which plays by the best tactics of its own coach (coaches.json). In a quarter of the games half
-of the tanks are driven by older copies, so that nobody only learns to beat the others' latest habit.
+train.py, but only from its own tank, which plays by the tactics of its own coach and with the mistakes of its own commander
+(tactics.json). In a quarter of the games half of the tanks are driven by older copies, so that nobody only learns to beat the
+others' latest habit.
 """
 import ctypes
-import json
 import os
 import sys
 import time
 
 from train import CLIP, FILE, FLIP, GAMES, GAMMA, LAMBDA, LENGTH, OLD_GAMES, SIGN, TURNED, Driver, np, torch
-from coach import DICE, LOG, best
+from commander import ROSTER
 from sim import HZ, OBS, TANKS, Arena
+from tactics import known, odds, whole
 
 EPOCHS, BATCH = 3, 4096
 WARM = 12  # rounds of learning in which only the critic learns: it has to know what these tactics are worth before it may judge
 
 
 def main(minutes, folder):
-    plans = {name: best(tries)['tactic'] for name, tries in json.load(open(LOG)).items() if name != DICE}
+    plans = {r['name']: known()[r['name']] for r in ROSTER}
     os.makedirs(folder, exist_ok=True)
     nets, olds, moves = [Driver() for _ in plans], [Driver() for _ in plans], []
     for name, net in zip(plans, nets):
@@ -30,7 +31,7 @@ def main(minutes, folder):
     copy = lambda net: {k: v.clone() for k, v in net.state_dict().items()}
     past, opts = [[copy(net)] for net in nets], [torch.optim.Adam(net.parameters(), 2e-4, eps=1e-5) for net in nets]
     arena = Arena(GAMES)
-    arena.tactic[:] = [*plans.values()]
+    arena.tactic[:], arena.finds[:] = [whole(p['rules']) for p in plans.values()], [odds(p['finds']) for p in plans.values()]
     arena.advance(np.zeros((GAMES, TANKS, 3), np.int64))
     arena.tally[:] = 0
     ours = torch.ones(GAMES, TANKS, dtype=torch.bool)

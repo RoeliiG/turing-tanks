@@ -27,7 +27,7 @@ The game, the points and the practice are the same for all four. What differs is
 | **LLAMA**, green | Llama 3.2 3B | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta, 0.81 GB | ⟨n⟩% | ⟨n⟩% |
 | **DEEPSEEK**, purple | DeepSeek-R1 8B | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek, 1.12 GB | ⟨n⟩% | ⟨n⟩% |
 
-The number in a name says roughly how many billion weights a model has. "Obeys its coach" is a test with 80 situations the commander had never seen. "Rounds won" comes from ⟨a league of n rounds⟩.
+The number in a name says roughly how many billion weights a model has. "Obeys its coach" is a test with 40 questions for every rule, about situations the commander had never seen. "Rounds won" comes from ⟨a league of n rounds⟩.
 
 ### What the coaches came up with
 
@@ -89,6 +89,7 @@ python train.py 60 --resume    # one more hour for the driver you have
 python coach.py 4              # the coaches write tactics, practise and improve them, four times (they need another 13 GB)
 python coach.py drill          # the commanders learn the best tactics of their coach
 python rivals.py 60 drivers    # one more hour for the four drivers, each under its own coach
+python coach.py league         # thousands of rounds between the four teams, with the mistakes that each commander makes
 python check.py                # checks that the rules still hold, after changing them
 ```
 

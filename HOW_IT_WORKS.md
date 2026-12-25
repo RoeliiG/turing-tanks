@@ -148,7 +148,7 @@ Reading the odds is quicker than waiting for a written answer, because a single 
 
 ### Does it obey?
 
-Not always. It is a very small model, and reading four lines and drawing the right conclusion is work for it. In a test with 80 situations it had never seen, every rule equally often, ⟨numbers⟩.
+Not always. It is a very small model, and reading four lines and drawing the right conclusion is work for it. In a test with 40 questions for every rule, about situations it had never seen, ⟨numbers⟩.
 
 You can watch that. When a commander picks another rule than the one that counts, its card says so, and at the bottom stands how often it has obeyed so far. That is part of the contest too: good tactics are worth little when nobody follows them.
 
@@ -285,6 +285,8 @@ The game changed twice on the way, and the driver never had to start all over. A
 ### Four drivers out of one
 
 Up to this point there is one driver, and it has learned to follow any order. Now it is copied three times. Each copy practises on for its own team, by the tactics of its own coach: ⟨n⟩ million moves each, all four at the same time and in the same games.
+
+The commanders are too slow to take part in millions of moves, so the program stands in for them, mistakes included. The test above shows how often each commander mixes up which rules, and in practice it happens just as often. So a driver learns to live with the commander it will really get.
 
 They get the same points for the same things. But a driver whose coach likes to hide spends its days hiding, and one whose coach always attacks is always in a fight. ⟨what became of it⟩
 

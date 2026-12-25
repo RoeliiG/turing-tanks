@@ -1,5 +1,8 @@
 """Self-check for the rules, against the numbers measured in the real AZ: python check.py"""
 import numpy as np
+
+import commander
+import tactics
 from sim import *
 from sim import fly, glide, solid, tank_blocked, sees
 
@@ -98,4 +101,18 @@ for game in range(40):
         for i in range(TANKS):
             assert not tank_blocked(a.v[0], a.h[0], *a.tank[0, i])
 a = alone([(2, 4)]); hold(a, 1, drive=1); a.item[:] = 0; hold(a, 0.5, fire=1); assert not a.alive[0, 0]
-print('ok: speeds, walls, bounces, predictions, the one-shell rule, bombs and missiles all behave')
+
+# The simulator and the commander's report must agree on which rule counts, whatever a coach may write.
+a, seen = Arena(32), 0
+a.advance(np.zeros((32, TANKS, 3), np.int64))
+for t in range(400):
+    a.advance(np.stack([np.random.randint(0, 3, (32, TANKS)), np.random.randint(0, 5, (32, TANKS)), np.random.randint(0, 2, (32, TANKS))], 2))
+    for e in np.flatnonzero(a.alive.sum(1) > 1) if t % 5 == 0 else ():
+        i, tactic = np.random.choice(np.flatnonzero(a.alive[e])), tactics.whole(np.random.randint(0, (11, 11, 4), (np.random.randint(1, RULES), 3)))
+        counts = command(a.dist[e], a.tank[e], a.alive[e], a.power[e], a.shell[e], a.own[e], a.kind[e], a.item[e], np.array(tactic), np.eye(RULES).cumsum(1), i, a.answer[e])
+        rules = tactics.lines(tactic)
+        told, same, means = commander.look(a, i, rules, e)
+        assert counts == same and means[counts][0] == tuple(a.answer[e, i]), (tactics.say(tactic), told, counts, same, means, a.answer[e, i])
+        seen |= 1 << counts
+assert seen > 7, seen  # not always the first one
+print('ok: speeds, walls, bounces, predictions, the one-shell rule, bombs, missiles and the rules of the coaches all behave')

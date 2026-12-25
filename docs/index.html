@@ -100,7 +100,8 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
 .manned::after { content: 'Human at the wheel'; grid-area: mind; align-self: start; margin-top: .4em; padding: .1em 0 .15em; background: var(--ink); color: var(--page); line-height: 1.2; text-align: center; }
 .manned .book, .manned .end { margin-top: 1.9em; }
 @container (max-height: 230px) { .manned.says .facts { display: none; } } /* a long line needs the room */
-.facts { grid-area: facts; align-self: end; display: flex; justify-content: space-between; }
+.facts { grid-area: facts; align-self: end; display: flex; flex-wrap: wrap; justify-content: space-between; }
+.league { width: 100%; }
 .out svg, .out svg * { fill: none; }
 .out svg { opacity: .55; }
 .on.out svg { stroke: var(--ink); }
@@ -296,7 +297,7 @@ function build() {
   $('fighters').innerHTML = roster.map((r, i) => `<li><button class="card" style="fill:${COLORS[i]};--dark:${DARK[i]}">${TANK}
     <span class="name">${r.name}</span><span class="wins"></span><span class="model">${r.label}</span>
     <span class="book"><span class="order"></span><span class="by"></span>${r.rules.map(([a, b, then], n) => `<span class="rule"><span>${n + 1}</span><span class="when">${[...new Set([a, b])].filter(Boolean).map((c) => WHEN[c]).join(', ') || (n ? 'otherwise' : 'always')}</span><b>${THEN[then]}</b><i></i></span>`).join('')}</span><span class="end"><span class="fate"></span><q></q></span>
-    <span class="facts"><span></span><span></span></span></button></li>`).join('');
+    <span class="facts"><span></span><span></span>${r.league ? `<span class="league">won ${Math.round(r.league.won * 100)}% of ${r.league.rounds.toLocaleString('en')} test rounds</span>` : ''}</span></button></li>`).join('');
   rows().forEach((li, i) => { li.firstChild.onclick = () => { picked = follow = i; drawBrain(); }; });
 }
 const rows = () => [...$('fighters').children];
@@ -306,7 +307,7 @@ function showScore(score) {
     const { wins, kills, own, calls, right } = score[i];
     li.querySelector('.wins').innerHTML = `${wins}<small>${wins === 1 ? 'win' : 'wins'}</small>`;
     text(li.querySelector('.facts span'), `${kills} ${kills === 1 ? 'kill' : 'kills'}${own ? `, ${own} own ${own === 1 ? 'goal' : 'goals'}` : ''}`);
-    text(li.querySelector('.facts').lastChild, calls ? `obeys ${Math.round(100 * right / calls)}%` : '');
+    text(li.querySelector('.facts').children[1], calls ? `obeys ${Math.round(100 * right / calls)}%` : '');
   });
 }
 function fill(li, mind, i) {
