@@ -30,12 +30,6 @@ def say(tactic):
     return '\n'.join(said)
 
 
-def tidy(tactic, used):
-    """Without the rules that never counted in all the practice."""
-    *some, last = lines(tactic)
-    return [rule for rule, n in zip(some, used) if n] + [last]
-
-
 def odds(finds):
     """How likely a commander is to pick each rule while another one counts, as the simulator wants it: for all lines, added up from the first."""
     full = np.eye(RULES)

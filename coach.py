@@ -11,18 +11,17 @@ import json
 import os
 import sys
 import time
-import urllib.request
 
 import commander
-from sim import ALWAYS, ARMED, CLOSEST, COVER, CRATE_NEAR, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, HELPLESS, LOADED, MANY_LEFT, ONE_LEFT, RULES, TANKS, WEAPON, Arena
-from tactics import DO, FILE, IF, known, lines, odds, say, tidy, whole
+from sim import ALWAYS, ARMED, CLOSEST, COVER, CRATE_NEAR, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, HELPLESS, HZ, LOADED, MANY_LEFT, ONE_LEFT, RULES, STEP, TANKS, WEAPON, Arena
+from tactics import DO, FILE, IF, known, lines, odds, say, whole
 from train import FILE as DRIVER, Driver, np, torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, 'coaches.json')
 COACHES = {'QWEN': 'qwen3:4b', 'GEMMA': 'gemma3:4b', 'LLAMA': 'llama3.2:3b', 'DEEPSEEK': 'deepseek-r1:8b'}
 DICE = 'DICE'  # rolls its tactics. Whoever cannot beat it is not a good coach.
-GAMES, DECISIONS = 256, 6000  # a session is about 700 rounds for every tactic in it
+GAMES, DECISIONS, MANY = 256, 12000, 6  # every coach hands in six proposals a session, and each is tested in about 900 rounds
 
 SPARRING = [whole(rules) for rules in (
     [[LOADED, ALWAYS, CLOSEST], [ARMED, ALWAYS, CLOSEST], [CRATE_NEAR, ALWAYS, WEAPON], [ALWAYS, ALWAYS, COVER]],
@@ -51,12 +50,16 @@ and an order:
 - {DO[WEAPON]}: drives to the crate and does not shoot on the way. The rule is skipped when there is none.
 - {DO[COVER]}: drives to the spot farthest from all enemies, dodges and does not shoot.
 
-Write the tactics with which your tank wins the most rounds.'''
+In practice, a tank that always attacks the closest enemy wins 20% of the rounds, and one that always hides wins 10%. Write tactics that win more than that.'''
 NONE_ELSE = 'nothing else'
-SCHEMA = {'type': 'object', 'required': ['thoughts', 'rules'], 'properties': {
-    'thoughts': {'type': 'string', 'maxLength': 300},
-    'rules': {'type': 'array', 'minItems': 2, 'maxItems': RULES - 1, 'items': {'type': 'object', 'required': ['if', 'and', 'then'], 'properties': {
-        'if': {'type': 'string', 'enum': IF}, 'and': {'type': 'string', 'enum': [NONE_ELSE, *IF[1:]]}, 'then': {'type': 'string', 'enum': DO}}}}}}
+RULE = {'if': {'type': 'string', 'enum': IF}, 'and': {'type': 'string', 'enum': [NONE_ELSE, *IF[1:]]}, 'then': {'type': 'string', 'enum': DO}}
+SENTENCE = {'type': 'string', 'maxLength': 200}
+SCHEMA = {'type': 'object', 'required': ['observation', 'idea', 'rules'], 'properties': {
+    'observation': SENTENCE, 'idea': SENTENCE,
+    'rules': {'type': 'array', 'minItems': 2, 'maxItems': RULES - 1, 'items': {'type': 'object', 'required': [*RULE], 'properties': RULE}}}}
+KINDS = ['new rule', 'replace rule', 'remove rule']
+CHANGE = {'type': 'object', 'required': ['why', 'change', 'number', *RULE], 'properties': {
+    'why': SENTENCE, 'change': {'type': 'string', 'enum': KINDS}, 'number': {'type': 'string', 'enum': [str(n + 1) for n in range(RULES)]}, **RULE}}
 
 
 def load(file=DRIVER):
@@ -78,7 +81,7 @@ def careless(tactic, often=0.1):
 
 def play(table, who, drives, decisions, finds):
     """who[e, i]: which tactic of the table sits in seat i of game e. finds: the odds of its commander. drives: one driver per tactic, or one for all.
-    Returns per tactic: rounds won, rounds, kills, deaths, own goals, and how often each of its rules counted."""
+    Returns per tactic: rounds won, rounds, kills, deaths, own goals, and by rule how long it was in force and the kills and deaths meanwhile."""
     a = Arena(len(who))
     a.tactic[:], a.finds[:] = np.array(table)[who], np.array(finds)[who]
     a.advance(np.zeros((*who.shape, 3), np.int64))
@@ -92,7 +95,9 @@ def play(table, who, drives, decisions, finds):
         a.advance(keys)
     add = lambda x: np.bincount(who.ravel(), np.asarray(x).ravel(), len(table))
     kills, deaths, own, won = (add(a.tally[:, :, k]) for k in range(4))
-    return won, add(np.repeat(a.tally[:, 0, 4], TANKS)), kills, deaths, own, np.stack([add(a.used[:, :, r]) for r in range(RULES)], 1)
+    used = np.zeros((len(table), RULES, 3))
+    np.add.at(used, who, a.used)
+    return won, add(np.repeat(a.tally[:, 0, 4], TANKS)), kills, deaths, own, used
 
 
 def share(s):
@@ -104,95 +109,134 @@ def error(s):
 
 
 def best(tries):
-    return max(tries, key=share)
+    """The one that has won most, with a little less faith in those that have not played much yet."""
+    return max(tries, key=lambda s: share(s) - error(s) / 2)
+
+
+def trim(s):
+    """Drops the rules that hardly ever counted. They only make the tactics harder to read and to follow."""
+    rules, total = lines(s['tactic']), sum(u[0] for u in s['used'])
+    keep = [n for n in range(len(rules) - 1) if s['used'][n][0] > total / 200] + [len(rules) - 1]
+    s['tactic'], s['used'] = whole(rules[n] for n in keep), [s['used'][n] for n in keep] + [[0, 0, 0]] * (RULES - len(keep))
 
 
 def result(s):
-    """What a coach reads about one of its sessions."""
-    gave = np.array(s['used']) / max(1, sum(s['used']))
-    rows = [f'{line} (gave {100 * u:.0f}% of the orders)' for line, u in zip(say(s['tactic']).split('\n'), gave)]
-    return (f"won {100 * share(s):.1f}% of the rounds, destroyed {s['kills'] / s['rounds']:.2f} enemies a round, was destroyed in {100 * s['deaths'] / s['rounds']:.0f}% of the rounds\n" + '\n'.join(rows))
+    """What a coach reads about one of its tactics."""
+    rows, total = [], sum(u[0] for u in s['used'])
+    for line, (decisions, kills, deaths) in zip(say(s['tactic']).split('\n'), s['used']):
+        minutes = decisions * STEP / HZ / 60
+        rows.append(f'{line} (in force {100 * decisions / total:.0f}% of the time' + (f': destroys {kills / minutes:.1f} tanks a minute, is destroyed {deaths / minutes:.1f} times a minute)' if minutes > 5 else ')'))
+    return f"won {100 * share(s):.1f}% of the rounds\n" + '\n'.join(rows)
 
 
-def ask(model, sessions, seed):
-    text = BRIEF
-    if sessions:
-        top = sessions.index(best(sessions))
-        shown = sorted({top, *range(len(sessions))[-3:]})  # the best one and the last three
-        text += ('\n\nPRACTICE SO FAR, against sparring partners and the best tactics of the other coaches. An average tank wins about 23% of the rounds.\n'
-                 + '\n'.join(f'Session {n + 1}{" (your best so far)" if n == top else ""}: {result(sessions[n])}' for n in shown)
-                 + '\n\nNow improve your tactics. Look at which rules gave the orders and what came of it. Keep what works, change what does not, and do not hand in the same tactics again.')
-    text += '\nFirst write down your thoughts in two or three English sentences, then the rules.'
-    path, body = '/api/chat', {'model': model, 'messages': [{'role': 'user', 'content': text}], 'stream': False, 'format': SCHEMA, 'keep_alive': 0,
-                               'options': {'num_ctx': 4096, 'num_thread': 4, 'temperature': 0.7, 'seed': seed, 'num_predict': 700}}
+def ask(model, tries, seed, heat):
+    """The first tactics of a coach, and from then on one change at a time to its best ones. Returns what it thinks, the tactics, and what it has changed."""
+    if tries:
+        top, tried = best(tries), [s for s in tries if 'change' in s]
+        gain = lambda s: 100 * (share(s) - share(tries[s['base']]))
+        text = (f'{BRIEF}\n\nYOUR BEST TACTICS SO FAR, {result(top)}\n\n'
+                + ('CHANGES YOU HAVE TRIED SO FAR:\n' + '\n'.join(f"- {s['change']} {100 * share(tries[s['base']]):.1f}% before, {100 * share(s):.1f}% after: "
+                   + ('better' if gain(s) > 1.5 else 'worse' if gain(s) < -1.5 else 'no real difference') for s in tried[-14:]) + '\n\n' if tried else '')
+                + 'Now propose ONE change to your best tactics. Look at the numbers: under which rule is your tank destroyed most often, and what should it do instead in such a situation? '
+                  'A new rule takes the number you give it, and the rules from there on move down. Do not repeat a change that you have tried.\n'
+                  'First one short sentence that says why, then the change.')
+    else:
+        text = BRIEF + '\nFirst one short sentence with your observation, then one short sentence with your idea, then the rules.'
+    path, body = '/api/chat', {'model': model, 'messages': [{'role': 'user', 'content': text}], 'stream': False, 'format': CHANGE if tries else SCHEMA, 'keep_alive': '5m',
+                               'options': {'num_ctx': 4096, 'num_thread': 4, 'temperature': heat, 'seed': seed, 'num_predict': 700}}
     if model.startswith('qwen3'):
         body['think'] = False
     if model.startswith('deepseek'):  # it thinks for many minutes even when told not to, so its thinking is ended for it
         path, body['raw'], body['prompt'] = '/api/generate', True, f'<｜User｜>{text}<｜Assistant｜><think>\n\n</think>\n\n'
         del body['messages']
-    with urllib.request.urlopen(urllib.request.Request(commander.OLLAMA + path, json.dumps(body).encode(), {'content-type': 'application/json'}), timeout=900) as answer:
-        said = json.load(answer)
+    said = json.load(commander.post(path, body, 900))
     said = json.loads(said['response'] if 'response' in said else said['message']['content'])
-    rules = [[IF.index(r['if']), ALWAYS if r['and'] == NONE_ELSE else IF.index(r['and']), DO.index(r['then'])] for r in said['rules']]
-    return said['thoughts'], whole(rules)
+    rule = lambda r: [IF.index(r['if']), ALWAYS if r['and'] == NONE_ELSE else IF.index(r['and']), DO.index(r['then'])]
+    if tries:
+        return (said['why'], *changed(top, KINDS.index(said['change']), int(said['number']), rule(said)))
+    return f"{said['observation']} {said['idea']}", whole(rule(r) for r in said['rules']), None
 
 
-def roll():
-    rules = [[*np.random.choice(len(IF), 2, replace=False), np.random.randint(0, len(DO))] for _n in range(np.random.randint(2, RULES))]
-    return whole([a, b if np.random.random() < 0.5 else ALWAYS, order] for a, b, order in rules)
+def changed(s, kind, number, rule):
+    """A tactic with one change, and that in words."""
+    old = lines(s['tactic'])
+    number = min(number, len(old))
+    new = [old[:number - 1] + [rule] + old[number - 1:], old[:number - 1] + [rule] + old[number:], old[:number - 1] + old[number:]][kind]
+    if len(new) > RULES or whole(new)[-1] not in ([ALWAYS, ALWAYS, CLOSEST], [ALWAYS, ALWAYS, COVER]):
+        raise ValueError('more than six rules')
+    words = lambda r: say(whole([r])).split('\n')[0][3:]
+    return whole(new), (f'New rule {number}: {words(rule)}', f'Rule {number}, "{words(old[number - 1])}", replaced by: {words(rule)}', f'Rule {number} removed: {words(old[number - 1])}')[kind]
+
+
+def roll(tries):
+    """The same with dice."""
+    rule = lambda: [*np.random.choice(len(IF), 2, replace=False), np.random.randint(0, len(DO))]
+    rules = [[int(a), int(b) if np.random.random() < 0.5 else ALWAYS, int(order)] for a, b, order in (rule() for _n in range(np.random.randint(2, RULES)))]
+    return ('', *changed(best(tries), np.random.randint(3), np.random.randint(1, RULES), rules[0])) if tries else ('', whole(rules), None)
 
 
 def practice(tactics, partners, decisions=DECISIONS):
-    """Every tactic plays the same number of games, each time against three of the partners. A round that nobody wins is lost for all:
+    """Every tactic plays the same number of games, against two of the partners and another one of these. A round that nobody wins is lost for all:
     otherwise the best plan is to wait until the others have shot each other, and with four such tanks nobody ever fights."""
     table, some = [*tactics, *partners], len(tactics)
-    who = np.random.randint(some, len(table), (GAMES, TANKS))
-    who[np.arange(GAMES), np.random.randint(0, TANKS, GAMES)] = np.arange(GAMES) % some
+    who, seats = np.random.randint(some, len(table), (GAMES, TANKS)), np.random.random((GAMES, TANKS)).argsort(1)
+    for k in range(2):  # two of the new ones in every game, and two partners
+        who[np.arange(GAMES), seats[:, k]] = np.random.permutation(np.arange(GAMES) % some)
     won, rounds, kills, deaths, _own, used = play(table, who, [load()], decisions, [careless(tactic) for tactic in table])
-    return [{'rounds': int(rounds[n]), 'won': int(won[n]), 'kills': int(kills[n]), 'deaths': int(deaths[n]), 'used': [int(u) for u in used[n]]} for n in range(some)]
+    return [{'rounds': int(rounds[n]), 'won': int(won[n]), 'kills': int(kills[n]), 'deaths': int(deaths[n]), 'used': used[n].astype(int).tolist()} for n in range(some)]
 
 
 def hand_in(name, tries):
-    """New tactics from this coach, together with what it thinks."""
-    for attempt in range(4):
+    """The proposals of this coach for a session, together with what it thinks. A coach that repeats itself gets a little more imagination."""
+    new, old = [], {say(s['tactic']) for s in tries}
+    for attempt in range(3 * MANY if name == DICE else 2 * MANY):
+        began = time.time()
         try:
-            thoughts, tactic = ('', roll()) if name == DICE else ask(COACHES[name], tries, 100 * len(tries) + attempt)
+            thoughts, tactic, change = roll(tries) if name == DICE else ask(COACHES[name], tries, 100 * len(tries) + attempt, 0.7 + 0.05 * attempt)
         except (ValueError, KeyError) as problem:  # the answer broke off in the middle
             print(f'  {name}: unusable answer, {problem}', flush=True)
             continue
-        if tactic not in [s['tactic'] for s in tries]:
-            return {'thoughts': thoughts, 'tactic': tactic}
-        print(f'  {name}: the same tactics again', flush=True)
-    print(f'  {name} has nothing new', flush=True)
-    return {'thoughts': '', 'tactic': best(tries)['tactic'] if tries else whole([])}
+        if say(tactic) in old:
+            print(f'  {name}: the same tactics again', flush=True)
+            continue
+        old.add(say(tactic))
+        new.append({'thoughts': thoughts, 'tactic': tactic, 'seconds': round(time.time() - began)} | ({'change': change, 'base': tries.index(best(tries))} if tries else {}))
+        if len(new) == MANY:
+            break
+    if name != DICE:
+        commander.post('/api/generate', {'model': COACHES[name], 'keep_alive': 0})  # makes room for the next one
+    return new
 
 
 def main(sessions):
     log = json.load(open(LOG)) if os.path.exists(LOG) else {name: [] for name in [*COACHES, DICE]}
-    done = min(map(len, log.values()))
-    for n in range(done, done + sessions):
+    done = max((s['session'] for tries in log.values() for s in tries), default=0)
+    for n in range(done + 1, done + sessions + 1):
         new = {}
         for name, tries in log.items():
             began = time.time()
-            new[name] = hand_in(name, tries)
-            new[name]['seconds'] = round(time.time() - began)
-            print(f"  {name} hands in after {new[name]['seconds']} s", flush=True)
+            new[name] = [s | {'session': n} for s in hand_in(name, tries)]
+            print(f"  {name} hands in {len(new[name])} after {time.time() - began:.0f} s", flush=True)
         # the new ones and the best so far, in the same games. The best of the others are among the partners.
         champions = {name: best(tries) for name, tries in log.items() if tries}
-        tests = [*new.values(), *champions.values()]
+        tests = [*sum(new.values(), []), *champions.values()]
         for s, how in zip(tests, practice([s['tactic'] for s in tests], SPARRING + [s['tactic'] for name, s in champions.items() if name != DICE])):
             for k, v in how.items():
                 s[k] = np.add(s[k], v).tolist() if k in s else v
-        for name, s in new.items():
-            log[name].append(s)
+            trim(s)
+        for name, some in new.items():
+            log[name] += some
         json.dump(log, open(LOG + '.tmp', 'w'), indent=1)
         os.replace(LOG + '.tmp', LOG)
-        for name, s in new.items():
-            print(f"\nSession {n + 1}, {name} ({s['seconds']} s): {s['thoughts']}\n{result(s)}\n   +-{error(s):.1f}, best so far {100 * share(best(log[name])):.1f}%", flush=True)
+        for name, some in new.items():
+            for s in some:
+                before = f"{100 * share(log[name][s['base']]):.1f}% -> " if 'base' in s else ''
+                print(f"{name:9} {before}{100 * share(s):.1f}% +-{error(s):.1f}  {s.get('change') or result(s)}  [{s['thoughts']}]", flush=True)
+        print(f'\nBest after session {n}: ' + ', '.join(f'{name} {100 * share(best(tries)):.1f}% +-{error(best(tries)):.1f}' for name, tries in log.items()), flush=True)
     final = {name: best(tries)['tactic'] for name, tries in log.items()}
     match = [tactic for name, tactic in final.items() if name != DICE]
     print('\nThe best tactics of each in new games, because the best of several tries is always a bit lucky:')
-    for name, s in sorted(zip(final, practice([*final.values()], SPARRING + match, 2 * DECISIONS)), key=lambda x: -share(x[1])):
+    for name, s in sorted(zip(final, practice([*final.values()], SPARRING + match)), key=lambda x: -share(x[1])):
         print(f'  {name:9} {100 * share(s):.1f}% +-{error(s):.1f}', flush=True)
     who = np.random.random((GAMES, TANKS)).argsort(1)  # everyone in every game, each time in other seats
     won, rounds, kills, *_rest = play(match, who, [load()], DECISIONS, [careless(tactic) for tactic in match])
@@ -229,7 +273,7 @@ def drill():
     match = [best(log[r['name']])['tactic'] for r in commander.ROSTER]
     for i, r in enumerate(commander.ROSTER):
         s, rng = best(log[r['name']]), np.random.default_rng(1)
-        rules = tidy(s['tactic'], s['used'])
+        rules = lines(s['tactic'])
         found = situations(match, rules, i)
         new = set(rng.permutation(sorted({told for some in found for told in some}))[::2])  # half of them it only meets in the last test
         learn, last = ([[told for told in some if (told in new) == late] for some in found] for late in (False, True))
@@ -271,7 +315,7 @@ def league(decisions=2 * DECISIONS):
     print(f'{rounds[0]:.0f} rounds, {GAMES * decisions / 10 / rounds[0]:.0f} s each, {100 * (1 - won.sum() / rounds[0]):.0f}% without a winner')
     for i, (r, t) in enumerate(zip(commander.ROSTER, teams)):
         t['league'] = {'won': round(won[i] / rounds[i], 4), 'rounds': int(rounds[i])}
-        right = sum(u * t['finds'][n][n] for n, u in enumerate(used[i][:len(t['rules'])])) / used[i].sum()
+        right = sum(u * t['finds'][n][n] for n, u in enumerate(used[i][:len(t['rules']), 0])) / used[i][:, 0].sum()
         print(f"  {r['name']:9} wins {100 * won[i] / rounds[i]:.1f}% +-{error({'won': won[i], 'rounds': rounds[i]}):.1f}, {kills[i] / rounds[i]:.2f} kills a round, "
               f'{100 * goals[i] / deaths[i]:.0f}% of its deaths are own goals, obeys in {100 * right:.0f}%', flush=True)
     store(learned)

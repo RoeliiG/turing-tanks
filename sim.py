@@ -871,7 +871,7 @@ def progress(dist, tank, alive, power, item, goal, i):
 
 @njit(parallel=True, cache=True)
 def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, own, kind, item, clock, goal, patience,
-            answer, tactic, finds, used, keys, obs, reward, done, tally):
+            answer, tactic, finds, rule, used, keys, obs, reward, done, tally):
     """One decision for every game: hold the keys for STEP ticks, score it, start new games where needed."""
     for e in prange(len(tank)):
         was = alive[e].copy()
@@ -894,6 +894,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
         for i in range(TANKS):
             if not was[i]:
                 continue
+            used[e, i, rule[e, i, 0], 0] += 1
             if stuck[e, i]:
                 reward[e, i] -= 0.01
             if np.hypot(move[e, i, 0], move[e, i, 1]) < FORWARD / 4:
@@ -908,6 +909,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                 k, what, bounces = killer[i] % TANKS, killer[i] // TANKS % KINDS, killer[i] // TANKS // KINDS
                 reward[e, i] -= 1.5 if k == i or goal[e, i, 0] == HIDE else 1.0
                 tally[e, i, 1] += 1
+                used[e, i, rule[e, i, 0], 2] += 1
                 if k == i:
                     tally[e, i, 2] += 1
                     tally[e, i, 12 + what] += 1
@@ -918,6 +920,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                     reward[e, k] += min(1.5, max(0.2, far - 0.5)) * (1.5 if goal[e, k, 0] == ATTACK and goal[e, k, 1] == i else 1.0)
                     tally[e, k, 18] += trick > 0
                     tally[e, k, 0] += 1
+                    used[e, k, rule[e, k, 0], 1] += 1
                     tally[e, k, 6 + what] += 1
         left = alive[e].sum()
         if left <= 1 and clock[e, 1] == 0:
@@ -936,13 +939,13 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
             if not alive[e, i]:
                 continue
             if patience[e, i] < 0:  # a new round: its commander had the break to think
-                command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], finds[e, i], i, goal[e])
+                rule[e, i, 0] = command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], finds[e, i], i, goal[e])
                 patience[e, i] = np.random.randint(LATE + 1, 30)
             patience[e, i] -= 1
             if patience[e, i] == LATE:
-                used[e, i, command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], finds[e, i], i, answer[e])] += 1
+                rule[e, i, 1] = command(dist[e], tank[e], alive[e], power[e], shell[e], own[e], kind[e], item[e], tactic[e, i], finds[e, i], i, answer[e])
             elif patience[e, i] <= 0:
-                goal[e, i], patience[e, i] = answer[e, i], np.random.randint(22, 35)
+                goal[e, i], rule[e, i, 0], patience[e, i] = answer[e, i], rule[e, i, 1], np.random.randint(22, 35)
             if goal_cell(dist[e], tank[e], alive[e], power[e], item[e], goal[e], i) < 0:  # it has come to nothing: the closest enemy, as in the game
                 goal[e, i, 0], goal[e, i, 1] = HIDE, 0
                 for j in range(TANKS):
@@ -970,7 +973,8 @@ class Arena:
         # Without a coach the orders are drawn at random, for a driver has to learn to follow any of them
         self.tactic = np.tile(np.array([[ALWAYS, ALWAYS, order] for order in range(4)] + [REST] * (RULES - 4)), (n, TANKS, 1, 1))
         self.finds = np.tile(np.minimum(1, np.arange(1, RULES + 1) / 4), (n, TANKS, RULES, 1))
-        self.used = np.zeros((n, TANKS, RULES))  # how often each rule was the one that counted
+        self.rule = np.zeros((n, TANKS, 2), np.int64)  # which one counts: for the order in force, and for the one on its way
+        self.used = np.zeros((n, TANKS, RULES, 3))  # by rule: decisions while it was in force, and kills and deaths meanwhile
         self.obs = np.zeros((n, TANKS, OBS), np.float32)
         self.reward, self.done = np.zeros((n, TANKS), np.float32), np.zeros((n, TANKS), np.uint8)
         self.tally = np.zeros((n, TANKS, 19))  # kills, deaths, own goals, wins, rounds and their ticks (seat 0), kills and own goals by weapon, kills off a wall
@@ -984,7 +988,8 @@ class Arena:
     def advance(self, keys):
         """Training step for all games at once."""
         advance(self.v, self.h, self.nxt, self.dist, self.tank, self.alive, self.power, self.burst, self.wait, self.stuck,
-                self.move, self.shell, self.own, self.kind, self.item, self.clock, self.goal, self.patience, self.answer, self.tactic, self.finds, self.used, keys, self.obs, self.reward,
+                self.move, self.shell, self.own, self.kind, self.item, self.clock, self.goal, self.patience, self.answer, self.tactic, self.finds, self.rule,
+                self.used, keys, self.obs, self.reward,
                 self.done, self.tally)
 
     def tick(self, keys, e=0):

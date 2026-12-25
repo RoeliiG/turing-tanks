@@ -1,0 +1,2502 @@
+{
+ "QWEN": [
+  {
+   "thoughts": "The current system has two main strategies: always attacking (20% win rate) and always hiding (10% win rate). To win more than 20%, the tactics must balance aggression with situational awareness and weapon usage, considering the short time frame (75s Prioritize weapon acquisition early to counter multiple threats, then shift to high-risk attacks when the enemy is vulnerable. This leverages the short cooldown of shells and the need for precise timing to exploit weak points.",
+   "tactic": [
+    [
+     4,
+     2,
+     2
+    ],
+    [
+     1,
+     5,
+     0
+    ],
+    [
+     9,
+     2,
+     0
+    ],
+    [
+     7,
+     1,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 76,
+   "session": 1,
+   "rounds": 1223,
+   "won": 250,
+   "kills": 915,
+   "deaths": 979,
+   "used": [
+    [
+     3285,
+     24,
+     44
+    ],
+    [
+     46979,
+     514,
+     384
+    ],
+    [
+     6552,
+     20,
+     91
+    ],
+    [
+     6006,
+     75,
+     21
+    ],
+    [
+     63214,
+     282,
+     439
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current tactics of always attacking or always hiding give low win rates (20% and  10%), so we need a more adaptive strategy that considers weapon usage, enemy proximity, and gun state to dominate the game. Prioritize getting weapons early to counter opponents, but only when safe, and switch between attacking and hiding based on enemy actions to avoid being shot while gaining advantages.",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     6,
+     7,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 48,
+   "session": 1,
+   "rounds": 1107,
+   "won": 222,
+   "kills": 798,
+   "deaths": 889,
+   "used": [
+    [
+     4839,
+     35,
+     51
+    ],
+    [
+     41816,
+     431,
+     297
+    ],
+    [
+     11451,
+     6,
+     8
+    ],
+    [
+     8299,
+     29,
+     41
+    ],
+    [
+     59964,
+     297,
+     492
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The key is to balance active engagement with strategic weapon acquisition and avoiding early elimination while accounting for the 75-second time limit and shell cooldowns. Prioritize securing a high-impact weapon early to dominate engagements, then transition to defense or counter-attacks based on the enemy's state.",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     8,
+     2,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 43,
+   "session": 1,
+   "rounds": 1930,
+   "won": 423,
+   "kills": 1518,
+   "deaths": 1516,
+   "used": [
+    [
+     8591,
+     66,
+     87
+    ],
+    [
+     34932,
+     240,
+     139
+    ],
+    [
+     57633,
+     645,
+     536
+    ],
+    [
+     19849,
+     21,
+     331
+    ],
+    [
+     97588,
+     546,
+     423
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Tactics 1, 2, and 3 all have rules that prioritize getting weapons when the gun is empty and a weapon is nearby, which is good because weapons can be crucial for survival. However, they don't fully leverage the timing of weapon usage or the strategic Focus on using weapons when the enemy is vulnerable and the tank is safe to avoid unnecessary risks",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     8,
+     2,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     6,
+     7,
+     3
+    ],
+    [
+     5,
+     7,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 133,
+   "session": 2,
+   "rounds": 786,
+   "won": 159,
+   "kills": 633,
+   "deaths": 632,
+   "used": [
+    [
+     4087,
+     21,
+     39
+    ],
+    [
+     31344,
+     370,
+     245
+    ],
+    [
+     9004,
+     5,
+     138
+    ],
+    [
+     7981,
+     29,
+     31
+    ],
+    [
+     6415,
+     3,
+     10
+    ],
+    [
+     8740,
+     38,
+     63
+    ],
+    [
+     31000,
+     167,
+     106
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current best tactics (Tactics 1, 2, and 3) win between 20.1% to 21.4% of rounds. They all prioritize getting weapons when empty, attacking close enemies when loaded, and hiding when enemies can shoot. However, they don't effectively handle the 'a I should focus on predicting when enemies can shoot and prioritizing attacks on enemies that are about to become vulnerable (e.g., when they're near but cannot shoot). Also, hiding should be more aggressive when enemies are far but can shoot, to take",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     6,
+     8,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     7,
+     2,
+     0
+    ],
+    [
+     6,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 88,
+   "session": 2,
+   "rounds": 723,
+   "won": 145,
+   "kills": 444,
+   "deaths": 578,
+   "used": [
+    [
+     1564,
+     11,
+     23
+    ],
+    [
+     25274,
+     273,
+     256
+    ],
+    [
+     60410,
+     23,
+     130
+    ],
+    [
+     1545,
+     12,
+     3
+    ],
+    [
+     5828,
+     16,
+     42
+    ],
+    [
+     6424,
+     53,
+     16
+    ],
+    [
+     6531,
+     56,
+     108
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current tactics win around 21% of rounds, but the best performers are still below the 25% mark. The key is to optimize weapon usage, enemy targeting, and hiding strategies without overcomplicating. Tactics 1, 2, and 3 all have a rule for 'getting Focus on maximizing weapon pickups and strategic hiding when the enemy is far away to avoid being shot. Prioritize getting weapons when the tank is vulnerable (gun empty) to increase firepower. Also, hide when the enemy is close but can't shoot to be",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     6,
+     7,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     8,
+     2,
+     3
+    ],
+    [
+     10,
+     2,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 87,
+   "session": 2,
+   "rounds": 851,
+   "won": 173,
+   "kills": 589,
+   "deaths": 680,
+   "used": [
+    [
+     4667,
+     37,
+     45
+    ],
+    [
+     31299,
+     309,
+     250
+    ],
+    [
+     9450,
+     12,
+     12
+    ],
+    [
+     7622,
+     19,
+     44
+    ],
+    [
+     7859,
+     2,
+     125
+    ],
+    [
+     2576,
+     4,
+     21
+    ],
+    [
+     36301,
+     206,
+     183
+    ]
+   ]
+  }
+ ],
+ "GEMMA": [
+  {
+   "thoughts": "Simple, reactive tactics lead to predictable losses due to the chaotic nature of the combat and limited shell availability. A layered approach combining calculated aggression with defensive positioning and opportunistic weapon usage will maximize our tank\u2019s effectiveness.",
+   "tactic": [
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     2,
+     0,
+     3
+    ],
+    [
+     5,
+     8,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 73,
+   "session": 1,
+   "rounds": 1099,
+   "won": 256,
+   "kills": 844,
+   "deaths": 853,
+   "used": [
+    [
+     96482,
+     725,
+     518
+    ],
+    [
+     5633,
+     41,
+     67
+    ],
+    [
+     20771,
+     19,
+     231
+    ],
+    [
+     1111,
+     14,
+     20
+    ],
+    [
+     3882,
+     45,
+     17
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Simple, reactive tactics will lead to predictable losses due to the chaotic nature of the combat and limited shell lifespan. We need a layered strategy combining calculated aggression with opportunistic weapon use and defensive maneuvering to maximize our chances of survival and damage.",
+   "tactic": [
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     5,
+     8,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 58,
+   "session": 1,
+   "rounds": 1089,
+   "won": 238,
+   "kills": 867,
+   "deaths": 853,
+   "used": [
+    [
+     93887,
+     748,
+     478
+    ],
+    [
+     3959,
+     34,
+     51
+    ],
+    [
+     8790,
+     15,
+     160
+    ],
+    [
+     19810,
+     70,
+     164
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Simple, reactive tactics lead to predictable losses against coordinated opponents. My tank should prioritize disrupting enemy formations and exploiting tactical opportunities, rather than blindly following the closest target.",
+   "tactic": [
+    [
+     1,
+     5,
+     0
+    ],
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     2,
+     0,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 48,
+   "session": 1,
+   "rounds": 1854,
+   "won": 440,
+   "kills": 1458,
+   "deaths": 1422,
+   "used": [
+    [
+     75280,
+     795,
+     567
+    ],
+    [
+     10175,
+     69,
+     100
+    ],
+    [
+     38217,
+     43,
+     384
+    ],
+    [
+     19175,
+     91,
+     76
+    ],
+    [
+     47738,
+     274,
+     183
+    ],
+    [
+     25789,
+     186,
+     112
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Tactics 3\u2019s reliance on \u2018hide\u2019 when the gun is empty is a major vulnerability, leading to frequent destruction. I\u2019ll prioritize weapon pickup and strategic positioning, utilizing the gatling gun for sustained damage while minimizing exposure.",
+   "tactic": [
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     5,
+     8,
+     0
+    ],
+    [
+     1,
+     6,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     10,
+     2,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 115,
+   "session": 2,
+   "rounds": 825,
+   "won": 173,
+   "kills": 631,
+   "deaths": 660,
+   "used": [
+    [
+     3905,
+     29,
+     42
+    ],
+    [
+     27646,
+     219,
+     342
+    ],
+    [
+     38363,
+     210,
+     143
+    ],
+    [
+     2334,
+     35,
+     11
+    ],
+    [
+     2510,
+     42,
+     4
+    ],
+    [
+     4252,
+     5,
+     15
+    ],
+    [
+     13879,
+     91,
+     103
+    ]
+   ]
+  },
+  {
+   "thoughts": "The existing tactics are overly reactive, focusing solely on immediate threats without strategic positioning or weapon utilization. We need to prioritize weapon acquisition, use evasive maneuvers to control engagements, and exploit opportunities to isolate and eliminate enemies one at a time.",
+   "tactic": [
+    [
+     1,
+     6,
+     2
+    ],
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     5,
+     8,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     10,
+     2,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 63,
+   "session": 2,
+   "rounds": 705,
+   "won": 146,
+   "kills": 521,
+   "deaths": 561,
+   "used": [
+    [
+     20540,
+     81,
+     64
+    ],
+    [
+     3324,
+     21,
+     30
+    ],
+    [
+     34500,
+     61,
+     226
+    ],
+    [
+     2305,
+     23,
+     10
+    ],
+    [
+     23677,
+     159,
+     89
+    ],
+    [
+     2819,
+     2,
+     13
+    ],
+    [
+     19371,
+     174,
+     129
+    ]
+   ]
+  },
+  {
+   "thoughts": "The previous tactics primarily relied on reactive, closest-enemy-based actions, often leading to premature engagements and high casualty rates when enemies could utilize evasive maneuvers or flanking attacks. A more proactive strategy should prioritize weapon acquisition, utilizing the gatling gun for sustained damage and focusing fire, while also incorporating calculated dodging maneuvers to avoid overwhelming attacks.",
+   "tactic": [
+    [
+     1,
+     6,
+     2
+    ],
+    [
+     1,
+     5,
+     0
+    ],
+    [
+     2,
+     4,
+     2
+    ],
+    [
+     8,
+     2,
+     3
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     10,
+     2,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 68,
+   "session": 2,
+   "rounds": 792,
+   "won": 170,
+   "kills": 620,
+   "deaths": 627,
+   "used": [
+    [
+     13047,
+     47,
+     45
+    ],
+    [
+     32829,
+     304,
+     237
+    ],
+    [
+     3654,
+     20,
+     37
+    ],
+    [
+     8430,
+     14,
+     118
+    ],
+    [
+     19711,
+     103,
+     64
+    ],
+    [
+     1426,
+     6,
+     17
+    ],
+    [
+     17558,
+     126,
+     109
+    ]
+   ]
+  }
+ ],
+ "LLAMA": [
+  {
+   "thoughts": "The key to success lies in adapting to the situation and responding to changing circumstances. I propose a hybrid approach that balances aggression with caution, allowing the tank to capitalize on opportunities while minimizing risks.",
+   "tactic": [
+    [
+     4,
+     6,
+     2
+    ],
+    [
+     7,
+     1,
+     0
+    ],
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 56,
+   "session": 1,
+   "rounds": 1876,
+   "won": 413,
+   "kills": 1470,
+   "deaths": 1471,
+   "used": [
+    [
+     21098,
+     102,
+     105
+    ],
+    [
+     22011,
+     335,
+     105
+    ],
+    [
+     21364,
+     24,
+     322
+    ],
+    [
+     57688,
+     527,
+     477
+    ],
+    [
+     49673,
+     241,
+     141
+    ],
+    [
+     7048,
+     23,
+     24
+    ],
+    [
+     43148,
+     218,
+     297
+    ]
+   ]
+  },
+  {
+   "thoughts": "To win more than 30%, we need a mix of aggressive and defensive strategies, utilizing the environment and available weapons to gain an advantage over our opponents. We should use a combination of tactics to take out the enemy with the most shells, create opportunities for picking up weapons, and position our tank to minimize damage from enemy attacks.",
+   "tactic": [
+    [
+     5,
+     2,
+     3
+    ],
+    [
+     6,
+     2,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 46,
+   "session": 1,
+   "rounds": 1017,
+   "won": 209,
+   "kills": 770,
+   "deaths": 815,
+   "used": [
+    [
+     19659,
+     27,
+     212
+    ],
+    [
+     13290,
+     8,
+     75
+    ],
+    [
+     21834,
+     120,
+     103
+    ],
+    [
+     47965,
+     364,
+     272
+    ],
+    [
+     28455,
+     251,
+     153
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "A combination of attacking the closest enemy and getting the closest weapon seems promising, as it allows the tank to deal damage while also gaining an advantage in firepower. A hybrid approach that balances attacking the closest enemy with getting the closest weapon, while also utilizing defensive tactics to survive for as long as possible.",
+   "tactic": [
+    [
+     5,
+     4,
+     2
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     8,
+     2,
+     3
+    ],
+    [
+     10,
+     4,
+     2
+    ],
+    [
+     9,
+     4,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 37,
+   "session": 1,
+   "rounds": 1120,
+   "won": 236,
+   "kills": 873,
+   "deaths": 891,
+   "used": [
+    [
+     3193,
+     36,
+     38
+    ],
+    [
+     40397,
+     443,
+     354
+    ],
+    [
+     14530,
+     10,
+     198
+    ],
+    [
+     705,
+     7,
+     5
+    ],
+    [
+     4655,
+     18,
+     24
+    ],
+    [
+     63069,
+     359,
+     272
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The best tactics (TACTICS 3) often have a balance between attacking the closest enemy and defending, whereas the weaker tactics tend to focus on one strategy or the other. Introduce a rule that allows the tank to prioritize defense when it's in a position to do so, while still maintaining the ability to attack when necessary.",
+   "tactic": [
+    [
+     8,
+     5,
+     3
+    ],
+    [
+     2,
+     7,
+     3
+    ],
+    [
+     10,
+     4,
+     2
+    ],
+    [
+     9,
+     4,
+     2
+    ],
+    [
+     6,
+     4,
+     2
+    ],
+    [
+     1,
+     6,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 106,
+   "session": 2,
+   "rounds": 741,
+   "won": 144,
+   "kills": 502,
+   "deaths": 600,
+   "used": [
+    [
+     35207,
+     49,
+     267
+    ],
+    [
+     6453,
+     6,
+     21
+    ],
+    [
+     1567,
+     9,
+     6
+    ],
+    [
+     5154,
+     27,
+     34
+    ],
+    [
+     3855,
+     10,
+     17
+    ],
+    [
+     32483,
+     201,
+     130
+    ],
+    [
+     17483,
+     200,
+     125
+    ]
+   ]
+  },
+  {
+   "thoughts": "The best tactics prioritize exploiting enemy weakness and avoiding unnecessary losses, often combining stealth and aggression. Incorporate more nuanced rules that consider the consequences of each action and the tank's state, allowing for more flexibility and adaptability.",
+   "tactic": [
+    [
+     8,
+     2,
+     3
+    ],
+    [
+     4,
+     2,
+     2
+    ],
+    [
+     6,
+     2,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     7,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 53,
+   "session": 2,
+   "rounds": 818,
+   "won": 170,
+   "kills": 628,
+   "deaths": 653,
+   "used": [
+    [
+     11848,
+     14,
+     185
+    ],
+    [
+     1313,
+     7,
+     11
+    ],
+    [
+     1830,
+     2,
+     3
+    ],
+    [
+     15678,
+     100,
+     72
+    ],
+    [
+     38562,
+     305,
+     220
+    ],
+    [
+     4173,
+     58,
+     16
+    ],
+    [
+     21474,
+     142,
+     146
+    ]
+   ]
+  },
+  {
+   "thoughts": "The best tactics, Tactics 2 and 3, share the same core idea of targeting the closest enemy when possible, while Tactics 3 introduces a new condition to prioritize targeting the enemy that cannot shoot. This approach seems to be more effective in the  One potential improvement is to create a hierarchy of threats, where the tank first targets the enemy that cannot shoot, and then the closest enemy when possible, rather than always attacking the closest enemy. This could potentially increase the win",
+   "tactic": [
+    [
+     7,
+     1,
+     0
+    ],
+    [
+     5,
+     1,
+     0
+    ],
+    [
+     4,
+     2,
+     3
+    ],
+    [
+     6,
+     2,
+     3
+    ],
+    [
+     9,
+     1,
+     0
+    ],
+    [
+     10,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 65,
+   "session": 2,
+   "rounds": 794,
+   "won": 139,
+   "kills": 567,
+   "deaths": 663,
+   "used": [
+    [
+     10361,
+     157,
+     50
+    ],
+    [
+     23023,
+     208,
+     218
+    ],
+    [
+     3939,
+     4,
+     22
+    ],
+    [
+     3714,
+     1,
+     34
+    ],
+    [
+     5640,
+     24,
+     35
+    ],
+    [
+     20905,
+     87,
+     63
+    ],
+    [
+     18938,
+     86,
+     241
+    ]
+   ]
+  }
+ ],
+ "DEEPSEEK": [
+  {
+   "thoughts": "The game involves four tanks competing in a maze, with rules for movement, shooting, and weapon pickup. Use a combination of attacking and hiding to outmaneuver the other tanks and increase the win rate.",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     6,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 89,
+   "session": 1,
+   "rounds": 1528,
+   "won": 391,
+   "kills": 795,
+   "deaths": 1133,
+   "used": [
+    [
+     14410,
+     15,
+     208
+    ],
+    [
+     56696,
+     348,
+     290
+    ],
+    [
+     136686,
+     32,
+     160
+    ],
+    [
+     44454,
+     400,
+     475
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "In practice, a tank that always attacks the closest enemy wins 20% of the rounds, and one that always hides wins 10%. This suggests that a balanced approach might be more effective. I should create rules that adapt to the situation, combining aggression with caution when appropriate.",
+   "tactic": [
+    [
+     2,
+     7,
+     0
+    ],
+    [
+     2,
+     6,
+     2
+    ],
+    [
+     2,
+     5,
+     0
+    ],
+    [
+     1,
+     7,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 103,
+   "session": 1,
+   "rounds": 1135,
+   "won": 226,
+   "kills": 868,
+   "deaths": 913,
+   "used": [
+    [
+     15742,
+     55,
+     135
+    ],
+    [
+     2839,
+     17,
+     50
+    ],
+    [
+     6611,
+     15,
+     194
+    ],
+    [
+     14480,
+     236,
+     64
+    ],
+    [
+     79979,
+     545,
+     467
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The game mechanics suggest that effective tactics must balance aggression with caution to exploit enemy weaknesses while avoiding unnecessary risks. Adapt a combination of aggressive and defensive rules based on the current state of the battlefield.",
+   "tactic": [
+    [
+     1,
+     8,
+     0
+    ],
+    [
+     1,
+     7,
+     0
+    ],
+    [
+     2,
+     7,
+     1
+    ],
+    [
+     2,
+     6,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 96,
+   "session": 1,
+   "rounds": 1129,
+   "won": 216,
+   "kills": 812,
+   "deaths": 919,
+   "used": [
+    [
+     77394,
+     497,
+     468
+    ],
+    [
+     14275,
+     227,
+     57
+    ],
+    [
+     14521,
+     48,
+     120
+    ],
+    [
+     5458,
+     5,
+     62
+    ],
+    [
+     7847,
+     35,
+     212
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Tactic 3 wins at 26.8% by prioritizing hiding when the gun is empty and the closest enemy can shoot, and by hiding when the closest enemy is far, which avoids being destroyed. Improve by adding more situational awareness and weapon usage to increase efficiency while maintaining safety.",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     2,
+     6,
+     3
+    ],
+    [
+     2,
+     10,
+     2
+    ],
+    [
+     1,
+     8,
+     2
+    ],
+    [
+     1,
+     9,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 188,
+   "session": 2,
+   "rounds": 805,
+   "won": 178,
+   "kills": 615,
+   "deaths": 630,
+   "used": [
+    [
+     9672,
+     12,
+     137
+    ],
+    [
+     2622,
+     3,
+     10
+    ],
+    [
+     902,
+     3,
+     8
+    ],
+    [
+     18965,
+     71,
+     122
+    ],
+    [
+     6122,
+     64,
+     11
+    ],
+    [
+     58464,
+     462,
+     342
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The best tactics avoid attacking when there's a risk, especially when the gun is empty or enemies can shoot, and focus on safety and efficiency when engaging. By incorporating more conditions about the state of the gun and enemy capabilities, we can reduce vulnerability and increase the destruction rate.",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     2,
+     7,
+     0
+    ],
+    [
+     1,
+     7,
+     0
+    ],
+    [
+     1,
+     9,
+     0
+    ],
+    [
+     1,
+     8,
+     2
+    ],
+    [
+     1,
+     6,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 95,
+   "session": 2,
+   "rounds": 755,
+   "won": 188,
+   "kills": 530,
+   "deaths": 568,
+   "used": [
+    [
+     7379,
+     11,
+     94
+    ],
+    [
+     6861,
+     25,
+     53
+    ],
+    [
+     14827,
+     189,
+     53
+    ],
+    [
+     12447,
+     60,
+     61
+    ],
+    [
+     16297,
+     54,
+     81
+    ],
+    [
+     29652,
+     6,
+     50
+    ],
+    [
+     18381,
+     185,
+     176
+    ]
+   ]
+  },
+  {
+   "thoughts": "Tactic 3 wins the most rounds at 26.8%, which suggests its emphasis on hiding when the gun is empty and the closest enemy can shoot is effective. Tactics 1 and 2 are less successful, indicating that their focus on attacking even when the gun is empty The key is to minimize being shot at. Hiding when the gun is empty is safe and avoids attacks. The best tactics might combine this with selective attacks when advantageous.",
+   "tactic": [
+    [
+     2,
+     8,
+     3
+    ],
+    [
+     2,
+     9,
+     0
+    ],
+    [
+     2,
+     6,
+     2
+    ],
+    [
+     2,
+     5,
+     0
+    ],
+    [
+     1,
+     7,
+     1
+    ],
+    [
+     1,
+     6,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 115,
+   "session": 2,
+   "rounds": 843,
+   "won": 185,
+   "kills": 632,
+   "deaths": 666,
+   "used": [
+    [
+     10799,
+     12,
+     136
+    ],
+    [
+     4375,
+     16,
+     19
+    ],
+    [
+     823,
+     5,
+     9
+    ],
+    [
+     6127,
+     15,
+     55
+    ],
+    [
+     12468,
+     173,
+     57
+    ],
+    [
+     10113,
+     25,
+     48
+    ],
+    [
+     53541,
+     386,
+     342
+    ]
+   ]
+  }
+ ],
+ "DICE": [
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     1,
+     0,
+     2
+    ],
+    [
+     8,
+     3,
+     0
+    ],
+    [
+     4,
+     8,
+     0
+    ],
+    [
+     1,
+     5,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 1,
+   "rounds": 996,
+   "won": 194,
+   "kills": 646,
+   "deaths": 808,
+   "used": [
+    [
+     42595,
+     189,
+     230
+    ],
+    [
+     8826,
+     105,
+     58
+    ],
+    [
+     1105,
+     7,
+     28
+    ],
+    [
+     26949,
+     37,
+     129
+    ],
+    [
+     52364,
+     308,
+     363
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     7,
+     0,
+     1
+    ],
+    [
+     0,
+     6,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 1,
+   "rounds": 1887,
+   "won": 381,
+   "kills": 1499,
+   "deaths": 1521,
+   "used": [
+    [
+     52631,
+     505,
+     298
+    ],
+    [
+     6088,
+     40,
+     48
+    ],
+    [
+     145991,
+     953,
+     1173
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     5,
+     3,
+     3
+    ],
+    [
+     4,
+     0,
+     0
+    ],
+    [
+     7,
+     0,
+     2
+    ],
+    [
+     5,
+     9,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 1,
+   "rounds": 1077,
+   "won": 204,
+   "kills": 753,
+   "deaths": 882,
+   "used": [
+    [
+     3117,
+     10,
+     22
+    ],
+    [
+     19133,
+     119,
+     116
+    ],
+    [
+     13119,
+     50,
+     66
+    ],
+    [
+     8752,
+     12,
+     51
+    ],
+    [
+     82775,
+     562,
+     627
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     10,
+     0,
+     0
+    ],
+    [
+     7,
+     4,
+     3
+    ],
+    [
+     6,
+     0,
+     2
+    ],
+    [
+     7,
+     0,
+     2
+    ],
+    [
+     8,
+     0,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 2,
+   "rounds": 837,
+   "won": 168,
+   "kills": 618,
+   "deaths": 674,
+   "used": [
+    [
+     44324,
+     330,
+     334
+    ],
+    [
+     3692,
+     4,
+     5
+    ],
+    [
+     12159,
+     40,
+     78
+    ],
+    [
+     5751,
+     23,
+     36
+    ],
+    [
+     8895,
+     45,
+     93
+    ],
+    [
+     18992,
+     176,
+     128
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     9,
+     0,
+     1
+    ],
+    [
+     10,
+     0,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 2,
+   "rounds": 704,
+   "won": 175,
+   "kills": 372,
+   "deaths": 535,
+   "used": [
+    [
+     9222,
+     86,
+     31
+    ],
+    [
+     54827,
+     21,
+     170
+    ],
+    [
+     47846,
+     265,
+     334
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     5,
+     7,
+     3
+    ],
+    [
+     7,
+     0,
+     1
+    ],
+    [
+     5,
+     0,
+     3
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 2,
+   "rounds": 658,
+   "won": 131,
+   "kills": 385,
+   "deaths": 529,
+   "used": [
+    [
+     12812,
+     18,
+     57
+    ],
+    [
+     12353,
+     92,
+     30
+    ],
+    [
+     34251,
+     30,
+     233
+    ],
+    [
+     44933,
+     245,
+     209
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ ]
+}
