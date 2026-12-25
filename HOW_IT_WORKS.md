@@ -20,7 +20,7 @@ You don't need to know anything about AI to read this. The first section takes a
 
 Four tanks hunt each other through a maze. Each one belongs to a family of language models, the kind of program behind today's chatbots: QWEN, GEMMA, LLAMA and DEEPSEEK. And each one has a team of three.
 
-The **coach** is a big version of the model. It works before the match only. It writes the tactics, a handful of rules like "If my gun is empty and the closest enemy is near: hide." The tank then plays hundreds of practice rounds by them. The coach reads how it went and writes better ones.
+The **coach** is a big version of the model. It works before the match only. It writes the tactics, a handful of rules like "If my gun is empty and the closest enemy is near: hide." The tank then plays hundreds of practice rounds by them. The coach reads how it went and writes new ones. In the end the best ones count.
 
 The **commander** is a small version of the same model, small enough that all four run on one laptop during the match. It reads a short report about the battle and says which of its coach's rules counts now. An answer takes it less than half a second, but the four share the laptop with the game, so each has its turn only every two seconds.
 
@@ -122,7 +122,7 @@ It writes down what it thinks about that, and then its next tactics. After four 
 |---|---|
 | 1. If a weapon is nearby and the closest enemy is far: get the closest weapon.<br>2. If my gun is empty and the closest enemy can shoot: hide.<br>3. Otherwise: attack the closest enemy. | 1. If my gun is empty and the closest enemy can shoot: hide.<br>2. If only one enemy is left: attack the closest enemy.<br>3. If the closest enemy is far: hide.<br>4. Otherwise: attack the closest enemy. |
 
-Three of them had the same thought: don't fight with an empty gun. DEEPSEEK, the biggest of the four, had another one on top. Keep your distance, let the others shoot each other, and only hunt the last one.
+All four had the same thought: don't fight with an empty gun. Three of them also fetch a weapon when one is nearby. DEEPSEEK, the biggest of the four, had another idea: keep your distance, let the others shoot each other, and only hunt the last one.
 
 ### Are they any good?
 
@@ -202,9 +202,11 @@ Reading the odds is quicker than waiting for a written answer, because a single 
 
 ### Does it obey?
 
-Not always. It is a very small model, and reading three or four lines and drawing the right conclusion is work for it. After its practice, every commander was asked about all the situations that had come up in 64 matches. GEMMA's tank does what its coach wants in 97% of them, QWEN's in 92%, LLAMA's in 78% and DEEPSEEK's in 76%. So the coach with the best tactics has the commander that listens the least.
+Not always. It is a very small model, and reading three or four lines and drawing the right conclusion is work for it. After its practice, every commander was asked about all the situations that had come up in 1,200 practice rounds. GEMMA's tank does what its coach wants in 97% of them, QWEN's in 92%, LLAMA's in 78% and DEEPSEEK's in 76%. So the coach with the best tactics has the commander that listens the least.
 
 You can watch that. When a commander wants something else than its coach, its card says so, and at the bottom stands how often it has obeyed so far. That is part of the contest too: good tactics are worth little when nobody follows them.
+
+To try out another model, change one line in `commander.py` and let it practise with `python coach.py drill`.
 
 ### Who wins?
 
@@ -220,8 +222,6 @@ A single round depends a lot on luck. To see which team plays best you need thou
 Give or take 0.3 points. One round in ten ends without a winner.
 
 DEEPSEEK shoots the least and wins the most, although it listens the least. It keeps away while the others shoot each other. GEMMA has the most obedient commander and destroys the most tanks.
-
-Trying out another model means changing one line in `commander.py`.
 
 ### Trash talk
 
@@ -387,13 +387,13 @@ The third idea held. With one and the same driver, the best of 128 rolled tactic
 
 At first a coach only read how many rounds its tactics had won. It threw them away and wrote new ones, every time. LLAMA went from 23 to 25 to 27% in three sessions, and that looked a lot like learning.
 
-It wasn't. After a few hundred rounds, luck alone is good for three points up or down. In the next attempt it was the dice that came to 25%. So the coaches got more to work with. First the numbers for every single rule: nothing changed. Then they were asked to change only one thing at a time, and one of them proposed the same three changes over and over. Then they got the scouting report. It says in plain words that hiding pays while all three enemies are left. None of them wrote that rule down. It is the very rule with which the dice won.
+It wasn't. After a few hundred rounds, luck alone is good for three points up or down. In the next attempt it was the dice that came to 25%. So the coaches got more to work with. First the numbers for every single rule: nothing changed. Then they were asked to change only one thing at a time, and one of them proposed the same three changes over and over. Then they got the scouting report. It says in plain numbers that hiding pays while all three enemies are left. Only GEMMA took that up, and only for an empty gun. It is the very rule with which the dice won.
 
 *Lesson: always let dice play along. Without them we would have been proud of our coaches.*
 
 ### The four cowards
 
-The best tactics in that test had one thing in common: "If all three enemies are left: hide." Let the others shoot each other, then finish the last one. One such tank among three normal ones wins 27% of the rounds, the others 21% each.
+The three best of the 128 rolled tactics had one thing in common: "If all three enemies are left: hide." Let the others shoot each other, then finish the last one. One such tank among three normal ones wins 27% of the rounds, the others 21% each.
 
 And when all four think of it? Then nobody comes out. 39% of the rounds end without a winner, and a round takes a minute instead of 20 seconds. Clever for one, dull for everybody.
 
@@ -465,7 +465,7 @@ The internet is needed once, to download the models. After that you can pull the
 
 ## What you see on the screen
 
-- **The cards** left and right of the arena, one per tank: the order, the tactics of the coach with the odds the commander gives each rule, wins, kills, and how often it has obeyed. Click a card to follow that tank.
+- **The cards** left and right of the arena, one per tank: the order, the tactics of the coach with the odds the commander gives each rule, wins, kills, how often it has obeyed, and how its team did in [the league](#who-wins). Click a card to follow that tank.
 - **X-ray** (`X`): the dotted road to where the order sends the tank, the line a shot would take right now, small arrows for every direction in which one would reach somebody, and, when a shell is coming, the nine ways out it is weighing. A way that ends in a square is safe. A way that ends in a cross is not.
 - **The dark strip**: on the left the very text the commander is reading, on the right the network at work.
 - **The replay**: after a round, the last kill once more in slow motion, while the commanders study the next maze.

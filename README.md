@@ -33,7 +33,7 @@ The number in a name says roughly how many billion weights a model has. "Obeys i
 
 ### What the coaches came up with
 
-| | |
+| Coach | Its tactics |
 |---|---|
 | **QWEN** | 1. If my gun is empty and the closest enemy can shoot: hide.<br>2. If my gun is empty and a weapon is nearby: get the closest weapon.<br>3. Otherwise: attack the closest enemy. |
 | **GEMMA** | 1. If my gun is empty and a weapon is nearby: get the closest weapon.<br>2. If my gun is empty: hide.<br>3. Otherwise: attack the closest enemy. |
@@ -78,7 +78,7 @@ python server.py
 
 or double-click `start.bat`. The game opens in a window of its own, at http://localhost:4177.
 
-The very first start prepares the rules for about half a minute and downloads the four models, 3.3 GB in all. The coaches are not among them: their tactics are part of this project. You don't have to wait for that: the match begins at once, and until its commander is there, a driver goes for the nearest enemy. From then on nothing needs the internet.
+The very first start prepares the rules for about half a minute and downloads the four small models, 3.3 GB in all. You don't have to wait for the download: the match begins at once, and until its commander is there, a driver goes for the nearest enemy. From then on nothing needs the internet. The big models are not needed to play, because the tactics they wrote are part of this project.
 
 Made and tested on Windows 11 with Python 3.13. It has a way to run on macOS and Linux too, but that is untested.
 
@@ -95,9 +95,9 @@ To train a driver of your own, `pip install torch` as well:
 ```
 python train.py 180            # three hours from random numbers to a new driver, replaces driver.npz
 python train.py 60 --resume    # one more hour for the driver you have
-python coach.py 1              # one more session in which the coaches and the dice write tactics and practise (needs another 13 GB)
-python coach.py drill          # the commanders learn the best tactics of their coach
-python coach.py league         # thousands of rounds between the four, with the mistakes that each commander makes
+python coach.py 1              # the coaches write new tactics and try them out (another 13 GB)
+python coach.py drill          # the commanders learn the best tactics of their coaches
+python coach.py league         # 72,000 rounds between the four teams
 python check.py                # checks that the rules still hold, after changing them
 ```
 
