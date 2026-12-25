@@ -7,9 +7,9 @@ import numpy as np
 
 from sim import ALWAYS, ARMED, CLOSEST, COVER, CRATE_NEAR, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, HELPLESS, LOADED, MANY_LEFT, ONE_LEFT, REST, RULES, WEAPON
 
-IF = ['always', 'my gun is loaded', 'my gun is empty', 'I have a weapon', 'a weapon is nearby', 'the closest enemy is near', 'the closest enemy is far',
-      'the closest enemy cannot shoot', 'the closest enemy can shoot', 'only one enemy is left', 'all three enemies are left']
-DO = ['attack the closest enemy', 'attack an enemy that cannot shoot', 'get the closest weapon', 'hide']  # both in the order sim.py numbers them
+IF = ['always', 'my gun is loaded', 'my weapon is empty', 'my weapon is loaded', 'a weapon is nearby', 'the closest enemy is near', 'the closest enemy is far',
+      'the weapon of the closest enemy is empty', 'the weapon of the closest enemy is loaded', 'only one enemy is left', 'all three enemies are left']
+DO = ['rush the closest enemy', 'snipe at the closest enemy from a distance', 'get the closest weapon', 'hide']  # both in the order sim.py numbers them
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tactics.json')  # what every commander has to know, written by coach.py
 
 
@@ -20,7 +20,7 @@ def whole(rules):
 
 def lines(tactic):
     """The rules that can ever count, up to the first one that always does."""
-    return tactic[:next(n for n, (a, b, order) in enumerate(tactic) if a == b == ALWAYS and order in (CLOSEST, COVER)) + 1]
+    return tactic[:next(n for n, (a, b, order) in enumerate(tactic) if a == b == ALWAYS and order != WEAPON) + 1]
 
 
 def orders(rules):

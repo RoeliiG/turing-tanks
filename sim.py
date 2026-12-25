@@ -1,6 +1,6 @@
-"""The rules of the arena, measured from AZ on y8.com. Training and the live game both run this file.
+"""The rules of the arena. Training and the live game both run this file. How tanks drive, bounce and shoot was measured from AZ on y8.com.
 
-One shell per tank, walls stop you dead, crates pile up, missiles hunt anyone. Units are maze cells, radians and ticks.
+A shell a second, a weapon of its own for every tank that charges up on the side, and a destroyed tank takes along whoever is too close. Units are maze cells, radians and ticks.
 One Arena holds many games side by side so training is fast; the live server uses an Arena of one.
 """
 import numpy as np
@@ -19,19 +19,22 @@ TIP, BARREL_W = 0.34, 0.05  # the barrel is fixed to the hull and hits walls lik
 SHELL_R = 0.045
 REACH = np.hypot(BODY_L, BODY_W) + SHELL_R  # farther than this from a tank's middle, a shell cannot touch it
 MUZZLE = TIP - SHELL_R - 0.005  # inside the barrel, so a shell can never start inside a wall
-SHELL_V, SHELL_LIFE = 2.27 / HZ, 10 * HZ  # one shell per tank: the gun stays empty until it is gone
+SHELL_V, SHELL_LIFE, QUICK = 2.27 / HZ, 10 * HZ, HZ  # QUICK: ticks until a gun is loaded again
 RELOAD = 6
-SLOTS = 96  # everything flying in one game: x, y, vx, vy, ticks left, bounces so far
+SLOTS = 160  # everything flying in one game: x, y, vx, vy, ticks left, bounces so far
 
 # What a tank can hold, which is also the kind of whatever flies. Shards only come out of a bomb.
-NONE, LASER, GATLING, HOMING, BOMB, SHARD = range(6)
-KINDS = 6
+NONE, LASER, GATLING, HOMING, BOMB, SHARD, BLOWN = range(7)  # BLOWN is no weapon: it went up with the tank next to it
+KINDS = 7
 RADIUS = np.array([0.045, 0.045, 0.025, 0.045, 0.065, 0.03])
 SPIN, BURST, BULLET_V, BULLET_LIFE = 12, 15, 3.2 / HZ, 4 * HZ
 HOMING_AFTER, HOMING_LIFE, HOMING_TURN = int(2.1 * HZ), 10 * HZ, np.radians(220) / HZ
 SHARDS, SHARD_LIFE = 24, 3 * HZ
 LASER_STEPS = 150
-ITEMS, ITEM_EVERY = 12, 4 * HZ
+ITEMS = 12  # shortcut: there are no crates any more, but the driver still has senses for them. Goes with the next driver from scratch
+CHARGE = np.array([0, 360, 150, 120, 105, 0, 0])  # ticks until a tank's own weapon is ready again. As often as the others, the laser would win half of the rounds
+BLAST = 1.5  # a destroyed tank blows up, and everybody within so many cells goes with it, unless there is a wall between them
+RING = 3.5  # how far a tank stays from the one it snipes at
 ROUND, AFTER = 75 * HZ, 3 * HZ  # like AZ, play on after the last kill: the winner can still be caught
 
 ATTACK, GRAB, HIDE = 0, 1, 2
@@ -60,7 +63,8 @@ REACT = 10  # ticks before a driver notices somebody else's shot, about as long 
 # ---- walls. v[y, x] is the wall on grid line x beside row y; h[y, x] the wall on grid line y over column x.
 
 @njit(cache=True)
-def make_maze(v, h, nxt, dist):
+def make_maze(v, h, nxt, dist, field):
+    """field: 0 is open, 1 has a few walls, 2 is a maze."""
     v[:] = 1
     h[:] = 1
     seen = np.zeros((H, W), np.uint8)
@@ -89,6 +93,16 @@ def make_maze(v, h, nxt, dist):
         for x in range(W):
             if np.random.random() < 0.4:
                 h[y, x] = 0
+    if field < 2:
+        v[:, 1:W] = 0
+        h[1:H] = 0
+        for _ in range(4 * field):  # each with its mirror image, so that no corner is better than another
+            if np.random.random() < 0.5:
+                x, y = np.random.randint(2, W - 1), np.random.randint(1, H - 1)
+                v[y, x] = v[H - 1 - y, W - x] = 1
+            else:
+                x, y = np.random.randint(1, W - 1), np.random.randint(2, H - 1)
+                h[y, x] = h[H - y, W - 1 - x] = 1
     # Shortest routes between all cells: nxt[a, b] is the cell to enter next on the way from a to b.
     queue = np.empty(CELLS, np.int64)
     for goal in range(CELLS):
@@ -271,14 +285,12 @@ def explode(shell, own, kind, n):
 
 
 @njit(cache=True)
-def shots(shell, own, kind, i):
-    """Ticks until tank i's gun is free again, and the slot of its bomb waiting to be set off, or -1."""
-    left, bomb = 0, -1
+def shots(gun, shell, own, kind, i):
+    """Ticks until tank i can shoot again, and the slot of its bomb waiting to be set off, or -1."""
+    left, bomb = gun[i, 0], -1
     for n in range(SLOTS):
-        if shell[n, 4] > 0 and own[n] == i and (kind[n] == NONE or kind[n] == HOMING or kind[n] == BOMB):
-            left = max(left, int(shell[n, 4]))
-            if kind[n] == BOMB:
-                bomb = n
+        if shell[n, 4] > 0 and own[n] == i and kind[n] == BOMB:
+            left, bomb = max(left, int(shell[n, 4])), n
     return left, bomb
 
 
@@ -312,8 +324,8 @@ def steer(nxt, dist, tank, alive, x, y, vx, vy):
 # ---- one game
 
 @njit(cache=True)
-def reset(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, item, clock):
-    make_maze(v, h, nxt, dist)
+def reset(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, item, clock, gun, field):
+    make_maze(v, h, nxt, dist, field)
     used = np.random.permutation(CELLS)
     n = 0
     for i in range(TANKS):
@@ -338,6 +350,9 @@ def reset(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, 
     shell[:, 4] = 0
     item[:] = 0
     clock[:] = 0
+    weapon = np.random.permutation(4) + LASER  # every round has all four, and nobody keeps the best one
+    for i in range(TANKS):
+        gun[i, 0], gun[i, 1], gun[i, 2] = 0, weapon[i], CHARGE[weapon[i]] // 2
 
 
 @njit(cache=True)
@@ -347,7 +362,7 @@ def lean(keys, i):
 
 
 @njit(cache=True)
-def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, own, kind, item, clock, keys, killer, got, beam, beam_n):
+def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, own, kind, item, clock, gun, keys, killer, got, beam, beam_n):
     """keys[i] = (0 idle, 1 forward, 2 back), (0 straight, 1 left, 2 right, 3 tap left, 4 tap right), fire.
 
     Keys are held for STEP ticks. A tap turns on the first of them only: 8 degrees instead of 25, which is what aiming takes.
@@ -381,23 +396,24 @@ def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, o
                 tank[i, 0], tank[i, 1] = nx, ny
         move[i, 0] += 0.15 * (tank[i, 0] - x - move[i, 0])
         move[i, 1] += 0.15 * (tank[i, 1] - y - move[i, 1])
-        for k in range(ITEMS):
-            if item[k, 2] and power[i] == NONE and burst[i] == 0 and abs(item[k, 0] - tank[i, 0]) < 0.35 and abs(item[k, 1] - tank[i, 1]) < 0.35:
-                power[i] = got[i] = int(item[k, 2])
-                item[k, 2] = 0
-        wait[i] = max(0, wait[i] - 1)
+        wait[i], gun[i, 0] = max(0, wait[i] - 1), max(0, gun[i, 0] - 1)
+        if power[i] == NONE and burst[i] == 0:
+            gun[i, 2] -= 1
+            if gun[i, 2] <= 0:
+                power[i] = got[i] = gun[i, 1]
+                gun[i, 2] = CHARGE[gun[i, 1]]
 
     for i in range(TANKS):  # nobody dies until everybody has fired, so two lasers on one tick both count
         if not alive[i]:
             continue
         a = tank[i, 2]
         if keys[i, 2] and wait[i] == 0 and burst[i] == 0:
-            left, bomb = shots(shell, own, kind, i)
+            left, bomb = shots(gun, shell, own, kind, i)
             if bomb >= 0:
                 explode(shell, own, kind, bomb)
                 wait[i] = RELOAD
             elif power[i] or left == 0:
-                wait[i] = RELOAD
+                wait[i], gun[i, 0] = RELOAD, QUICK
                 if power[i] == LASER:
                     hit, _, beam_n[i] = trace(v, h, tank, alive, i, a, SHELL_V, LASER_STEPS, beam[i])
                     if hit >= 0:
@@ -429,22 +445,16 @@ def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, o
             shell[n, 4] = 0
         if kind[n] == BOMB and shell[n, 4] <= 0:
             explode(shell, own, kind, n)
+    gone = np.zeros(TANKS, np.int64)  # 1: blows up now, 2: has blown up
     for i in range(TANKS):
         if alive[i] and killer[i] >= 0:
-            alive[i] = 0
-
-    if clock[0] % ITEM_EVERY == 0:
-        for k in range(ITEMS):
-            if item[k, 2] == 0:
-                x, y = np.random.randint(W) + 0.5, np.random.randint(H) + 0.5
-                clear = True
-                for j in range(TANKS):
-                    clear = clear and not (alive[j] and abs(tank[j, 0] - x) < 1 and abs(tank[j, 1] - y) < 1)
-                for j in range(ITEMS):
-                    clear = clear and not (item[j, 2] and item[j, 0] == x and item[j, 1] == y)
-                if clear:
-                    item[k, 0], item[k, 1], item[k, 2] = x, y, np.random.randint(LASER, BOMB + 1)
-                break
+            alive[i], gone[i] = 0, 1
+    while (gone == 1).any():  # one blast can set off the next
+        i = np.argmax(gone == 1)
+        gone[i] = 2
+        for j in range(TANKS):
+            if alive[j] and np.hypot(tank[i, 0] - tank[j, 0], tank[i, 1] - tank[j, 1]) < BLAST and sees(v, h, tank[i, 0], tank[i, 1], tank[j, 0], tank[j, 1]):
+                alive[j], gone[j], killer[j] = 0, 1, killer[i] % TANKS + TANKS * BLOWN
 
 
 # ---- what a driver sees, always from its own seat: forward is +x
@@ -491,10 +501,32 @@ def refuge(dist, tank, alive, i):
 
 
 @njit(cache=True)
+def ring(dist, tank, alive, i, j):
+    """Where tank i goes to snipe at tank j: some way off, ahead rather than behind, and not next to anybody else."""
+    here, best = cell_of(tank[i, 0], tank[i, 1]), 1e9
+    spot = here
+    for c in range(CELLS):
+        x, y = c % W + 0.5, c // W + 0.5
+        dx, dy = x - tank[i, 0], y - tank[i, 1]
+        far = np.hypot(dx, dy)
+        if far < 0.8 or dist[here, c] > 90:  # never where it already is: whoever stands still gets hit
+            continue
+        bad = 2 * abs(np.hypot(x - tank[j, 0], y - tank[j, 1]) - RING) + 0.5 * far + 0.7 * (1 - (dx * np.cos(tank[i, 2]) + dy * np.sin(tank[i, 2])) / far)
+        for k in range(TANKS):
+            if k != i and alive[k] and np.hypot(x - tank[k, 0], y - tank[k, 1]) < RING - 1:
+                bad += 5
+        if bad < best:
+            best, spot = bad, c
+    return spot
+
+
+@njit(cache=True)
 def goal_cell(dist, tank, alive, power, item, goal, i):
     """Where the order sends tank i, or -1 when the order no longer makes sense."""
     if goal[i, 0] == HIDE:
         return refuge(dist, tank, alive, i)
+    if goal[i, 0] == ATTACK and goal[i, 1] >= TANKS:  # sniping at tank goal[i, 1] - TANKS
+        return ring(dist, tank, alive, i, goal[i, 1] - TANKS) if alive[goal[i, 1] - TANKS] else -1
     if goal[i, 0] == ATTACK and goal[i, 1] != i and alive[goal[i, 1]]:
         return cell_of(tank[goal[i, 1], 0], tank[goal[i, 1], 1])
     if goal[i, 0] == GRAB and item[goal[i, 1], 2] and power[i] == NONE:
@@ -630,7 +662,7 @@ def dodge(v, h, tank, i, path, danger, count, kind, out):
 
 
 @njit(cache=True)
-def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, kind, item, goal, out):
+def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, kind, item, goal, gun, out):
     out[:] = 0
     # Fly everything ahead once, noting how close it will come to each tank and when.
     path = np.full((SLOTS, FORESEE, 2), -9.0)
@@ -660,7 +692,7 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
     for i in range(TANKS):
         if not alive[i]:
             continue
-        left[i], bomb[i] = shots(shell, own, kind, i)
+        left[i], bomb[i] = shots(gun, shell, own, kind, i)
         if power[i] or burst[i] or left[i] < HZ:
             speed, steps = SHELL_V, 75
             if power[i] == LASER:
@@ -702,6 +734,9 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
 
         o[AT_GUN] = left[i] == 0
         o[CAN_FIRE] = wait[i] == 0 and burst[i] == 0 and (bomb[i] >= 0 or goal[i, 0] == ATTACK and (left[i] == 0 or power[i] != NONE))  # only its commander gives leave to fire
+        for j in range(TANKS):  # shortcut: it has never practised with blasts, so it holds its fire while anybody is that close. Goes after training
+            if j != i and alive[j] and np.hypot(tank[j, 0] - x, tank[j, 1] - y) < BLAST + 0.15:
+                o[CAN_FIRE] = 0
         if power[i]:
             o[CAN_FIRE + power[i]] = 1
         o[AT_GUN + 6] = burst[i] > 0
@@ -731,7 +766,7 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
         for j in range(TANKS):
             if j != i and alive[j]:
                 order[j] = way(dist, x, y, tank[j, 0], tank[j, 1])
-                if goal[i, 0] == ATTACK and goal[i, 1] == j:
+                if goal[i, 0] == ATTACK and goal[i, 1] % TANKS == j:
                     order[j] = -1
         for q in range(TANKS - 1):
             j, k = np.argmin(order), AT_FOES + FOE * q
@@ -803,32 +838,32 @@ def observe(v, h, nxt, dist, tank, alive, power, burst, wait, move, shell, own, 
 # out. A coach writes up to six. The line after them says what happens when none fits: the closest enemy, as long as there is no order at all.
 RULES, LATE = 7, 3  # LATE: decisions until the answer to a question is there, as measured in the game
 ALWAYS, LOADED, EMPTY, ARMED, CRATE_NEAR, FOE_NEAR, FOE_FAR, FOE_EMPTY, FOE_LOADED, ONE_LEFT, MANY_LEFT = range(11)
-CLOSEST, HELPLESS, WEAPON, COVER = range(4)  # attack the closest, attack one that cannot shoot, get the closest weapon, hide
+CLOSEST, HELPLESS, WEAPON, COVER = range(4)
+# shortcut: old names for new meanings until the coaches write new tactics. EMPTY is a weapon that is charging, ARMED one that is charged, CLOSEST rushes the
+# closest enemy and HELPLESS snipes at it. LOADED, CRATE_NEAR and WEAPON never come up any more.
 REST = [ALWAYS, ALWAYS, CLOSEST]
 
 
 @njit(cache=True)
 def facts(dist, tank, alive, power, shell, own, kind, item, i, true):
-    """Notes which conditions hold for tank i. Returns the closest enemy, the closest one that cannot shoot and the closest weapon, or -1."""
-    foe, near, helpless, reach, crate, far, left = -1, 1e9, -1, 1e9, -1, 1e9, 0
+    """Notes which conditions hold for tank i. Returns the closest enemy to rush, the closest to snipe at and the closest weapon, or -1."""
+    foe, near, crate, far, left = -1, 1e9, -1, 1e9, 0
     true[FOE_EMPTY] = False
     for j in range(TANKS):
         if j != i and alive[j]:
             left += 1
-            away, dry = way(dist, tank[i, 0], tank[i, 1], tank[j, 0], tank[j, 1]), power[j] == NONE and shots(shell, own, kind, j)[0] > HZ
+            away, dry = way(dist, tank[i, 0], tank[i, 1], tank[j, 0], tank[j, 1]), power[j] == NONE
             if away < near:
                 foe, near = j, away
                 true[FOE_EMPTY] = dry
-            if dry and away < reach:
-                helpless, reach = j, away
     if power[i] == NONE:
         for k in range(ITEMS):
             if item[k, 2] and way(dist, tank[i, 0], tank[i, 1], item[k, 0], item[k, 1]) < far:
                 crate, far = k, way(dist, tank[i, 0], tank[i, 1], item[k, 0], item[k, 1])
-    true[ALWAYS], true[ARMED], true[EMPTY] = True, power[i] != NONE, power[i] == NONE and shots(shell, own, kind, i)[0] > HZ
+    true[ALWAYS], true[ARMED], true[EMPTY] = True, power[i] != NONE, power[i] == NONE
     true[LOADED], true[CRATE_NEAR], true[FOE_NEAR], true[FOE_FAR] = not (true[ARMED] or true[EMPTY]), far < near, near < 3.5, near >= 3.5
     true[FOE_LOADED], true[ONE_LEFT], true[MANY_LEFT] = not true[FOE_EMPTY], left == 1, left >= 3
-    return foe, helpless, crate
+    return foe, foe, crate
 
 
 @njit(cache=True)
@@ -849,7 +884,7 @@ def command(dist, tank, alive, power, shell, own, kind, item, tactic, finds, i, 
     elif order == WEAPON and crate >= 0:
         goal[i, 0], goal[i, 1] = GRAB, crate
     else:
-        goal[i, 0], goal[i, 1] = ATTACK, helpless if order == HELPLESS and helpless >= 0 else foe
+        goal[i, 0], goal[i, 1] = ATTACK, foe + TANKS * (order == HELPLESS)
     return rule
 
 
@@ -866,11 +901,11 @@ def progress(dist, tank, alive, power, item, goal, i):
         return 0.12 * close
     target = goal_cell(dist, tank, alive, power, item, goal, i)
     # Two cells is close enough to an enemy. Rewarded all the way, drivers ram each other and fire at contact.
-    return 0.0 if target < 0 else -0.12 * max(2 if goal[i, 0] == ATTACK else 0, min(12, dist[here, target]))
+    return 0.0 if target < 0 else -0.12 * max(2 if goal[i, 0] == ATTACK and goal[i, 1] < TANKS else 0, min(12, dist[here, target]))
 
 
 @njit(parallel=True, cache=True)
-def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, own, kind, item, clock, goal, patience,
+def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, own, kind, item, clock, gun, goal, patience,
             answer, tactic, finds, rule, used, keys, obs, reward, done, tally):
     """One decision for every game: hold the keys for STEP ticks, score it, start new games where needed."""
     for e in prange(len(tank)):
@@ -890,7 +925,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
         killer = np.full(TANKS, -1, np.int64)
         for _ in range(STEP):
             tick(v[e], h[e], nxt[e], dist[e], tank[e], alive[e], power[e], burst[e], wait[e], stuck[e], move[e], shell[e], own[e], kind[e],
-                 item[e], clock[e], keys[e], killer, got, beam, beam_n)
+                 item[e], clock[e], gun[e], keys[e], killer, got, beam, beam_n)
         for i in range(TANKS):
             if not was[i]:
                 continue
@@ -899,14 +934,12 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                 reward[e, i] -= 0.01
             if np.hypot(move[e, i, 0], move[e, i, 1]) < FORWARD / 4:
                 reward[e, i] -= 0.015  # or two tanks sit waiting for each other to come round the corner
-            if got[i]:
-                reward[e, i] += 0.5 if goal[e, i, 0] == GRAB and item[e, goal[e, i, 1], 2] == 0 else 0.1
             if alive[e, i]:
                 if goal_cell(dist[e], tank[e], alive[e], power[e], item[e], goal[e], i) >= 0:
                     reward[e, i] += progress(dist[e], tank[e], alive[e], power[e], item[e], goal[e], i) - before[i]
             else:
                 done[e, i] = 1
-                k, what, bounces = killer[i] % TANKS, killer[i] // TANKS % KINDS, killer[i] // TANKS // KINDS
+                k, what, bounces = killer[i] % TANKS, min(SHARD, killer[i] // TANKS % KINDS), killer[i] // TANKS // KINDS  # blasts are counted with the shrapnel
                 reward[e, i] -= 1.5 if k == i or goal[e, i, 0] == HIDE else 1.0
                 tally[e, i, 1] += 1
                 used[e, i, rule[e, i, 0], 2] += 1
@@ -917,7 +950,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                     # Long shots and shots off a wall or two pay more: they are worth watching. More bounces than that are luck.
                     trick = bounces if bounces < 3 and what != HOMING and what != SHARD else 0
                     far = np.hypot(tank[e, k, 0] - tank[e, i, 0], tank[e, k, 1] - tank[e, i, 1]) + 0.4 * trick
-                    reward[e, k] += min(1.5, max(0.2, far - 0.5)) * (1.5 if goal[e, k, 0] == ATTACK and goal[e, k, 1] == i else 1.0)
+                    reward[e, k] += min(1.5, max(0.2, far - 0.5)) * (1.5 if goal[e, k, 0] == ATTACK and goal[e, k, 1] % TANKS == i else 1.0)
                     tally[e, k, 18] += trick > 0
                     tally[e, k, 0] += 1
                     used[e, k, rule[e, k, 0], 1] += 1
@@ -933,7 +966,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                     tally[e, i, 3] += left == 1
             tally[e, 0, 4] += 1
             tally[e, 0, 5] += clock[e, 0]
-            reset(v[e], h[e], nxt[e], dist[e], tank[e], alive[e], power[e], burst[e], wait[e], stuck[e], move[e], shell[e], item[e], clock[e])
+            reset(v[e], h[e], nxt[e], dist[e], tank[e], alive[e], power[e], burst[e], wait[e], stuck[e], move[e], shell[e], item[e], clock[e], gun[e], np.random.randint(3))
             patience[e] = -1
         for i in range(TANKS):
             if not alive[e, i]:
@@ -953,7 +986,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                                                    < way(dist[e], tank[e, i, 0], tank[e, i, 1], tank[e, goal[e, i, 1], 0], tank[e, goal[e, i, 1], 1])):
                         goal[e, i, 0], goal[e, i, 1] = ATTACK, j
         observe(v[e], h[e], nxt[e], dist[e], tank[e], alive[e], power[e], burst[e], wait[e], move[e], shell[e], own[e], kind[e],
-                item[e], goal[e], obs[e])
+                item[e], goal[e], gun[e], obs[e])
 
 
 class Arena:
@@ -968,6 +1001,7 @@ class Arena:
         self.own, self.kind = np.zeros((n, SLOTS), np.int64), np.zeros((n, SLOTS), np.int64)
         self.move = np.zeros((n, TANKS, 4))  # smoothed speed, for leading a shot, and which way its last keys leaned
         self.item, self.clock = np.zeros((n, ITEMS, 3)), np.zeros((n, 2), np.int64)  # time, and when a won round ends
+        self.gun = np.zeros((n, TANKS, 3), np.int64)  # ticks until it is loaded, the tank's own weapon, and ticks until that is ready
         self.goal, self.patience = np.zeros((n, TANKS, 2), np.int64), np.full((n, TANKS), -1)
         self.answer = np.zeros((n, TANKS, 2), np.int64)
         # Without a coach the orders are drawn at random, for a driver has to learn to follow any of them
@@ -981,14 +1015,14 @@ class Arena:
         for e in range(n):
             self.reset(e)
 
-    def reset(self, e=0):
+    def reset(self, e=0, field=None):
         reset(self.v[e], self.h[e], self.nxt[e], self.dist[e], self.tank[e], self.alive[e], self.power[e], self.burst[e],
-              self.wait[e], self.stuck[e], self.move[e], self.shell[e], self.item[e], self.clock[e])
+              self.wait[e], self.stuck[e], self.move[e], self.shell[e], self.item[e], self.clock[e], self.gun[e], np.random.randint(3) if field is None else field)
 
     def advance(self, keys):
         """Training step for all games at once."""
         advance(self.v, self.h, self.nxt, self.dist, self.tank, self.alive, self.power, self.burst, self.wait, self.stuck,
-                self.move, self.shell, self.own, self.kind, self.item, self.clock, self.goal, self.patience, self.answer, self.tactic, self.finds, self.rule,
+                self.move, self.shell, self.own, self.kind, self.item, self.clock, self.gun, self.goal, self.patience, self.answer, self.tactic, self.finds, self.rule,
                 self.used, keys, self.obs, self.reward,
                 self.done, self.tally)
 
@@ -997,11 +1031,11 @@ class Arena:
         killer, got = np.full(TANKS, -1, np.int64), np.zeros(TANKS, np.int64)
         beam, beam_n = np.empty((TANKS, 12, 2)), np.zeros(TANKS, np.int64)
         tick(self.v[e], self.h[e], self.nxt[e], self.dist[e], self.tank[e], self.alive[e], self.power[e], self.burst[e],
-             self.wait[e], self.stuck[e], self.move[e], self.shell[e], self.own[e], self.kind[e], self.item[e], self.clock[e], keys,
+             self.wait[e], self.stuck[e], self.move[e], self.shell[e], self.own[e], self.kind[e], self.item[e], self.clock[e], self.gun[e], keys,
              killer, got, beam, beam_n)
         return killer, got, [beam[i, :beam_n[i]] if beam_n[i] else None for i in range(TANKS)]
 
     def observe(self, e=0):
         observe(self.v[e], self.h[e], self.nxt[e], self.dist[e], self.tank[e], self.alive[e], self.power[e], self.burst[e],
-                self.wait[e], self.move[e], self.shell[e], self.own[e], self.kind[e], self.item[e], self.goal[e], self.obs[e])
+                self.wait[e], self.move[e], self.shell[e], self.own[e], self.kind[e], self.item[e], self.goal[e], self.gun[e], self.obs[e])
         return self.obs[e]

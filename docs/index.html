@@ -186,9 +186,9 @@ const INK = '#000', WALL = '#4d4d4d', FLOOR = '#e6e6e6', EDGE = 0.0475;
 const BODY_L = 0.235, BODY_W = 0.185, TIP = 0.34, BARREL_W = 0.05; // the same hull the physics uses
 const [SHELL, LASER, GATLING, MISSILE, BOMB, SHARD] = [0, 1, 2, 3, 4, 5], WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb'];
 const FATES = [['Shot itself', 'Shot by'], ['Lasered itself', 'Lasered by'], ['Ran into its own bullets', 'Gunned down by'], ['Caught by its own missile', 'Caught by a missile from'],
-  ['Blew itself up', 'Blown up by'], ['Hit by its own shrapnel', 'Hit by shrapnel from']];
-const WHEN = ['', 'gun loaded', 'gun empty', 'weapon in the gun', 'weapon nearby', 'enemy near', 'enemy far', 'enemy cannot shoot', 'enemy can shoot', 'one enemy left', 'three enemies left'];
-const THEN = ['attack the closest', 'attack one that cannot shoot', 'get a weapon', 'hide']; // the tactics in short, numbered as in sim.py
+  ['Blew itself up', 'Blown up by'], ['Hit by its own shrapnel', 'Hit by shrapnel from'], ['Too close to its own victim', 'Caught in a blast by']];
+const WHEN = ['', 'gun loaded', 'weapon empty', 'weapon loaded', 'weapon nearby', 'enemy near', 'enemy far', 'enemy empty', 'enemy loaded', 'one enemy left', 'three enemies left'];
+const THEN = ['rush the closest', 'snipe at the closest', 'get a weapon', 'hide'], BLAST = 1.5; // the tactics in short, numbered as in sim.py, and how far a blast reaches
 const LAG = 3; // frames kept in hand, so a late one never shows
 const SLOW = 0.4, BEFORE = 45, AFTER = 26; // the replay: how slow, and which ticks around the kill
 const $ = (id) => document.getElementById(id);
@@ -201,7 +201,7 @@ let source = null, lamp = null, paused = false, setup = '', lost = false, over =
 const live = { list: [], at: 0 }; // frames still to show, and the tick on screen
 let past = [], film = null, lastKill = null; // frames already shown, and the replay cut from them
 let now = 0, last = 0, built = 0; // show time in ticks: a replay slows it down
-let bits = [], fx = [], scorch = [], trails = new Map(), crates = new Map(), kick = [], fate = [], lines = [], minds = [], shake = 0;
+let arms = [], bits = [], fx = [], scorch = [], trails = new Map(), crates = new Map(), kick = [], fate = [], lines = [], minds = [], shake = 0;
 let seen = null, follow = 0, picked = null, xray = true, audio = null, master = null, hiss = null;
 let cam = { x: W / 2, y: H / 2, z: 1 };
 const ground = new OffscreenCanvas(W * 160, H * 160), dirt = ground.getContext('2d'); // the floor and the tracks left on it
@@ -321,8 +321,8 @@ function showScore(score) {
 const disarmed = (mind, i) => mind?.order?.startsWith('attack') && THEN[roster[i].rules[mind.rule][2]] === 'get a weapon'; // it picked that rule, and there is no weapon
 function fill(li, mind, i) {
   const strays = mind && !mind.right; // it is a small model, and does not always do what its coach says
-  text(li.querySelector('.order'), mind ? mind.order ?? 'no clear answer' : 'attack closest');
-  text(li.querySelector('.by'), strays ? `Its coach says rule ${mind.counts + 1}` : disarmed(mind, i) ? 'No weapon there, so it attacks' : `Tactics by ${roster[i].coach}`);
+  text(li.querySelector('.order'), mind ? mind.order ?? 'no clear answer' : 'rush the closest');
+  text(li.querySelector('.by'), strays ? `Its coach says rule ${mind.counts + 1}` : disarmed(mind, i) ? 'No weapon there, so it attacks' : roster[i].league ? `Tactics by ${roster[i].coach}` : `${WEAPONS[arms[i]] ?? 'No weapon'} this round, trial tactics`);
   li.querySelectorAll('.rule').forEach((row, n) => {
     row.classList.toggle('on', n === mind?.rule); row.classList.toggle('due', !!strays && n === mind.counts);
     row.lastChild.style.setProperty('--p', mind?.chances[n] ?? 0);
@@ -334,6 +334,7 @@ function showTanks(a) {
   rows().forEach((li, i) => {
     const card = li.firstChild, gun = a.k[i]?.[3] ?? 0;
     card.classList.toggle('out', !a.k[i]);
+    if (a.w && arms[i] !== a.w[i][0]) { arms[i] = a.w[i][0]; fill(li, minds[i], i); }
     card.classList.toggle('on', i === follow);
     card.classList.toggle('manned', i === seat || !!a.n?.[i]);
     card.ariaPressed = i === follow;
@@ -357,7 +358,7 @@ function notice() {
   text(aside, told ? told.aside : over && !lost && !paused ? verdict() : '');
   $('notice').hidden = !news.textContent;
   $('notice').classList.toggle('high', told ? told.y > H / 2 : !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
-  text($('pitch').firstChild, setup ? `${setup}.${setup.includes('. ') ? '' : ' A tank without orders goes for the closest enemy.'}` : tape ? "Four language models give the orders, by their coaches' tactics. A self-taught neural network does the driving." : net ? `Four language models on this laptop give the orders, by their coaches' tactics. A neural network${net.moves ? `, self-taught in ${millions(net.moves)} million moves,` : ' that has not learned anything yet'} does the driving.` : '');
+  text($('pitch').firstChild, setup ? `${setup}.${setup.includes('. ') ? '' : ' A tank without orders goes for the closest enemy.'}` : tape ? "Four language models give the orders, by their coaches' tactics. A self-taught neural network does the driving." : net ? `Four language models on this laptop give the orders, by ${roster[0]?.league ? "their coaches'" : 'trial'} tactics. A neural network${net.moves ? `, self-taught in ${millions(net.moves)} million moves,` : ' that has not learned anything yet'} does the driving.` : '');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.
@@ -481,7 +482,7 @@ function cut(points, from, to) {
   }
   return out;
 }
-const SPAN = { flash: 5, ring: 15, beam: 20, label: 40 };
+const SPAN = { flash: 5, blast: 12, ring: 15, beam: 20, label: 40 };
 function drawFx(e) {
   const age = now - e.at, k = age / SPAN[e.kind];
   if (e.kind === 'beam') {
@@ -489,7 +490,8 @@ function drawFx(e) {
     for (const [w, c] of [[0.15, `${COLORS[e.i]}55`], [0.075, COLORS[e.i]], [0.028, '#fff']]) trace(line, c, w * (1 - 0.6 * k));
   } else if (e.kind === 'label') { g.globalAlpha = clamp(3 - 3 * k); words(e.text, e.x, e.y - 0.3 - 0.3 * ease(k * 2), e.size ?? 0.24, COLORS[e.i]); g.globalAlpha = 1; }
   else at(e.x, e.y, e.turn ?? 0, () => {
-    if (e.kind === 'flash') shape(star(e.size > 0.3 ? 9 : 4, e.size * 0.42 * (1 - k * 0.5), e.size), '#fff', 0.018);
+    if (e.kind === 'blast') { g.globalAlpha = 0.75 * (1 - k); shape(star(12, BLAST * 0.8 * ease(k * 3), BLAST * ease(k * 3)), '#f6bd27'); g.globalAlpha = 1; }
+    else if (e.kind === 'flash') shape(star(e.size > 0.3 ? 9 : 4, e.size * 0.42 * (1 - k * 0.5), e.size), '#fff', 0.018);
     else { g.globalAlpha = 1 - k; path(ring(8, e.size * (0.3 + 0.7 * ease(k)))); g.closePath(); g.strokeStyle = e.color ?? INK; g.lineWidth = 0.09 * (1 - k); g.stroke(); g.globalAlpha = 1; }
   });
 }
@@ -512,7 +514,7 @@ function show(f, before) {
     } else if (kind === 'got') { sound('got', x); fx.push({ kind: 'label', i, x, y, text: WEAPONS[c], at: now }, { kind: 'ring', x, y, size: 0.45, color: COLORS[i], at: now }); }
     else if (kind === 'kill') {
       sound('kill', x); shake = 1;
-      fx.push({ kind: 'flash', x, y, size: 0.62, turn: x * 9, at: now }, { kind: 'ring', x, y, size: 1.3, at: now });
+      fx.push({ kind: 'blast', x, y, at: now }, { kind: 'flash', x, y, size: 0.9, turn: x * 9, at: now }, { kind: 'ring', x, y, size: BLAST, at: now });
       puff(calm ? 6 : 20, x, y, { speed: 0.13, r: 0.075, life: Infinity, drag: 0.86, spin: 0.4, sides: 3, colors: [COLORS[i], DARK[i], INK, '#8d8d8d'] });
       puff(calm ? 4 : 18, x, y, { speed: 0.045, r: 0.17, grow: 0.0035, life: 70, drag: 0.92, colors: [INK, '#1c1c1c', '#3a3a3a'] });
       const off = c !== i && d <= GATLING && e ? ` off ${e > 1 ? `${e} walls` : 'a wall'}` : '';
@@ -741,7 +743,7 @@ function paint(words, y, size, color, alpha) { // on the floor: there it can be 
 }
 function drawOrder(a) {
   const said = minds[seat] && (minds[seat].order ?? order?.said), [verb, what] = said?.split(' ') ?? [];
-  const stands = verb === 'attack' ? a.k[roster.findIndex((r) => r.name === what)] : verb === 'get' ? !a.k[seat][3] && a.c.some((c) => WEAPONS[c[2]] === what) : verb;
+  const stands = verb === 'rush' || verb === 'snipe' ? a.k[roster.findIndex((r) => r.name === what)] : verb === 'get' ? !a.k[seat][3] && a.c.some((c) => WEAPONS[c[2]] === what) : verb;
   if (!stands) order = null; else if (order?.said !== said) order = { said, at: now };
   const alpha = 0.22 + (order && !calm ? 0.6 * (1 - ease((now - order.at) / 20)) : 0), color = COLORS[seat]; // every new order flashes up
   paint(`${roster[seat].name} ${order ? 'orders' : 'is thinking'}`, 0.65, 0.8, color, alpha);
@@ -833,6 +835,11 @@ function frame(t) {
     for (const c of a.c) drawCrate(...c);
     for (const [i, line] of a.l) if (a.k[i]) trace(line, COLORS[i], 0.03, [0.03, 0.09]);
     a.k.forEach((k, i) => { if (k) drawTank(i, ...place(i), k[3], k[4], a.s.some((s) => s[4] === MISSILE && s[3] === i)); });
+    a.k.forEach((k, i) => { // how far its own weapon is charged
+      if (!k || !a.w || a.w[i][1] >= 1) return;
+      const [x, y] = place(i), top = y < 0.6 ? y + 0.36 : y - 0.42;
+      box(x - 0.25, top, 0.5, 0.06, '#ffffff'); box(x - 0.25, top, 0.5 * a.w[i][1], 0.06, COLORS[i]); box(x - 0.25, top, 0.5, 0.06, null, 0.018);
+    });
     if (xray && !film) drawSenses(a, ...mine);
     const next = new Map(z.s.map((s) => [s[0], s]));
     for (const s of a.s) {

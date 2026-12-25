@@ -4,7 +4,7 @@ import numpy as np
 import commander
 import tactics
 from sim import *
-from sim import fly, glide, solid, tank_blocked, sees
+from sim import fly, glide, put, solid, tank_blocked, sees
 
 np.random.seed(1)
 IDLE = np.zeros((TANKS, 3), np.int64)
@@ -18,6 +18,7 @@ def alone(walls=()):
     for row, line in walls:
         a.v[0][row, line] = 1
     a.alive[0, 1:] = 0
+    a.gun[0, :, 2] = 10 ** 6  # its own weapon stays out of this
     a.tank[0, 0] = 2.5, 2.5, 0
     return a
 
@@ -68,17 +69,28 @@ for game in range(200):
         x, y, vx, vy = fly(a.v[0], a.h[0], x, y, vx, vy)
     assert np.allclose(ahead, (x, y, vx, vy), atol=1e-6), 'the prediction is off'
 
-# One shell per tank: holding fire does nothing until the first one is gone, then the next leaves at once.
+# A shell a second, for as long as fire is held.
 flying = lambda a, k: ((a.shell[0, :, 4] > 0) & (a.kind[0] == k)).sum()
 a = alone(); a.tank[0, 0, 2] = 0.3
 keys = IDLE.copy(); keys[0, 2] = 1
 fired = 0
-for t in range(SHELL_LIFE + 5):
-    before = a.shell[0, :, 4].max()
-    a.tick(keys); a.alive[0, 0] = 1; a.item[:] = 0
-    assert flying(a, NONE) <= 1
-    fired += a.shell[0, :, 4].max() > before
-assert fired == 2, fired
+for t in range(5 * QUICK):
+    before = flying(a, NONE)
+    a.tick(keys); a.alive[0, 0] = 1
+    fired += flying(a, NONE) > before
+assert fired == 5, fired
+
+# A weapon that is charged goes off once, and then it charges again.
+a = alone(); a.gun[0, 0] = 0, LASER, 2; hold(a, 2 / HZ); assert a.power[0, 0] == LASER
+hold(a, 1 / HZ, fire=1); assert a.power[0, 0] == NONE; hold(a, (CHARGE[LASER] - 2) / HZ); assert a.power[0, 0] == NONE; hold(a, 2 / HZ); assert a.power[0, 0] == LASER
+
+# A destroyed tank takes its neighbours along, one after the other, but not through a wall and not from afar.
+def blast(at, walls=()):
+    a = alone(walls); a.alive[0] = 1; a.tank[0, :, 1:] = 2.5, 0; a.tank[0, :, 0] = at
+    put(a.shell[0], a.own[0], a.kind[0], 3, NONE, at[0] - 0.3, 2.5, 0, SHELL_V, 99); killer = a.tick(IDLE)[0]
+    return a.alive[0].tolist(), (killer // TANKS % KINDS).tolist()
+assert blast([2.5, 3.6, 4.8, 8.5]) == ([0, 0, 0, 1], [NONE, BLOWN, BLOWN, (-1 // TANKS) % KINDS])
+assert blast([2.5, 4.5, 6.5, 8.5])[0] == [0, 1, 1, 1] and blast([2.5, 3.6, 6.5, 8.5], [(2, 3)])[0] == [0, 1, 1, 1]
 
 # A bomb waits for a second press, then fills the air with shards. A missile finds somebody, often the one who fired it.
 a = alone(); a.power[0, 0] = BOMB; hold(a, 1 / HZ, fire=1); hold(a, 1); assert flying(a, BOMB) == 1 and flying(a, SHARD) == 0
@@ -100,7 +112,7 @@ for game in range(40):
         a.tick(np.stack([np.random.randint(0, 3, TANKS), np.random.randint(0, 5, TANKS), np.random.randint(0, 2, TANKS)], 1))
         for i in range(TANKS):
             assert not tank_blocked(a.v[0], a.h[0], *a.tank[0, i])
-a = alone([(2, 4)]); hold(a, 1, drive=1); a.item[:] = 0; hold(a, 0.5, fire=1); assert not a.alive[0, 0]
+a = alone([(2, 4)]); hold(a, 1, drive=1); hold(a, 0.5, fire=1); assert not a.alive[0, 0]
 
 # The simulator and the commander's report must agree on which rule counts, whatever a coach may write.
 a, seen = Arena(32), 0
@@ -115,4 +127,4 @@ for t in range(400):
         assert counts == same and means[counts][0] == tuple(a.answer[e, i]), (tactics.say(tactic), told, counts, same, means, a.answer[e, i])
         seen |= 1 << counts
 assert seen > 7, seen  # not always the first one
-print('ok: speeds, walls, bounces, predictions, the one-shell rule, bombs, missiles and the rules of the coaches all behave')
+print('ok: speeds, walls, bounces, predictions, reloading, charging, blasts, bombs, missiles and the rules of the coaches all behave')

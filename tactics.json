@@ -2,291 +2,234 @@
  "QWEN": {
   "rules": [
    [
-    2,
-    8,
-    3
-   ],
-   [
-    2,
-    4,
-    2
-   ],
-   [
-    0,
+    3,
     0,
     0
+   ],
+   [
+    0,
+    0,
+    1
    ]
   ],
   "examples": [
    [
-    "Gun: loaded\nClosest enemy: DEEPSEEK, can shoot\nWeapon nearby: bomb\nRule #",
-    2
-   ],
-   [
-    "Gun: loaded\nClosest enemy: DEEPSEEK, can shoot\nWeapon nearby: bomb\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: GEMMA, can shoot\nWeapon nearby: laser\nRule #",
+    "My missile: loaded\nClosest enemy: DEEPSEEK\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: LLAMA, cannot shoot\nWeapon nearby: gatling\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK, cannot shoot\nWeapon nearby: bomb\nRule #",
+    "My missile: empty\nClosest enemy: GEMMA\nRule #",
     1
    ],
    [
-    "Gun: loaded\nClosest enemy: DEEPSEEK, cannot shoot\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: GEMMA, can shoot\nWeapon nearby: bomb\nRule #",
+    "My missile: loaded\nClosest enemy: LLAMA\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: LLAMA, cannot shoot\nWeapon nearby: laser\nRule #",
-    1
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK, can shoot\nWeapon nearby: missile\nRule #",
+    "My gatling: loaded\nClosest enemy: GEMMA\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: LLAMA, cannot shoot\nWeapon nearby: gatling\nRule #",
+    "My laser: empty\nClosest enemy: DEEPSEEK\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: LLAMA, can shoot\nWeapon nearby: none\nRule #",
+    "My bomb: loaded\nClosest enemy: DEEPSEEK\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: LLAMA, can shoot\nWeapon nearby: none\nRule #",
-    2
+    "My gatling: empty\nClosest enemy: DEEPSEEK\nRule #",
+    1
    ],
    [
-    "Gun: laser\nClosest enemy: DEEPSEEK, can shoot\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK, can shoot\nWeapon nearby: none\nRule #",
+    "My laser: loaded\nClosest enemy: DEEPSEEK\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: DEEPSEEK, cannot shoot\nWeapon nearby: gatling\nRule #",
+    "My missile: empty\nClosest enemy: GEMMA\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: GEMMA, cannot shoot\nWeapon nearby: bomb\nRule #",
-    1
-   ],
-   [
-    "Gun: empty\nClosest enemy: GEMMA, can shoot\nWeapon nearby: none\nRule #",
+    "My laser: loaded\nClosest enemy: LLAMA\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: LLAMA, cannot shoot\nWeapon nearby: missile\nRule #",
+    "My missile: empty\nClosest enemy: DEEPSEEK\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: LLAMA, cannot shoot\nWeapon nearby: gatling\nRule #",
+    "My laser: empty\nClosest enemy: GEMMA\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: DEEPSEEK, can shoot\nWeapon nearby: gatling\nRule #",
+    "My bomb: empty\nClosest enemy: GEMMA\nRule #",
+    1
+   ],
+   [
+    "My laser: loaded\nClosest enemy: DEEPSEEK\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: DEEPSEEK, can shoot\nWeapon nearby: none\nRule #",
-    0
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK, cannot shoot\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: GEMMA, cannot shoot\nWeapon nearby: missile\nRule #",
+    "My laser: empty\nClosest enemy: DEEPSEEK\nRule #",
     1
    ],
    [
-    "Gun: missile\nClosest enemy: DEEPSEEK, cannot shoot\nWeapon nearby: none\nRule #",
-    2
+    "My bomb: loaded\nClosest enemy: LLAMA\nRule #",
+    0
+   ],
+   [
+    "My bomb: loaded\nClosest enemy: DEEPSEEK\nRule #",
+    0
+   ],
+   [
+    "My laser: empty\nClosest enemy: LLAMA\nRule #",
+    1
+   ],
+   [
+    "My missile: loaded\nClosest enemy: GEMMA\nRule #",
+    0
+   ],
+   [
+    "My missile: loaded\nClosest enemy: DEEPSEEK\nRule #",
+    0
+   ],
+   [
+    "My missile: loaded\nClosest enemy: DEEPSEEK\nRule #",
+    0
+   ],
+   [
+    "My missile: empty\nClosest enemy: DEEPSEEK\nRule #",
+    1
+   ],
+   [
+    "My missile: empty\nClosest enemy: DEEPSEEK\nRule #",
+    1
+   ],
+   [
+    "My bomb: empty\nClosest enemy: LLAMA\nRule #",
+    1
    ]
   ],
-  "finds": [
-   [
-    0.923,
-    0.077,
-    0.0
-   ],
-   [
-    0.0,
-    1.0,
-    0.0
-   ],
-   [
-    0.044,
-    0.041,
-    0.915
-   ]
-  ],
-  "obeys": 0.917,
-  "league": {
-   "won": 0.2138,
-   "rounds": 72266
-  }
+  "obeys": 1.0
  },
  "GEMMA": {
   "rules": [
    [
     2,
-    4,
-    2
-   ],
-   [
-    2,
-    0,
+    8,
     3
    ],
    [
     0,
     0,
-    0
+    1
    ]
   ],
   "examples": [
    [
-    "Gun: empty\nClosest enemy: LLAMA\nWeapon nearby: none\nRule #",
+    "My gatling: empty\nClosest enemy: QWEN, weapon empty\nRule #",
     1
    ],
    [
-    "Gun: loaded\nClosest enemy: DEEPSEEK\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: missile\nClosest enemy: DEEPSEEK\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: QWEN\nWeapon nearby: bomb\nRule #",
-    0
-   ],
-   [
-    "Gun: bomb\nClosest enemy: LLAMA\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: QWEN\nWeapon nearby: laser\nRule #",
-    0
-   ],
-   [
-    "Gun: loaded\nClosest enemy: QWEN\nWeapon nearby: missile\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: LLAMA\nWeapon nearby: none\nRule #",
+    "My missile: loaded\nClosest enemy: DEEPSEEK, weapon empty\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: DEEPSEEK\nWeapon nearby: none\nRule #",
-    1
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK\nWeapon nearby: missile\nRule #",
+    "My laser: empty\nClosest enemy: DEEPSEEK, weapon loaded\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: DEEPSEEK\nWeapon nearby: none\nRule #",
+    "My missile: loaded\nClosest enemy: DEEPSEEK, weapon empty\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: LLAMA\nWeapon nearby: laser\nRule #",
-    0
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK\nWeapon nearby: bomb\nRule #",
-    0
-   ],
-   [
-    "Gun: bomb\nClosest enemy: QWEN\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: LLAMA\nWeapon nearby: missile\nRule #",
-    0
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK\nWeapon nearby: none\nRule #",
+    "My laser: loaded\nClosest enemy: LLAMA, weapon empty\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: DEEPSEEK\nWeapon nearby: none\nRule #",
-    1
-   ],
-   [
-    "Gun: loaded\nClosest enemy: DEEPSEEK\nWeapon nearby: gatling\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: QWEN\nWeapon nearby: none\nRule #",
-    1
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK\nWeapon nearby: missile\nRule #",
+    "My gatling: empty\nClosest enemy: DEEPSEEK, weapon loaded\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: DEEPSEEK\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: LLAMA\nWeapon nearby: laser\nRule #",
+    "My missile: empty\nClosest enemy: QWEN, weapon loaded\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: QWEN\nWeapon nearby: missile\nRule #",
-    2
+    "My bomb: empty\nClosest enemy: QWEN, weapon empty\nRule #",
+    1
    ],
    [
-    "Gun: empty\nClosest enemy: QWEN\nWeapon nearby: none\nRule #",
+    "My bomb: loaded\nClosest enemy: DEEPSEEK, weapon loaded\nRule #",
     1
+   ],
+   [
+    "My gatling: empty\nClosest enemy: DEEPSEEK, weapon loaded\nRule #",
+    0
+   ],
+   [
+    "My laser: empty\nClosest enemy: QWEN, weapon loaded\nRule #",
+    0
+   ],
+   [
+    "My missile: empty\nClosest enemy: DEEPSEEK, weapon empty\nRule #",
+    1
+   ],
+   [
+    "My missile: empty\nClosest enemy: QWEN, weapon empty\nRule #",
+    1
+   ],
+   [
+    "My gatling: empty\nClosest enemy: QWEN, weapon loaded\nRule #",
+    0
+   ],
+   [
+    "My gatling: empty\nClosest enemy: QWEN, weapon loaded\nRule #",
+    0
+   ],
+   [
+    "My missile: empty\nClosest enemy: LLAMA, weapon loaded\nRule #",
+    0
+   ],
+   [
+    "My laser: loaded\nClosest enemy: LLAMA, weapon loaded\nRule #",
+    1
+   ],
+   [
+    "My missile: empty\nClosest enemy: LLAMA, weapon loaded\nRule #",
+    0
+   ],
+   [
+    "My missile: empty\nClosest enemy: DEEPSEEK, weapon loaded\nRule #",
+    0
+   ],
+   [
+    "My missile: loaded\nClosest enemy: LLAMA, weapon empty\nRule #",
+    1
+   ],
+   [
+    "My missile: empty\nClosest enemy: DEEPSEEK, weapon loaded\nRule #",
+    0
+   ],
+   [
+    "My laser: loaded\nClosest enemy: QWEN, weapon loaded\nRule #",
+    1
+   ],
+   [
+    "My missile: loaded\nClosest enemy: DEEPSEEK, weapon loaded\nRule #",
+    1
+   ],
+   [
+    "My bomb: empty\nClosest enemy: DEEPSEEK, weapon loaded\nRule #",
+    0
    ]
   ],
-  "finds": [
-   [
-    1.0,
-    0.0,
-    0.0
-   ],
-   [
-    0.0,
-    1.0,
-    0.0
-   ],
-   [
-    0.04,
-    0.0,
-    0.96
-   ]
-  ],
-  "obeys": 0.972,
-  "league": {
-   "won": 0.2351,
-   "rounds": 72266
-  }
+  "obeys": 0.833
  },
  "LLAMA": {
   "rules": [
    [
-    4,
-    6,
-    2
-   ],
-   [
     2,
-    8,
+    0,
     3
    ],
    [
@@ -297,276 +240,215 @@
   ],
   "examples": [
    [
-    "Gun: empty\nClosest enemy: GEMMA, far, can shoot\nWeapon nearby: gatling\nRule #",
+    "My missile: empty\nClosest enemy: GEMMA\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: QWEN, near, can shoot\nWeapon nearby: gatling\nRule #",
-    2
+    "My missile: loaded\nClosest enemy: QWEN\nRule #",
+    1
    ],
    [
-    "Gun: empty\nClosest enemy: QWEN, far, can shoot\nWeapon nearby: bomb\nRule #",
+    "My gatling: loaded\nClosest enemy: GEMMA\nRule #",
+    1
+   ],
+   [
+    "My bomb: loaded\nClosest enemy: QWEN\nRule #",
+    1
+   ],
+   [
+    "My bomb: empty\nClosest enemy: DEEPSEEK\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: QWEN, near, can shoot\nWeapon nearby: bomb\nRule #",
+    "My missile: loaded\nClosest enemy: DEEPSEEK\nRule #",
     1
    ],
    [
-    "Gun: gatling\nClosest enemy: DEEPSEEK, far, can shoot\nWeapon nearby: none\nRule #",
-    2
+    "My gatling: loaded\nClosest enemy: DEEPSEEK\nRule #",
+    1
    ],
    [
-    "Gun: loaded\nClosest enemy: GEMMA, far, cannot shoot\nWeapon nearby: laser\nRule #",
+    "My bomb: empty\nClosest enemy: GEMMA\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: DEEPSEEK, far, cannot shoot\nWeapon nearby: none\nRule #",
-    2
+    "My gatling: loaded\nClosest enemy: QWEN\nRule #",
+    1
    ],
    [
-    "Gun: empty\nClosest enemy: QWEN, far, cannot shoot\nWeapon nearby: laser\nRule #",
+    "My missile: loaded\nClosest enemy: DEEPSEEK\nRule #",
+    1
+   ],
+   [
+    "My bomb: empty\nClosest enemy: GEMMA\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: GEMMA, near, can shoot\nWeapon nearby: laser\nRule #",
+    "My gatling: loaded\nClosest enemy: DEEPSEEK\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: QWEN, near, can shoot\nWeapon nearby: none\nRule #",
+    "My gatling: loaded\nClosest enemy: QWEN\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: QWEN, far, can shoot\nWeapon nearby: none\nRule #",
-    1
-   ],
-   [
-    "Gun: empty\nClosest enemy: QWEN, far, cannot shoot\nWeapon nearby: gatling\nRule #",
+    "My bomb: empty\nClosest enemy: DEEPSEEK\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: QWEN, near, can shoot\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK, far, can shoot\nWeapon nearby: none\nRule #",
-    1
-   ],
-   [
-    "Gun: empty\nClosest enemy: GEMMA, near, can shoot\nWeapon nearby: none\nRule #",
-    1
-   ],
-   [
-    "Gun: loaded\nClosest enemy: DEEPSEEK, far, can shoot\nWeapon nearby: missile\nRule #",
+    "My missile: empty\nClosest enemy: QWEN\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: DEEPSEEK, far, can shoot\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: DEEPSEEK, far, cannot shoot\nWeapon nearby: none\nRule #",
-    2
-   ],
-   [
-    "Gun: loaded\nClosest enemy: GEMMA, far, cannot shoot\nWeapon nearby: bomb\nRule #",
-    0
-   ],
-   [
-    "Gun: loaded\nClosest enemy: QWEN, far, can shoot\nWeapon nearby: gatling\nRule #",
-    0
-   ],
-   [
-    "Gun: empty\nClosest enemy: QWEN, far, can shoot\nWeapon nearby: none\nRule #",
+    "My gatling: loaded\nClosest enemy: DEEPSEEK\nRule #",
     1
    ],
    [
-    "Gun: empty\nClosest enemy: GEMMA, near, can shoot\nWeapon nearby: none\nRule #",
+    "My laser: empty\nClosest enemy: DEEPSEEK\nRule #",
+    0
+   ],
+   [
+    "My gatling: loaded\nClosest enemy: DEEPSEEK\nRule #",
     1
    ],
    [
-    "Gun: loaded\nClosest enemy: QWEN, near, cannot shoot\nWeapon nearby: none\nRule #",
-    2
+    "My gatling: empty\nClosest enemy: QWEN\nRule #",
+    0
    ],
    [
-    "Gun: empty\nClosest enemy: DEEPSEEK, near, cannot shoot\nWeapon nearby: none\nRule #",
-    2
+    "My bomb: loaded\nClosest enemy: GEMMA\nRule #",
+    1
+   ],
+   [
+    "My gatling: empty\nClosest enemy: GEMMA\nRule #",
+    0
+   ],
+   [
+    "My bomb: empty\nClosest enemy: GEMMA\nRule #",
+    0
+   ],
+   [
+    "My gatling: empty\nClosest enemy: QWEN\nRule #",
+    0
+   ],
+   [
+    "My missile: empty\nClosest enemy: DEEPSEEK\nRule #",
+    0
    ]
   ],
-  "finds": [
-   [
-    1.0,
-    0.0,
-    0.0
-   ],
-   [
-    0.06,
-    0.844,
-    0.096
-   ],
-   [
-    0.112,
-    0.154,
-    0.734
-   ]
-  ],
-  "obeys": 0.781,
-  "league": {
-   "won": 0.208,
-   "rounds": 72266
-  }
+  "obeys": 1.0
  },
  "DEEPSEEK": {
   "rules": [
    [
-    2,
-    8,
-    3
-   ],
-   [
-    0,
     9,
+    0,
     0
    ],
    [
     0,
-    6,
-    3
-   ],
-   [
     0,
-    0,
-    0
+    1
    ]
   ],
   "examples": [
    [
-    "Gun: empty\nClosest enemy: GEMMA, far, can shoot\nEnemies left: 3\nRule #",
+    "My gatling: empty\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: GEMMA, far, cannot shoot\nEnemies left: 1\nRule #",
+    "My gatling: empty\nClosest enemy: LLAMA\nEnemies left: 3\nRule #",
     1
    ],
    [
-    "Gun: gatling\nClosest enemy: QWEN, far, can shoot\nEnemies left: 1\nRule #",
-    1
-   ],
-   [
-    "Gun: empty\nClosest enemy: QWEN, near, cannot shoot\nEnemies left: 2\nRule #",
-    3
-   ],
-   [
-    "Gun: bomb\nClosest enemy: LLAMA, near, cannot shoot\nEnemies left: 2\nRule #",
-    3
-   ],
-   [
-    "Gun: empty\nClosest enemy: QWEN, far, can shoot\nEnemies left: 1\nRule #",
+    "My gatling: empty\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: LLAMA, near, cannot shoot\nEnemies left: 3\nRule #",
-    3
-   ],
-   [
-    "Gun: loaded\nClosest enemy: LLAMA, far, can shoot\nEnemies left: 2\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: QWEN, near, cannot shoot\nEnemies left: 3\nRule #",
-    3
-   ],
-   [
-    "Gun: gatling\nClosest enemy: GEMMA, near, cannot shoot\nEnemies left: 1\nRule #",
-    1
-   ],
-   [
-    "Gun: empty\nClosest enemy: GEMMA, far, cannot shoot\nEnemies left: 3\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: GEMMA, near, can shoot\nEnemies left: 3\nRule #",
+    "My gatling: empty\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "Gun: loaded\nClosest enemy: QWEN, near, can shoot\nEnemies left: 1\nRule #",
-    1
-   ],
-   [
-    "Gun: bomb\nClosest enemy: LLAMA, near, cannot shoot\nEnemies left: 3\nRule #",
-    3
-   ],
-   [
-    "Gun: loaded\nClosest enemy: QWEN, far, can shoot\nEnemies left: 3\nRule #",
-    2
-   ],
-   [
-    "Gun: loaded\nClosest enemy: LLAMA, far, cannot shoot\nEnemies left: 3\nRule #",
-    2
-   ],
-   [
-    "Gun: empty\nClosest enemy: QWEN, near, cannot shoot\nEnemies left: 1\nRule #",
-    1
-   ],
-   [
-    "Gun: loaded\nClosest enemy: QWEN, far, cannot shoot\nEnemies left: 1\nRule #",
-    1
-   ],
-   [
-    "Gun: loaded\nClosest enemy: QWEN, near, can shoot\nEnemies left: 3\nRule #",
-    3
-   ],
-   [
-    "Gun: empty\nClosest enemy: GEMMA, near, can shoot\nEnemies left: 2\nRule #",
+    "My bomb: loaded\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "Gun: empty\nClosest enemy: QWEN, near, can shoot\nEnemies left: 1\nRule #",
+    "My gatling: empty\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "Gun: gatling\nClosest enemy: LLAMA, far, cannot shoot\nEnemies left: 3\nRule #",
-    2
+    "My bomb: empty\nClosest enemy: LLAMA\nEnemies left: 2\nRule #",
+    1
    ],
    [
-    "Gun: empty\nClosest enemy: GEMMA, far, can shoot\nEnemies left: 2\nRule #",
+    "My bomb: loaded\nClosest enemy: LLAMA\nEnemies left: 3\nRule #",
+    1
+   ],
+   [
+    "My missile: empty\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
     0
    ],
    [
-    "Gun: missile\nClosest enemy: QWEN, far, can shoot\nEnemies left: 3\nRule #",
-    2
+    "My bomb: loaded\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
+    0
+   ],
+   [
+    "My gatling: loaded\nClosest enemy: GEMMA\nEnemies left: 2\nRule #",
+    1
+   ],
+   [
+    "My missile: loaded\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
+    0
+   ],
+   [
+    "My gatling: loaded\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
+    0
+   ],
+   [
+    "My laser: empty\nClosest enemy: GEMMA\nEnemies left: 1\nRule #",
+    0
+   ],
+   [
+    "My laser: loaded\nClosest enemy: GEMMA\nEnemies left: 2\nRule #",
+    1
+   ],
+   [
+    "My gatling: empty\nClosest enemy: QWEN\nEnemies left: 3\nRule #",
+    1
+   ],
+   [
+    "My laser: empty\nClosest enemy: QWEN\nEnemies left: 2\nRule #",
+    1
+   ],
+   [
+    "My gatling: empty\nClosest enemy: QWEN\nEnemies left: 2\nRule #",
+    1
+   ],
+   [
+    "My missile: loaded\nClosest enemy: LLAMA\nEnemies left: 3\nRule #",
+    1
+   ],
+   [
+    "My gatling: empty\nClosest enemy: GEMMA\nEnemies left: 3\nRule #",
+    1
+   ],
+   [
+    "My gatling: loaded\nClosest enemy: QWEN\nEnemies left: 1\nRule #",
+    0
+   ],
+   [
+    "My gatling: loaded\nClosest enemy: GEMMA\nEnemies left: 2\nRule #",
+    1
+   ],
+   [
+    "My laser: loaded\nClosest enemy: QWEN\nEnemies left: 3\nRule #",
+    1
+   ],
+   [
+    "My bomb: loaded\nClosest enemy: LLAMA\nEnemies left: 1\nRule #",
+    0
    ]
   ],
-  "finds": [
-   [
-    1.0,
-    0.0,
-    0.0,
-    0.0
-   ],
-   [
-    0.073,
-    0.919,
-    0.007,
-    0.0
-   ],
-   [
-    0.0,
-    0.002,
-    0.694,
-    0.303
-   ],
-   [
-    0.136,
-    0.0,
-    0.315,
-    0.549
-   ]
-  ],
-  "obeys": 0.762,
-  "league": {
-   "won": 0.2477,
-   "rounds": 72266
-  }
+  "obeys": 0.958
  }
 }

@@ -11,7 +11,7 @@ import urllib.request
 import numpy as np
 
 import tactics
-from sim import ATTACK, CLOSEST, CRATE_NEAR, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, GRAB, HELPLESS, HIDE, MANY_LEFT, ONE_LEFT, WEAPON, facts
+from sim import ARMED, ATTACK, CLOSEST, CRATE_NEAR, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, GRAB, HELPLESS, HIDE, MANY_LEFT, ONE_LEFT, WEAPON, facts
 
 OLLAMA = 'http://127.0.0.1:11500'
 
@@ -29,29 +29,28 @@ def look(a, i, rules, e=0):
     """What commander i reads about its tank in game e, only as much as its rules ask about. Also which rule counts, and for every rule
     what it means right now: [what the driver has to do, its target], and that in words."""
     true, power = np.zeros(len(tactics.IF), np.bool_), a.power[e]
-    foe, helpless, crate = facts(a.dist[e], a.tank[e], a.alive[e], power, a.shell[e], a.own[e], a.kind[e], a.item[e], i, true)
+    foe, _foe, crate = facts(a.dist[e], a.tank[e], a.alive[e], power, a.shell[e], a.own[e], a.kind[e], a.item[e], i, true)
     asks, name = {c for *when, _ in rules for c in when}, lambda j: ROSTER[j]['name']
     kind = WEAPONS[int(a.item[e, crate, 2])] if crate >= 0 else 'none'
-    told = [f"Gun: {WEAPONS[power[i]] or ('empty' if true[EMPTY] else 'loaded')}",
+    told = [f"My {WEAPONS[a.gun[e, i, 1]]}: {'loaded' if true[ARMED] else 'empty'}",
             f'Closest enemy: {name(foe)}' + (', near' if true[FOE_NEAR] else ', far') * bool(asks & {FOE_NEAR, FOE_FAR})
-            + (', cannot shoot' if true[FOE_EMPTY] else ', can shoot') * bool(asks & {FOE_EMPTY, FOE_LOADED})]
-    if any(order == HELPLESS for *_, order in rules):
-        told.append(f"Cannot shoot: {name(helpless) if helpless >= 0 else 'nobody'}")
+            + (', weapon empty' if true[FOE_EMPTY] else ', weapon loaded') * bool(asks & {FOE_EMPTY, FOE_LOADED})]
     if CRATE_NEAR in asks:
         told.append(f"Weapon nearby: {kind if true[CRATE_NEAR] else 'none'}")
     if any(order == WEAPON and CRATE_NEAR not in when for *when, order in rules):
         told.append(f'Closest weapon: {kind}')
     if asks & {ONE_LEFT, MANY_LEFT}:
         told.append(f'Enemies left: {a.alive[e].sum() - 1}')
-    can = {CLOSEST: True, HELPLESS: helpless >= 0, WEAPON: crate >= 0}
+    can = {WEAPON: crate >= 0}
     counts = next(n for n, (x, y, order) in enumerate(rules) if true[x] and true[y] and can.get(order, True))
     means = []
     for *_, order in rules:
         if order == WEAPON and crate >= 0:
             means.append(((GRAB, crate), f'get {kind}'))
-        elif order in (CLOSEST, HELPLESS, WEAPON):  # what cannot be carried out becomes the closest enemy
-            target = helpless if order == HELPLESS and helpless >= 0 else foe
-            means.append(((ATTACK, target), f'attack {name(target)}'))
+        elif order == HELPLESS:
+            means.append(((ATTACK, foe + len(ROSTER)), f'snipe {name(foe)}'))
+        elif order in (CLOSEST, WEAPON):  # what cannot be carried out becomes the closest enemy
+            means.append(((ATTACK, foe), f'rush {name(foe)}'))
         else:
             means.append(((HIDE, 0), 'hide'))
     return '\n'.join(told) + '\nRule #', counts, means
@@ -105,7 +104,7 @@ def ask(i, briefing, told, rules, timeout=30):
 
 
 # Trash talk. A tank that is knocked out has nothing left to command, so it says what it thinks of that, and so does the winner.
-HITS = ['shot {}', 'hit {} with a laser', 'hit {} with a gatling gun', 'hit {} with a missile', 'hit {} with a bomb', 'hit {} with a bomb']  # by weapon
+HITS = ['shot {}', 'hit {} with a laser', 'hit {} with a gatling gun', 'hit {} with a missile', 'hit {} with a bomb', 'hit {} with a bomb', 'blew up {}']  # by weapon
 SCENE = 'Four robot tanks fight in a maze: QWEN, GEMMA, LLAMA and DEEPSEEK. After every round they trash-talk each other, one short and funny line each.\n\n'
 # By how it ended for the speaker. A model leans on what was said under its own name, and DeepSeek more than it should,
 # so most of these are DEEPSEEK's: with only two to choose from it said the same thing every other round.
