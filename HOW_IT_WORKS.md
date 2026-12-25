@@ -83,8 +83,8 @@ fight each other, and the last tank standing wins the round. If two or more are 
 - Your tank has a trained driver. It aims, shoots and dodges on its own, but it only shoots while
   the order is to attack.
 
-You write the tactics: two to six rules. The rules are read from top to bottom, and only the first
-one that fits counts.
+You write the tactics: two to six rules. Every two to three seconds your tank gets a new order. The
+rules are read from top to bottom, and only the first one that fits counts.
 ```
 
 There are eleven conditions to choose from, such as "my gun is empty", "the closest enemy is near" or "only one enemy is left", and four orders: attack the closest enemy, attack an enemy that cannot shoot, get the closest weapon, or hide. A rule is one or two conditions and an order. That sounds like very little, but there are [many millions of ways](#how-many-tactics-are-there) to fill a page with them.
