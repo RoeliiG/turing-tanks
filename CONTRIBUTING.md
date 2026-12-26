@@ -42,6 +42,8 @@ You don't need Ollama to work on the arena, the drivers or the page. Without it 
 
 **`docs/index.html`** is the whole page. It draws a few frames behind the newest one, so a late one never shows, and keeps the last seconds for the replay. It lives in `docs/` because GitHub Pages serves that folder, so its addresses must stay relative. Where no server answers, it plays the recorded match in `docs/match.json.gz`: the same messages, with time stamps.
 
+**`Dockerfile`** puts the game and Ollama into one image. After every push to `main`, GitHub builds it for normal PCs and for ARM, plays in it until a model has given an order, and only then publishes it.
+
 **`coach.py`** and **`tactics.py`** are about the tactics, **`commander.py`** about what the small models read and how their answers become orders.
 
 ## What belongs together
@@ -56,6 +58,7 @@ You don't need Ollama to work on the arena, the drivers or the page. Without it 
 | the size of a tank, a shell, a wall or a blast | change it on the page too. |
 | the messages of `server.py`, or the senses | record a new match for the website: `python record.py 6`, while the game is running. |
 | `THINK_EVERY`, or how fast the models are | measure `LATE` and the pause between two orders in `advance()` again. They copy the pace of the real commanders. |
+| the files that a match needs | name a new one in the `Dockerfile` too. |
 | the name of a tank | change it in `SCENE` and `LINES` in `commander.py` and in `COACHES` in `coach.py` too. |
 
 ## Recipes

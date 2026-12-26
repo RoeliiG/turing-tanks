@@ -3,6 +3,7 @@ import numpy as np
 
 import commander
 import tactics
+from server import ours
 from sim import *
 
 np.random.seed(1)
@@ -145,4 +146,8 @@ for t in range(400):
         if e == 0:
             assert tactics.orders(tactics.bare(tactic)) == tactics.orders(tactic), 'tidied up, the tactics mean something else'
 assert seen > 7, seen  # not always the first one
+# Only the game's own page may send keys, on whatever port Docker shows it. No other website that is open in the same browser may.
+assert ours('localhost:4177', 'http://localhost:4177') and ours('127.0.0.1:8080', 'http://127.0.0.1:8080')
+assert not any(ours(*x) for x in (('localhost:4177', 'http://localhost:3000'), ('evil.example:4177', 'http://evil.example:4177'), ('localhost:4177', None), ('', None)))
+
 print('ok: speeds, walls, arenas, bounces, predictions, reloading, charging, blasts, bombs, missiles and the rules of the coaches all behave')

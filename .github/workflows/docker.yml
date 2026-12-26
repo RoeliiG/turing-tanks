@@ -1,0 +1,44 @@
+# Builds the Docker image, plays in it until a language model has given an order, and only then publishes it.
+name: docker
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/img/**']
+concurrency:  # the newest push wins
+  group: docker
+  cancel-in-progress: true
+permissions:
+  contents: read
+  packages: write
+env:
+  IMAGE: ghcr.io/roeliig/turing-tanks
+jobs:
+  build:
+    if: github.repository == 'RoeliiG/turing-tanks'  # a fork can't publish under this name
+    strategy:
+      matrix:
+        include:
+          - {arch: amd64, os: ubuntu-latest}
+          - {arch: arm64, os: ubuntu-24.04-arm}  # newer Macs
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t $IMAGE:${{ matrix.arch }} .
+      - name: Play until a model has given an order
+        run: |
+          docker run -d --name game -p 127.0.0.1:4177:4177 $IMAGE:${{ matrix.arch }}
+          curl -sSf -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:4177
+          curl -sN http://localhost:4177/events | grep -m1 '"type":"mind".*"rule":[0-9]'
+          docker stop game
+          test "$(docker inspect -f '{{.State.ExitCode}}' game)" = 0
+      - run: |
+          docker login ghcr.io -u ${{ github.actor }} --password-stdin <<< ${{ github.token }}
+          docker push $IMAGE:${{ matrix.arch }}
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          docker login ghcr.io -u ${{ github.actor }} --password-stdin <<< ${{ github.token }}
+          docker buildx imagetools create -t $IMAGE $IMAGE:amd64 $IMAGE:arm64

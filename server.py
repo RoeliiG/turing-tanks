@@ -10,6 +10,7 @@ import os
 import queue
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -92,10 +93,8 @@ class Page(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        """Any website open in this browser can post to this port, so only our own page is listened to."""
-        host, size = self.headers.get('host'), self.headers.get('content-length', '')
-        ours = host in (f'localhost:{PORT}', f'127.0.0.1:{PORT}') and self.headers.get('origin') == f'http://{host}'
-        ok = ours and size.isdecimal() and int(size) < 200
+        size = self.headers.get('content-length', '')
+        ok = ours(self.headers.get('host', ''), self.headers.get('origin')) and size.isdecimal() and int(size) < 200
         if ok:
             body = self.rfile.read(int(size))
             ok = drive(body) if self.path == '/drive' else change_driver(self.path)
@@ -128,6 +127,11 @@ class Page(BaseHTTPRequestHandler):
         viewers.discard(q)
         with lock:
             del wheel[id(q)]  # its tank goes back to the network
+
+
+def ours(host, origin):
+    """Any website open in this browser can post to this port, so only our own page is listened to. With Docker in between, its port may be another one than PORT."""
+    return host.split(':')[0] in ('localhost', '127.0.0.1') and origin == f'http://{host}'
 
 
 def drive(body):
@@ -487,19 +491,26 @@ def open_page():
     webbrowser.open(URL)
 
 
-def main():
-    ThreadingHTTPServer.allow_reuse_address = sys.platform != 'win32'  # Windows would let two copies share the port
-    try:
-        server = ThreadingHTTPServer(('127.0.0.1', PORT), Page)
-    except OSError:  # started twice: just show the one that is running
-        return open_page()
-    server.daemon_threads = True
-    print('Getting the arena ready. The very first start takes about half a minute.', flush=True)
-    driver(arena.observe())  # compiles the physics before anybody is watching
+def warm_up():
+    """Compiles the physics before anybody is watching. The Dockerfile does it too, so nobody has to wait for it there."""
+    driver(arena.observe())
     arena.tick(np.zeros((TANKS, 3), np.int64))
     futures(arena.v[0], arena.h[0], arena.tank[0], 0, 0, line9)
     ahead_of_gun(0, HZ)
     commander.look(arena, 0, known[0]['rules'])
+
+
+def main():
+    for end in (signal.SIGTERM, getattr(signal, 'SIGHUP', signal.SIGTERM)):  # "docker stop", and a terminal that is closed. Windows has no SIGHUP
+        signal.signal(end, signal.default_int_handler)  # the same as Ctrl+C. Without it the models would stay in memory
+    ThreadingHTTPServer.allow_reuse_address = sys.platform != 'win32'  # Windows would let two copies share the port
+    try:
+        server = ThreadingHTTPServer((os.environ.get('TANKS_HOST', '127.0.0.1'), PORT), Page)
+    except OSError:  # started twice: just show the one that is running
+        return open_page()
+    server.daemon_threads = True
+    print('Getting the arena ready. The very first start takes about half a minute.', flush=True)
+    warm_up()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=wake, daemon=True).start()
     print(f'Turing Tanks: {URL}. Close this window to stop.', flush=True)
