@@ -76,16 +76,16 @@ def likely(token, words):
     return {w: v / total for w, v in p.items()} if total else {}
 
 
-def ask(i, briefing, told, rules, timeout=30):
+def ask(i, briefing, told, weights, timeout=30):
     """Model i writes on after "Rule #". The next thing it writes is the number of the rule that counts.
-    Returns how likely it finds each rule, or nothing when it gave no clear answer, and the seconds it took."""
+    Returns how likely it finds each rule, or nothing when it gave no clear answer, and the seconds it took. The weights take out its favourite numbers."""
     started = time.perf_counter()
     try:
         tokens = write_on(i, briefing + told, timeout, {'num_predict': 1, 'temperature': 0}, logprobs=True, top_logprobs=20).get('logprobs', [])
     except OSError:  # too slow, or Ollama stumbled: no order this time, and it is asked again in a moment
         tokens = []
-    chances = likely(tokens[0], [str(n + 1) for n in range(len(rules))]) if tokens else {}
-    return [round(p, 3) for p in chances.values()], time.perf_counter() - started
+    chances = [p * w for p, w in zip(likely(tokens[0], [str(n + 1) for n in range(len(weights))]).values(), weights)] if tokens else []
+    return [p / sum(chances) for p in chances], time.perf_counter() - started
 
 
 # Trash talk. A tank that is knocked out has nothing left to command, so it says what it thinks of that, and so does the winner.

@@ -1,0 +1,3664 @@
+{
+ "QWEN": [
+  {
+   "thoughts": "The practice data shows that when my weapon is empty, hiding is the best option (24% win rate), but when my weapon is loaded, rushing is better (25% win rate). Also, sniping at the closest enemy is a  Prioritize hiding when weapon is empty to conserve energy, but switch to rushing when loaded to maximize immediate damage. However, the practice data indicates that sniping is better than rushing in 6",
+   "tactic": [
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     2,
+     7,
+     0
+    ],
+    [
+     12,
+     5,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 330,
+   "session": 1,
+   "rounds": 606,
+   "won": 126,
+   "kills": 382,
+   "deaths": 482,
+   "used": [
+    [
+     23777,
+     95,
+     129
+    ],
+    [
+     9091,
+     38,
+     38
+    ],
+    [
+     12371,
+     28,
+     54
+    ],
+    [
+     42550,
+     221,
+     261
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The best orders for each weapon type and situation are already documented, but to win more rounds, we need to prioritize rules that exploit the strongest weapons and enemy states while minimizing the  To maximize wins, prioritize using the strong weapon when it's the most effective against the closest enemy, especially when the enemy is near or the weapon is loaded, and always hide when the weapon,",
+   "tactic": [
+    [
+     9,
+     3,
+     1
+    ],
+    [
+     10,
+     3,
+     1
+    ],
+    [
+     11,
+     3,
+     1
+    ],
+    [
+     12,
+     3,
+     1
+    ],
+    [
+     1,
+     7,
+     0
+    ],
+    [
+     1,
+     8,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 193,
+   "session": 1,
+   "rounds": 572,
+   "won": 131,
+   "kills": 386,
+   "deaths": 442,
+   "used": [
+    [
+     6977,
+     28,
+     51
+    ],
+    [
+     8616,
+     68,
+     41
+    ],
+    [
+     7772,
+     42,
+     47
+    ],
+    [
+     7506,
+     29,
+     58
+    ],
+    [
+     13698,
+     49,
+     60
+    ],
+    [
+     16389,
+     36,
+     33
+    ],
+    [
+     29604,
+     134,
+     152
+    ]
+   ]
+  },
+  {
+   "thoughts": "Practice shows that when the closest enemy is near (at most 3 cells), sniping is best (22% win rate). But when the tank's strong weapon is empty, hiding is best (24% win rate). The order of rules is a Prioritize hiding when weapon is empty to avoid getting shot, but also prepare for imminent enemy actions when enemies are near.",
+   "tactic": [
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     1,
+     4,
+     1
+    ],
+    [
+     7,
+     2,
+     0
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 165,
+   "session": 1,
+   "rounds": 545,
+   "won": 131,
+   "kills": 329,
+   "deaths": 411,
+   "used": [
+    [
+     20524,
+     61,
+     100
+    ],
+    [
+     40484,
+     108,
+     107
+    ],
+    [
+     11332,
+     52,
+     51
+    ],
+    [
+     13934,
+     54,
+     103
+    ],
+    [
+     9191,
+     54,
+     50
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current tactics have a 23.1% win rate, but the data shows that specific conditions like the closest enemy being near or far, weapon states, and enemy counts significantly impact outcomes. The best Prioritize high-impact scenarios where the weapon state and enemy proximity interact to maximize destruction while minimizing risk. Focus on situations where the tank can exploit its weapon's strength",
+   "tactic": [
+    [
+     9,
+     3,
+     1
+    ],
+    [
+     10,
+     3,
+     1
+    ],
+    [
+     11,
+     3,
+     1
+    ],
+    [
+     12,
+     3,
+     1
+    ],
+    [
+     7,
+     2,
+     0
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 215,
+   "session": 2,
+   "rounds": 567,
+   "won": 120,
+   "kills": 374,
+   "deaths": 450,
+   "used": [
+    [
+     9875,
+     31,
+     62
+    ],
+    [
+     9365,
+     64,
+     56
+    ],
+    [
+     7814,
+     45,
+     50
+    ],
+    [
+     8394,
+     31,
+     51
+    ],
+    [
+     4841,
+     23,
+     28
+    ],
+    [
+     3031,
+     19,
+     17
+    ],
+    [
+     44223,
+     161,
+     186
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current tactics win 23.1% of rounds but we can improve by focusing on high-impact situations where the data shows clear advantages. Prioritize scenarios where the weapon state and enemy proximity interact most strongly, especially when multiple enemies are present and the strong weapon is critical.",
+   "tactic": [
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     1,
+     4,
+     1
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     7,
+     2,
+     0
+    ],
+    [
+     4,
+     2,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 110,
+   "session": 2,
+   "rounds": 577,
+   "won": 135,
+   "kills": 361,
+   "deaths": 444,
+   "used": [
+    [
+     21544,
+     69,
+     104
+    ],
+    [
+     40440,
+     120,
+     118
+    ],
+    [
+     12045,
+     70,
+     104
+    ],
+    [
+     9925,
+     52,
+     63
+    ],
+    [
+     8386,
+     32,
+     27
+    ],
+    [
+     2123,
+     18,
+     28
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current tactics win 23.1% of rounds, but the best-performing orders (like snipe) are only used in specific contexts. The data shows that when my weapon is loaded, snipe is better than rush (26% vs Focus on the critical conditions where snipe or rush dominates, and prioritize rules that handle weapon state and enemy proximity. The best results happen when the closest enemy is near, the weapon is",
+   "tactic": [
+    [
+     11,
+     3,
+     1
+    ],
+    [
+     9,
+     3,
+     1
+    ],
+    [
+     10,
+     3,
+     1
+    ],
+    [
+     12,
+     3,
+     1
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     7,
+     2,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 135,
+   "session": 2,
+   "rounds": 596,
+   "won": 121,
+   "kills": 394,
+   "deaths": 479,
+   "used": [
+    [
+     7819,
+     49,
+     58
+    ],
+    [
+     9916,
+     26,
+     52
+    ],
+    [
+     7302,
+     71,
+     48
+    ],
+    [
+     10549,
+     37,
+     51
+    ],
+    [
+     3609,
+     16,
+     18
+    ],
+    [
+     4159,
+     23,
+     29
+    ],
+    [
+     45982,
+     172,
+     223
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current tactics win 24.0% of rounds. The best situations are when the weapon of the closest enemy is empty (23% win rate) and when all three enemies are left (20% win rate). However, the rules are Focus on the high-win scenarios with the most impact: when the closest enemy's weapon is empty, and when all three enemies are left. Also, leverage the fact that the weapon of the closest enemy being ",
+   "tactic": [
+    [
+     5,
+     3,
+     1
+    ],
+    [
+     5,
+     4,
+     1
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     8,
+     1,
+     2
+    ],
+    [
+     7,
+     2,
+     0
+    ],
+    [
+     7,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 168,
+   "session": 3,
+   "rounds": 528,
+   "won": 128,
+   "kills": 335,
+   "deaths": 403,
+   "used": [
+    [
+     23836,
+     97,
+     132
+    ],
+    [
+     42791,
+     116,
+     136
+    ],
+    [
+     3940,
+     21,
+     19
+    ],
+    [
+     6535,
+     28,
+     27
+    ],
+    [
+     5130,
+     31,
+     34
+    ],
+    [
+     6230,
+     7,
+     15
+    ],
+    [
+     6974,
+     35,
+     40
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current tactics win 24.0% of rounds, but practice shows that in specific situations, sniping is consistently better than rushing or hiding. For example, when the closest enemy is near and my tank\u2019 Prioritize situations where the tank is already in a strong position (e.g., weapon loaded, enemy close) to maximize sniping opportunities.",
+   "tactic": [
+    [
+     2,
+     3,
+     1
+    ],
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     7,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 72,
+   "session": 3,
+   "rounds": 554,
+   "won": 131,
+   "kills": 361,
+   "deaths": 422,
+   "used": [
+    [
+     10392,
+     50,
+     75
+    ],
+    [
+     21918,
+     69,
+     84
+    ],
+    [
+     9320,
+     42,
+     40
+    ],
+    [
+     11082,
+     17,
+     27
+    ],
+    [
+     43329,
+     183,
+     196
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The current tactics win 24.0% of rounds. The best orders in practice are consistently snipe and rush, but the current rules don't prioritize the most critical conditions like weapon state and enemy's\u70ae Focus on the highest-impact conditions first: weapon state and enemy proximity. The current rules have a few edge cases but lack optimization for when the closest enemy is near and weapon is loaded or",
+   "tactic": [
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     1,
+     4,
+     1
+    ],
+    [
+     7,
+     2,
+     0
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     3,
+     2,
+     2
+    ],
+    [
+     4,
+     2,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 96,
+   "session": 3,
+   "rounds": 533,
+   "won": 131,
+   "kills": 330,
+   "deaths": 403,
+   "used": [
+    [
+     21420,
+     62,
+     102
+    ],
+    [
+     42256,
+     118,
+     125
+    ],
+    [
+     10405,
+     55,
+     60
+    ],
+    [
+     13236,
+     64,
+     65
+    ],
+    [
+     3280,
+     5,
+     15
+    ],
+    [
+     8568,
+     26,
+     36
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ ],
+ "GEMMA": [
+  {
+   "thoughts": "When using the laser, sniping is consistently the most effective tactic, maximizing damage output against a single target. Prioritize laser use when engaging a single opponent, focusing on sustained damage while utilizing the weapon\u2019s high loading time to our advantage.",
+   "tactic": [
+    [
+     9,
+     3,
+     1
+    ],
+    [
+     9,
+     4,
+     1
+    ],
+    [
+     10,
+     3,
+     1
+    ],
+    [
+     10,
+     4,
+     1
+    ],
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     8,
+     2,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 321,
+   "session": 1,
+   "rounds": 565,
+   "won": 120,
+   "kills": 365,
+   "deaths": 444,
+   "used": [
+    [
+     8041,
+     20,
+     52
+    ],
+    [
+     21450,
+     42,
+     60
+    ],
+    [
+     8431,
+     70,
+     59
+    ],
+    [
+     16392,
+     61,
+     47
+    ],
+    [
+     9858,
+     36,
+     55
+    ],
+    [
+     6141,
+     42,
+     62
+    ],
+    [
+     19709,
+     94,
+     109
+    ]
+   ]
+  },
+  {
+   "thoughts": "When using the laser, 'snipe at the closest enemy' consistently outperforms other options, indicating a preference for long-range, precise attacks. Prioritize maximizing the laser's effectiveness by focusing on engaging the closest threat with a deliberate, targeted shot.",
+   "tactic": [
+    [
+     9,
+     3,
+     1
+    ],
+    [
+     2,
+     3,
+     0
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     8,
+     2,
+     0
+    ],
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 129,
+   "session": 1,
+   "rounds": 582,
+   "won": 116,
+   "kills": 390,
+   "deaths": 466,
+   "used": [
+    [
+     8758,
+     36,
+     52
+    ],
+    [
+     7242,
+     67,
+     71
+    ],
+    [
+     10911,
+     40,
+     51
+    ],
+    [
+     2196,
+     14,
+     16
+    ],
+    [
+     16803,
+     75,
+     96
+    ],
+    [
+     41413,
+     158,
+     180
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "When using the laser, \u2018snipe at the closest enemy\u2019 is consistently the most effective strategy. Prioritize maximizing the laser\u2019s damage potential by consistently targeting the nearest threat while utilizing the \u2018loaded\u2019 weapon state to accelerate attacks.",
+   "tactic": [
+    [
+     9,
+     2,
+     1
+    ],
+    [
+     10,
+     2,
+     1
+    ],
+    [
+     3,
+     2,
+     1
+    ],
+    [
+     1,
+     3,
+     1
+    ],
+    [
+     8,
+     2,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 164,
+   "session": 1,
+   "rounds": 596,
+   "won": 112,
+   "kills": 416,
+   "deaths": 487,
+   "used": [
+    [
+     2651,
+     16,
+     18
+    ],
+    [
+     2685,
+     11,
+     18
+    ],
+    [
+     4230,
+     34,
+     35
+    ],
+    [
+     28541,
+     149,
+     172
+    ],
+    [
+     2022,
+     11,
+     20
+    ],
+    [
+     44836,
+     195,
+     224
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The Gatling with a loaded weapon and a nearby enemy is the most consistently effective choice. Prioritize the Gatling\u2019s high damage output and close-range effectiveness, combined with aggressive positioning when possible.",
+   "tactic": [
+    [
+     10,
+     2,
+     1
+    ],
+    [
+     9,
+     3,
+     1
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     8,
+     2,
+     0
+    ],
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     8,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 132,
+   "session": 2,
+   "rounds": 588,
+   "won": 128,
+   "kills": 344,
+   "deaths": 461,
+   "used": [
+    [
+     10476,
+     27,
+     46
+    ],
+    [
+     9724,
+     21,
+     60
+    ],
+    [
+     17099,
+     73,
+     98
+    ],
+    [
+     4010,
+     31,
+     29
+    ],
+    [
+     13866,
+     62,
+     72
+    ],
+    [
+     15418,
+     31,
+     30
+    ],
+    [
+     25639,
+     99,
+     126
+    ]
+   ]
+  },
+  {
+   "thoughts": "Missiles with a loaded weapon and a nearby enemy are currently the most effective strategy, demonstrating a high success rate. Prioritize utilizing the missile\u2019s powerful burst damage against close-range threats while leveraging the loaded weapon for consistent attacks.",
+   "tactic": [
+    [
+     11,
+     3,
+     1
+    ],
+    [
+     2,
+     3,
+     0
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     8,
+     2,
+     0
+    ],
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     8,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 78,
+   "session": 2,
+   "rounds": 601,
+   "won": 138,
+   "kills": 383,
+   "deaths": 468,
+   "used": [
+    [
+     8075,
+     42,
+     45
+    ],
+    [
+     6669,
+     66,
+     77
+    ],
+    [
+     18068,
+     52,
+     67
+    ],
+    [
+     4937,
+     34,
+     23
+    ],
+    [
+     15439,
+     55,
+     75
+    ],
+    [
+     14975,
+     25,
+     27
+    ],
+    [
+     25017,
+     109,
+     154
+    ]
+   ]
+  },
+  {
+   "thoughts": "When equipped with the missile, prioritizing a \u2018snipe at the closest enemy\u2019 tactic yields the highest success rate. Focusing on maximizing damage output with the missile while utilizing its reload time to strategically position for follow-up attacks is key.",
+   "tactic": [
+    [
+     11,
+     3,
+     1
+    ],
+    [
+     11,
+     4,
+     2
+    ],
+    [
+     2,
+     3,
+     0
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     8,
+     2,
+     0
+    ],
+    [
+     8,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 78,
+   "session": 2,
+   "rounds": 573,
+   "won": 119,
+   "kills": 343,
+   "deaths": 451,
+   "used": [
+    [
+     8017,
+     32,
+     52
+    ],
+    [
+     24568,
+     21,
+     61
+    ],
+    [
+     4228,
+     48,
+     67
+    ],
+    [
+     7834,
+     44,
+     23
+    ],
+    [
+     3959,
+     36,
+     22
+    ],
+    [
+     19251,
+     44,
+     55
+    ],
+    [
+     28253,
+     118,
+     171
+    ]
+   ]
+  },
+  {
+   "thoughts": "With the missile, sniping is the most effective strategy, followed closely by rushing. Prioritize missile sniping when possible, and utilize rushing when the missile is loading or when the enemy's weapon is empty.",
+   "tactic": [
+    [
+     11,
+     3,
+     1
+    ],
+    [
+     11,
+     1,
+     2
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     8,
+     2,
+     0
+    ],
+    [
+     10,
+     3,
+     1
+    ],
+    [
+     10,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 136,
+   "session": 3,
+   "rounds": 563,
+   "won": 118,
+   "kills": 384,
+   "deaths": 446,
+   "used": [
+    [
+     9247,
+     50,
+     51
+    ],
+    [
+     6078,
+     9,
+     17
+    ],
+    [
+     16335,
+     62,
+     56
+    ],
+    [
+     3406,
+     29,
+     25
+    ],
+    [
+     5005,
+     38,
+     30
+    ],
+    [
+     9006,
+     43,
+     33
+    ],
+    [
+     37355,
+     153,
+     234
+    ]
+   ]
+  },
+  {
+   "thoughts": "With the missile, sniping is the most effective strategy, followed closely by rushing. Prioritize maximizing damage output and exploiting enemy weapon vulnerabilities, adapting the approach based on weapon and enemy state.",
+   "tactic": [
+    [
+     11,
+     3,
+     1
+    ],
+    [
+     10,
+     5,
+     1
+    ],
+    [
+     9,
+     3,
+     1
+    ],
+    [
+     2,
+     3,
+     0
+    ],
+    [
+     8,
+     2,
+     0
+    ],
+    [
+     8,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 76,
+   "session": 3,
+   "rounds": 552,
+   "won": 114,
+   "kills": 361,
+   "deaths": 441,
+   "used": [
+    [
+     6926,
+     41,
+     50
+    ],
+    [
+     18978,
+     92,
+     63
+    ],
+    [
+     8024,
+     14,
+     58
+    ],
+    [
+     2456,
+     24,
+     30
+    ],
+    [
+     8642,
+     47,
+     46
+    ],
+    [
+     15632,
+     32,
+     43
+    ],
+    [
+     28508,
+     111,
+     151
+    ]
+   ]
+  },
+  {
+   "thoughts": "With the missile, sniping is consistently the best strategy, followed by rushing. Prioritize missile sniping when possible, and utilize rushing when the missile is reloading or when the enemy\u2019s weapon is empty.",
+   "tactic": [
+    [
+     11,
+     3,
+     1
+    ],
+    [
+     11,
+     1,
+     2
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     8,
+     2,
+     0
+    ],
+    [
+     10,
+     3,
+     1
+    ],
+    [
+     2,
+     3,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 78,
+   "session": 3,
+   "rounds": 597,
+   "won": 114,
+   "kills": 421,
+   "deaths": 487,
+   "used": [
+    [
+     7398,
+     38,
+     39
+    ],
+    [
+     5470,
+     24,
+     16
+    ],
+    [
+     12427,
+     45,
+     64
+    ],
+    [
+     2347,
+     18,
+     15
+    ],
+    [
+     9563,
+     70,
+     50
+    ],
+    [
+     544,
+     8,
+     8
+    ],
+    [
+     49338,
+     218,
+     295
+    ]
+   ]
+  }
+ ],
+ "LLAMA": [
+  {
+   "thoughts": "the best results are achieved when the laser is used to snipe at the closest enemy, especially when the closest enemy is far or has an empty weapon, which is also true for the other weapons. consider using the laser to snipe at the closest enemy when it's far, and use the gatling to rush the closest enemy when it's near",
+   "tactic": [
+    [
+     4,
+     9,
+     1
+    ],
+    [
+     5,
+     9,
+     1
+    ],
+    [
+     10,
+     2,
+     0
+    ],
+    [
+     3,
+     10,
+     0
+    ],
+    [
+     1,
+     12,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 259,
+   "session": 1,
+   "rounds": 602,
+   "won": 125,
+   "kills": 448,
+   "deaths": 477,
+   "used": [
+    [
+     15824,
+     32,
+     48
+    ],
+    [
+     5121,
+     8,
+     37
+    ],
+    [
+     2628,
+     18,
+     17
+    ],
+    [
+     8445,
+     92,
+     61
+    ],
+    [
+     14784,
+     39,
+     37
+    ],
+    [
+     41699,
+     259,
+     277
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The best-performing rules are those that prioritize accuracy and range, particularly for the laser and snipe orders. Focus on maximizing accuracy and range, while minimizing the risk of being caught with an empty weapon.",
+   "tactic": [
+    [
+     4,
+     9,
+     1
+    ],
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     3,
+     2,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 119,
+   "session": 1,
+   "rounds": 562,
+   "won": 139,
+   "kills": 374,
+   "deaths": 420,
+   "used": [
+    [
+     21837,
+     58,
+     53
+    ],
+    [
+     23573,
+     73,
+     114
+    ],
+    [
+     9258,
+     49,
+     79
+    ],
+    [
+     40018,
+     194,
+     174
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "My weapon is the laser, the best is: snipe at the closest enemy (won 22% of the rounds). Use the laser's high damage potential to take out the closest enemy before it can attack.",
+   "tactic": [
+    [
+     9,
+     4,
+     0
+    ],
+    [
+     9,
+     3,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 90,
+   "session": 2,
+   "rounds": 587,
+   "won": 103,
+   "kills": 421,
+   "deaths": 486,
+   "used": [
+    [
+     13887,
+     43,
+     67
+    ],
+    [
+     8621,
+     8,
+     69
+    ],
+    [
+     58945,
+     370,
+     350
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "My weapon being the bomb doesn't seem to give any significant advantages compared to other weapons. We can exploit this by always using the bomb as our primary weapon and adapting to situations with the other options.",
+   "tactic": [
+    [
+     12,
+     4,
+     1
+    ],
+    [
+     12,
+     3,
+     2
+    ],
+    [
+     6,
+     1,
+     1
+    ],
+    [
+     2,
+     4,
+     1
+    ],
+    [
+     2,
+     5,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 61,
+   "session": 2,
+   "rounds": 551,
+   "won": 105,
+   "kills": 370,
+   "deaths": 444,
+   "used": [
+    [
+     18135,
+     49,
+     77
+    ],
+    [
+     7840,
+     13,
+     29
+    ],
+    [
+     13916,
+     72,
+     84
+    ],
+    [
+     10115,
+     25,
+     38
+    ],
+    [
+     2601,
+     16,
+     30
+    ],
+    [
+     34911,
+     195,
+     186
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The best results come from taking advantage of the weapon's status and distance from the enemy. Prioritize rules that take advantage of these advantages and use other rules to handle edge cases.",
+   "tactic": [
+    [
+     4,
+     2,
+     1
+    ],
+    [
+     11,
+     5,
+     1
+    ],
+    [
+     9,
+     5,
+     1
+    ],
+    [
+     6,
+     10,
+     1
+    ],
+    [
+     7,
+     1,
+     2
+    ],
+    [
+     8,
+     2,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 61,
+   "session": 2,
+   "rounds": 581,
+   "won": 141,
+   "kills": 382,
+   "deaths": 435,
+   "used": [
+    [
+     22036,
+     74,
+     90
+    ],
+    [
+     12607,
+     64,
+     58
+    ],
+    [
+     14668,
+     22,
+     60
+    ],
+    [
+     6139,
+     36,
+     27
+    ],
+    [
+     9262,
+     20,
+     25
+    ],
+    [
+     1018,
+     3,
+     13
+    ],
+    [
+     29198,
+     163,
+     162
+    ]
+   ]
+  },
+  {
+   "thoughts": "If the weapon of the closest enemy is loaded, sniping is the best strategy, as it wins 23% of the rounds and destroys 3.4 tanks a minute, while being destroyed 4.4 times a minute. I will prioritize rules that exploit the weaknesses of loaded enemies.",
+   "tactic": [
+    [
+     9,
+     4,
+     1
+    ],
+    [
+     10,
+     4,
+     1
+    ],
+    [
+     11,
+     4,
+     1
+    ],
+    [
+     12,
+     4,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 114,
+   "session": 3,
+   "rounds": 590,
+   "won": 132,
+   "kills": 440,
+   "deaths": 461,
+   "used": [
+    [
+     15255,
+     29,
+     50
+    ],
+    [
+     16601,
+     65,
+     58
+    ],
+    [
+     16164,
+     51,
+     38
+    ],
+    [
+     12657,
+     24,
+     33
+    ],
+    [
+     34955,
+     271,
+     282
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The missile and gatling guns are the strongest, with sniping being the most effective strategy for them. Prioritize the use of the strongest weapons and adjust tactics accordingly.",
+   "tactic": [
+    [
+     11,
+     4,
+     1
+    ],
+    [
+     10,
+     4,
+     1
+    ],
+    [
+     9,
+     4,
+     1
+    ],
+    [
+     12,
+     4,
+     1
+    ],
+    [
+     6,
+     2,
+     1
+    ],
+    [
+     5,
+     2,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 55,
+   "session": 3,
+   "rounds": 617,
+   "won": 139,
+   "kills": 377,
+   "deaths": 477,
+   "used": [
+    [
+     15549,
+     65,
+     49
+    ],
+    [
+     15268,
+     40,
+     55
+    ],
+    [
+     15398,
+     38,
+     51
+    ],
+    [
+     14286,
+     29,
+     48
+    ],
+    [
+     1604,
+     14,
+     19
+    ],
+    [
+     4002,
+     29,
+     35
+    ],
+    [
+     26771,
+     162,
+     220
+    ]
+   ]
+  },
+  {
+   "thoughts": "the weapon of the closest enemy is a strong weapon that determines the best action. the weapon of the closest enemy is a strong weapon that determines the best action, and I should use the strong weapon to increase the chances of winning.",
+   "tactic": [
+    [
+     12,
+     4,
+     1
+    ],
+    [
+     9,
+     4,
+     1
+    ],
+    [
+     10,
+     5,
+     1
+    ],
+    [
+     10,
+     6,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 58,
+   "session": 3,
+   "rounds": 596,
+   "won": 128,
+   "kills": 386,
+   "deaths": 470,
+   "used": [
+    [
+     17212,
+     30,
+     55
+    ],
+    [
+     13822,
+     30,
+     39
+    ],
+    [
+     16411,
+     67,
+     71
+    ],
+    [
+     7922,
+     46,
+     33
+    ],
+    [
+     33292,
+     213,
+     272
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ ],
+ "DEEPSEEK": [
+  {
+   "thoughts": "The practice data shows that in most situations, sniping the closest enemy is the best tactic, but when my weapon is loaded, rushing is better. Additionally, when enemies are near or far, sniping is a Idea: Prioritize tactics based on weapon state and enemy proximity, while also considering the strong weapon cooldowns and the benefit of sniping when possible.",
+   "tactic": [
+    [
+     2,
+     3,
+     0
+    ],
+    [
+     2,
+     4,
+     0
+    ],
+    [
+     3,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 557,
+   "session": 1,
+   "rounds": 596,
+   "won": 117,
+   "kills": 432,
+   "deaths": 478,
+   "used": [
+    [
+     8499,
+     89,
+     94
+    ],
+    [
+     19978,
+     112,
+     125
+    ],
+    [
+     25409,
+     101,
+     122
+    ],
+    [
+     33425,
+     130,
+     137
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Practice shows that sniping is the dominant strategy for most weapon types and situations, but when my weapon is loaded, rushing the closest enemy is slightly better. Additionally, when the closest is Combine the insights from different conditions by prioritizing situations that can lead to winning the round early, such as when only one enemy is left or when the enemy weapon is empty.",
+   "tactic": [
+    [
+     7,
+     2,
+     0
+    ],
+    [
+     7,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 223,
+   "session": 1,
+   "rounds": 648,
+   "won": 127,
+   "kills": 468,
+   "deaths": 527,
+   "used": [
+    [
+     12794,
+     59,
+     75
+    ],
+    [
+     13185,
+     19,
+     61
+    ],
+    [
+     62438,
+     390,
+     391
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "In practice, sniping at the closest enemy is consistently effective across most weapon types, except when the tank's own weapon is loaded or empty. Develop rules that leverage the situation where sniping works best and avoid strategies that fail in those cases.",
+   "tactic": [
+    [
+     2,
+     4,
+     0
+    ],
+    [
+     2,
+     3,
+     1
+    ],
+    [
+     7,
+     12,
+     0
+    ],
+    [
+     7,
+     5,
+     1
+    ],
+    [
+     7,
+     6,
+     2
+    ],
+    [
+     9,
+     4,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 153,
+   "session": 1,
+   "rounds": 641,
+   "won": 131,
+   "kills": 469,
+   "deaths": 511,
+   "used": [
+    [
+     13233,
+     76,
+     69
+    ],
+    [
+     5635,
+     36,
+     57
+    ],
+    [
+     3533,
+     20,
+     24
+    ],
+    [
+     9878,
+     23,
+     31
+    ],
+    [
+     3863,
+     8,
+     9
+    ],
+    [
+     7771,
+     15,
+     26
+    ],
+    [
+     43498,
+     291,
+     295
+    ]
+   ]
+  },
+  {
+   "thoughts": "My previous tactics focused on when my weapon is loaded or empty, but neglected situations involving enemy weapon states. From practice, knowing the enemy weapon state is crucial\u2014when their weapon is  I should prioritize rules based on enemy weapon state, as it directly affects engagement safety. Also, I need to consider the interaction between my weapon state and enemy proximity.",
+   "tactic": [
+    [
+     5,
+     3,
+     0
+    ],
+    [
+     5,
+     4,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 239,
+   "session": 2,
+   "rounds": 616,
+   "won": 126,
+   "kills": 465,
+   "deaths": 494,
+   "used": [
+    [
+     25159,
+     180,
+     187
+    ],
+    [
+     40055,
+     103,
+     102
+    ],
+    [
+     24991,
+     182,
+     205
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Practice shows that sniping is strong in most situations, but we can improve by exploiting specific weaknesses. We should prioritize rules for when the enemy is vulnerable, such as when their weapon is empty or they are near walls that might block their shots.",
+   "tactic": [
+    [
+     3,
+     5,
+     0
+    ],
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     1,
+     4,
+     1
+    ],
+    [
+     5,
+     4,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 114,
+   "session": 2,
+   "rounds": 582,
+   "won": 134,
+   "kills": 397,
+   "deaths": 445,
+   "used": [
+    [
+     24672,
+     172,
+     171
+    ],
+    [
+     6579,
+     33,
+     40
+    ],
+    [
+     44888,
+     103,
+     136
+    ],
+    [
+     10307,
+     39,
+     35
+    ],
+    [
+     8743,
+     50,
+     63
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "In previous tactics, the highest win rates were achieved by using the strong weapon and adjusting behavior based on enemy proximity and weapon status. However, the rules that were most effective are:  The key is to maximize the use of strong weapons in optimal situations while minimizing unnecessary risks and leveraging the environment. Additionally, utilizing the strong weapon's unique properties,",
+   "tactic": [
+    [
+     1,
+     3,
+     2
+    ],
+    [
+     2,
+     3,
+     0
+    ],
+    [
+     7,
+     2,
+     1
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     1,
+     5,
+     2
+    ],
+    [
+     1,
+     6,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 124,
+   "session": 2,
+   "rounds": 552,
+   "won": 134,
+   "kills": 353,
+   "deaths": 419,
+   "used": [
+    [
+     18071,
+     60,
+     93
+    ],
+    [
+     11087,
+     85,
+     99
+    ],
+    [
+     11714,
+     42,
+     41
+    ],
+    [
+     12417,
+     55,
+     40
+    ],
+    [
+     23404,
+     39,
+     58
+    ],
+    [
+     7995,
+     37,
+     45
+    ],
+    [
+     7013,
+     35,
+     43
+    ]
+   ]
+  },
+  {
+   "thoughts": "Practice shows that when my weapon is empty, the best tactic is to hide, but it depends on the enemy's weapon status. I can improve by distinguishing between the enemy's weapon loaded or unloaded state when mine is empty.",
+   "tactic": [
+    [
+     1,
+     5,
+     2
+    ],
+    [
+     1,
+     6,
+     0
+    ],
+    [
+     7,
+     2,
+     1
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 229,
+   "session": 3,
+   "rounds": 568,
+   "won": 111,
+   "kills": 342,
+   "deaths": 452,
+   "used": [
+    [
+     38961,
+     83,
+     147
+    ],
+    [
+     13364,
+     66,
+     91
+    ],
+    [
+     14721,
+     43,
+     65
+    ],
+    [
+     17889,
+     85,
+     90
+    ],
+    [
+     10257,
+     65,
+     59
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "Practice shows that winning when all three enemies are present is rare, so prioritize rules for that situation. When all three enemies are left, using the missile or bomb to hide might be effective based on previous high win rates for hide in that scenario.",
+   "tactic": [
+    [
+     8,
+     1,
+     2
+    ],
+    [
+     8,
+     2,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 58,
+   "session": 3,
+   "rounds": 591,
+   "won": 122,
+   "kills": 388,
+   "deaths": 472,
+   "used": [
+    [
+     25232,
+     50,
+     74
+    ],
+    [
+     21210,
+     101,
+     107
+    ],
+    [
+     45188,
+     237,
+     291
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "The practice data shows that using the strong weapon effectively is key to winning rounds. For instance, when my weapon is loaded, sniping or rushing often leads to wins, while hiding is less reliable Adjust tactics based on weapon state and enemy proximity to maximize destruction while minimizing being destroyed",
+   "tactic": [
+    [
+     10,
+     2,
+     0
+    ],
+    [
+     10,
+     1,
+     2
+    ],
+    [
+     11,
+     2,
+     1
+    ],
+    [
+     11,
+     1,
+     2
+    ],
+    [
+     6,
+     1,
+     2
+    ],
+    [
+     5,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 114,
+   "session": 3,
+   "rounds": 589,
+   "won": 128,
+   "kills": 364,
+   "deaths": 464,
+   "used": [
+    [
+     11126,
+     76,
+     56
+    ],
+    [
+     11981,
+     64,
+     59
+    ],
+    [
+     17895,
+     56,
+     79
+    ],
+    [
+     6998,
+     26,
+     30
+    ],
+    [
+     6550,
+     11,
+     28
+    ],
+    [
+     19178,
+     23,
+     68
+    ],
+    [
+     17220,
+     108,
+     144
+    ]
+   ]
+  }
+ ],
+ "DICE": [
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     12,
+     0,
+     1
+    ],
+    [
+     9,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 1,
+   "rounds": 618,
+   "won": 116,
+   "kills": 443,
+   "deaths": 504,
+   "used": [
+    [
+     26227,
+     71,
+     119
+    ],
+    [
+     21030,
+     82,
+     135
+    ],
+    [
+     39454,
+     290,
+     250
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     2,
+     6,
+     2
+    ],
+    [
+     11,
+     0,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 1,
+   "rounds": 427,
+   "won": 53,
+   "kills": 215,
+   "deaths": 358,
+   "used": [
+    [
+     15443,
+     7,
+     45
+    ],
+    [
+     21894,
+     6,
+     64
+    ],
+    [
+     37743,
+     202,
+     249
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     8,
+     0,
+     0
+    ],
+    [
+     3,
+     7,
+     0
+    ],
+    [
+     4,
+     5,
+     2
+    ],
+    [
+     10,
+     5,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 1,
+   "rounds": 504,
+   "won": 85,
+   "kills": 387,
+   "deaths": 422,
+   "used": [
+    [
+     32836,
+     232,
+     197
+    ],
+    [
+     5003,
+     27,
+     39
+    ],
+    [
+     19939,
+     30,
+     60
+    ],
+    [
+     910,
+     3,
+     8
+    ],
+    [
+     15579,
+     95,
+     118
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     5,
+     8,
+     0
+    ],
+    [
+     5,
+     0,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 2,
+   "rounds": 455,
+   "won": 77,
+   "kills": 279,
+   "deaths": 378,
+   "used": [
+    [
+     23317,
+     125,
+     143
+    ],
+    [
+     25527,
+     45,
+     105
+    ],
+    [
+     19497,
+     109,
+     130
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     0,
+     4,
+     2
+    ],
+    [
+     7,
+     0,
+     2
+    ],
+    [
+     2,
+     0,
+     0
+    ],
+    [
+     11,
+     5,
+     0
+    ],
+    [
+     1,
+     9,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 2,
+   "rounds": 373,
+   "won": 46,
+   "kills": 122,
+   "deaths": 307,
+   "used": [
+    [
+     61847,
+     32,
+     158
+    ],
+    [
+     6198,
+     5,
+     29
+    ],
+    [
+     5505,
+     38,
+     68
+    ],
+    [
+     1923,
+     16,
+     11
+    ],
+    [
+     1573,
+     0,
+     11
+    ],
+    [
+     4333,
+     31,
+     30
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     12,
+     0,
+     0
+    ],
+    [
+     7,
+     0,
+     2
+    ],
+    [
+     8,
+     6,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 2,
+   "rounds": 454,
+   "won": 48,
+   "kills": 285,
+   "deaths": 398,
+   "used": [
+    [
+     14545,
+     70,
+     93
+    ],
+    [
+     25145,
+     10,
+     82
+    ],
+    [
+     5027,
+     40,
+     35
+    ],
+    [
+     28399,
+     165,
+     188
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     6,
+     0,
+     0
+    ],
+    [
+     7,
+     0,
+     2
+    ],
+    [
+     12,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 3,
+   "rounds": 536,
+   "won": 79,
+   "kills": 360,
+   "deaths": 461,
+   "used": [
+    [
+     19983,
+     134,
+     180
+    ],
+    [
+     11736,
+     19,
+     60
+    ],
+    [
+     6450,
+     26,
+     44
+    ],
+    [
+     27848,
+     181,
+     177
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     5,
+     0,
+     1
+    ],
+    [
+     7,
+     2,
+     0
+    ],
+    [
+     6,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 3,
+   "rounds": 450,
+   "won": 95,
+   "kills": 250,
+   "deaths": 353,
+   "used": [
+    [
+     55944,
+     161,
+     222
+    ],
+    [
+     4914,
+     17,
+     30
+    ],
+    [
+     13687,
+     35,
+     60
+    ],
+    [
+     5483,
+     37,
+     41
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "thoughts": "",
+   "tactic": [
+    [
+     10,
+     7,
+     1
+    ],
+    [
+     7,
+     3,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "seconds": 0,
+   "session": 3,
+   "rounds": 543,
+   "won": 84,
+   "kills": 381,
+   "deaths": 461,
+   "used": [
+    [
+     5740,
+     14,
+     21
+    ],
+    [
+     4600,
+     22,
+     27
+    ],
+    [
+     57067,
+     345,
+     413
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  }
+ ]
+}

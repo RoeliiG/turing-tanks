@@ -228,7 +228,7 @@ def command(i):
                 this_round = state['plan']
                 told, counts, means = commander.look(arena, i, known[i]['rules'])
             started = time.perf_counter()
-            chances, took = commander.ask(i, briefings[i], told, known[i]['rules'])
+            chances, took = commander.ask(i, briefings[i], told, known[i]['weights'])
         with lock:
             if state['plan'] == this_round and arena.alive[0, i]:
                 rule = chances.index(max(chances)) if chances else None
@@ -237,7 +237,7 @@ def command(i):
                 right = bool(chances) and means[rule][0] == means[counts][0]  # another rule with the same order is fine
                 score[i]['calls'] += 1
                 score[i]['right'] += right
-                minds[i] = {'rule': rule, 'counts': counts, 'right': right, 'order': means[rule][1] if chances else None, 'chances': chances, 'ms': round(took * 1000), 'asked': told}
+                minds[i] = {'rule': rule, 'counts': counts, 'right': right, 'order': means[rule][1] if chances else None, 'chances': [round(p, 3) for p in chances], 'ms': round(took * 1000), 'asked': told}
                 if state['live']:  # or else it comes with the round
                     send('mind', i=i, mind=minds[i])
         while state['plan'] == this_round and (not state['live'] or time.perf_counter() - started < THINK_EVERY and valid(i)):

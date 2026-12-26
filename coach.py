@@ -44,7 +44,7 @@ HOW THE GAME WORKS
 - Your tank has a trained driver. It aims, shoots and dodges on its own, but it does not shoot while the order is to hide.
 
 YOUR JOB
-You write the tactics: two to six rules, with at least two different orders. Every two to three seconds your tank gets a new order. The rules are read from top to bottom, and only the first one that fits counts. When none fits, your tank rushes the closest enemy.
+You write the tactics: two to six rules, with at least two different orders. Every two to three seconds your tank gets a new order. The rules are read from top to bottom, and only the first one that fits counts. When none fits, your tank rushes the closest enemy, unless your last rule is one for "always".
 A rule has one or two conditions:
 ''' + '\n'.join(f'- {c}' + {EMPTY: ' (it is loading)', FOE_NEAR: ' (at most three cells away by road)', FOE_FAR: ' (four cells or more)'}.get(n, '') for n, c in enumerate(IF)) + f'''
 and an order:
@@ -138,14 +138,15 @@ def scout():
     won, rounds, *_rest, armed = play(table, np.random.randint(0, len(table), (GAMES, TANKS)), 5 * DECISIONS, [odds(np.eye(2)) for _tactic in table])
     worth = {}
     for (one, other, first, then), w, r, by_weapon in zip(tests, won, rounds, armed):
-        for key, more in [((one, first), (w, r)), ((other, then), (w, r)), *(((HAS_LASER + k, first), by_weapon[k]) for k in range(4) if first == then)]:
+        for key, more in [((one, first), (w, r)), ((other, then), (w, r)), *(((c, first), more) for c, more in ((ALWAYS, (w, r)), *enumerate(by_weapon, HAS_LASER)) if first == then)]:
             worth[key] = np.add(worth.get(key, 0), more)
-    share = {key: 100 * w / r for key, (w, r) in worth.items() if key[0]}
-    best = {c: sorted(orders, key=lambda order: -share[c, order]) for c in range(1, len(IF))}
-    clear = sorted(best, key=lambda c: share[c, best[c][1]] - share[c, best[c][0]])  # they cannot compare numbers in a table either, so this comes in words and sorted
-    return ('WHAT PRACTICE HAS SHOWN. In thousands of rounds, tanks tried out every order in every situation. The clearest results first:\n'
-            + '\n'.join(f'- If {IF[c]}, the best is: {DO[best[c][0]]} (won {share[c, best[c][0]]:.0f}% of the rounds). Second best: {DO[best[c][1]]} ({share[c, best[c][1]]:.0f}%). '
-                        f'Worst: {DO[best[c][2]]} ({share[c, best[c][2]]:.0f}%).' for c in clear))
+    share = {key: 100 * w / r for key, (w, r) in worth.items() if key[0] is not None}
+    best = {c: sorted(orders, key=lambda order: -share[c, order]) for c in range(len(IF))}
+    clear = sorted([c for c in best if c != ALWAYS], key=lambda c: share[c, best[c][1]] - share[c, best[c][0]])  # they cannot compare numbers in a table either, so this comes in words and sorted
+    line = lambda c, when: (f'- If {when}, the best is: {DO[best[c][0]]} (won {share[c, best[c][0]]:.0f}% of the rounds). Second best: {DO[best[c][1]]} ({share[c, best[c][1]]:.0f}%). '
+                            f'Worst: {DO[best[c][2]]} ({share[c, best[c][2]]:.0f}%).')
+    return ('WHAT PRACTICE HAS SHOWN. In thousands of rounds, tanks tried out every order in every situation.\n' + line(ALWAYS, 'a tank gets the same order all the time')
+            + '\nIt pays to tell the situations apart. The clearest results first:\n' + '\n'.join(line(c, IF[c]) for c in clear))
 
 
 def ask(model, tries, report, seed, heat):
@@ -276,40 +277,57 @@ def show(found, rules, rng):
     return [chosen[k] for k in rng.permutation(SHOWN)]
 
 
-def drill():
-    """Every commander tries out ten sets of examples and keeps the one with which it makes the fewest mistakes. Then it is asked about every situation
-    that came up in practice, and the mistakes it still makes are written down, because the league is played with them."""
-    log, learned = json.load(open(LOG)), {}
-    match = [bare(best(log[r['name']])['tactic']) for r in commander.ROSTER]
-    for i, r in enumerate(commander.ROSTER):
-        rules, rng = lines(match[i]), np.random.default_rng(1)
-        found = situations(match, rules, i)
-        everything = [(n, told, means) for n, some in enumerate(found) for told, means in some]
-        test = [(n, *found[n][rng.integers(len(found[n]))]) for n in range(len(rules)) if found[n] for _ in range(25)]
+def weigh(said, good):
+    """Models this small have favourite numbers and say them whatever the report says. So each number gets a weight, the ones with which most orders
+    are right, found by trying. The odds a commander gave in many situations, and whether each rule would have been right there."""
+    weights, rows, one = np.ones(said.shape[1]), np.arange(len(said)), np.eye(said.shape[1])
+    for step in (8, 4, 2, 1.4, 1.2) * 4:
+        for n in range(len(weights)):
+            weights = max((weights * factor ** one[n] for factor in (1, step, 1 / step)), key=lambda w: good[rows, (said * w).argmax(1)].sum())
+    return weights / weights.max()
 
-        def tally(examples, asked):
-            """How often it picks which rule while another one counts. A mix-up after which the tank does the same all the same is none."""
-            count, picks = np.zeros((len(rules), len(rules))), {}
-            for n, told, means in asked:
-                if told not in picks:  # there is no chance in it, so once is enough for each
-                    chances, _took = commander.ask(i, commander.brief(rules, examples), told, rules, 300)
-                    if not chances:  # shortcut: in the game the tank carries on as before, here it counts as the last rule. Look into it if this ever shows up
-                        print(f"  {r['name']} gave no clear answer", flush=True)
-                    picks[told] = chances.index(max(chances)) if chances else -1
-                count[n, n if means[picks[told]] == means[n] else picks[told]] += 1
-            return count
-        sets = [show(found, rules, rng) for _set in range(10)]
-        scores = [tally(examples, test).trace() / len(test) for examples in sets]
-        examples = sets[int(np.argmax(scores))]
-        count = tally(examples, everything)
-        often, obeys = count.sum(1), count.trace() / count.sum()
-        count[often == 0] = np.eye(len(rules))[often == 0]  # never seen, so never seen to go wrong
-        learned[r['name']] = {'rules': rules, 'examples': examples, 'finds': (count / count.sum(1, keepdims=True)).round(3).tolist(), 'obeys': round(float(obeys), 3)}
-        print(f"\n{r['name']} does what its coach wants in {100 * obeys:.0f}% of {len(everything)} situations, {len({told for _n, told, _means in everything})} different ones "
-              + '(ten sets of examples: ' + ' '.join(f'{100 * x:.0f}' for x in sorted(scores)) + f')\n{say(whole(rules))}\n'
-              + '\n'.join(f'  while {n + 1} counts, {100 * often[n] / often.sum():.0f}% of the time: ' + ', '.join(f'{100 * p:.0f}% rule {m + 1}' for m, p in enumerate(row) if p)
-                          for n, row in enumerate(learned[r['name']]['finds'])), flush=True)
-    store(learned)
+
+def learn(match, i):
+    """Commander i tries out ten sets of examples and keeps the one with which it makes the fewest mistakes. Then it is asked about every situation
+    that came up in practice, and the mistakes it still makes are written down, because the league is played with them."""
+    name, rules, rng = commander.ROSTER[i]['name'], lines(match[i]), np.random.default_rng(1)
+    found = situations(match, rules, i)
+    everything = [(n, told, means) for n, some in enumerate(found) for told, means in some]
+    test = [everything[k] for k in rng.integers(len(everything), size=150)]
+
+    def tally(examples, asked):
+        """The weights of its numbers, and how often it then picks which rule while another one counts. A mix-up after which the tank does the same all the same is none."""
+        said, count = {}, np.zeros((len(rules), len(rules)))
+        for _n, told, _means in asked:
+            if told not in said:  # there is no chance in it, so once is enough for each
+                said[told], _took = commander.ask(i, commander.brief(rules, examples), told, [1] * len(rules), 300)
+                if not said[told]:  # shortcut: in the game the tank carries on as before, here it takes the first rule. Look into it if this ever shows up
+                    print(f'  {name} gave no clear answer', flush=True)
+                    said[told] = [0] * len(rules)
+        odds, good = np.array([said[told] for _n, told, _means in asked]), np.array([[do == means[n] for do in means] for n, _told, means in asked])
+        weights = weigh(odds, good)
+        for (n, *_), pick, fits in zip(asked, (odds * weights).argmax(1), good):
+            count[n, n if fits[pick] else pick] += 1
+        return weights, count
+    sets = [show(found, rules, rng) for _set in range(10)]
+    scores = [tally(examples, test)[1].trace() / len(test) for examples in sets]
+    examples = sets[int(np.argmax(scores))]
+    weights, count = tally(examples, everything)
+    often, obeys = count.sum(1), count.trace() / count.sum()
+    count[often == 0] = np.eye(len(rules))[often == 0]  # never seen, so never seen to go wrong
+    finds = (count / count.sum(1, keepdims=True)).round(3).tolist()
+    print(f"\n{name} does what its coach wants in {100 * obeys:.0f}% of {len(everything)} situations, {len({told for _n, told, _means in everything})} different ones "
+          + '(ten sets of examples: ' + ' '.join(f'{100 * x:.0f}' for x in sorted(scores)) + f')\n{say(whole(rules))}\n'
+          + '\n'.join(f'  while {n + 1} counts, {100 * often[n] / often.sum():.0f}% of the time: ' + ', '.join(f'{100 * p:.0f}% rule {m + 1}' for m, p in enumerate(row) if p)
+                      for n, row in enumerate(finds)) + f"\n  weights {' '.join(f'{w:.3f}' for w in weights)}", flush=True)
+    return {'rules': rules, 'examples': examples, 'weights': [float(f'{w:.3g}') for w in weights], 'finds': finds, 'obeys': round(float(obeys), 3)}
+
+
+def drill():
+    """The commanders learn the best tactics of their coaches."""
+    log = json.load(open(LOG))
+    match = [bare(best(log[r['name']])['tactic']) for r in commander.ROSTER]
+    store({r['name']: learn(match, i) for i, r in enumerate(commander.ROSTER)})
 
 
 def store(learned):
