@@ -89,12 +89,12 @@ Anything else? Please [open an issue](https://github.com/RoeliiG/turing-tanks/is
 
 ## Which model wins?
 
-| Team | Coach | Commander | Follows its coach | Rounds won |
+| Team | Rounds won | Follows its coach | Coach | Commander |
 |---|---|---|---|---|
-| **QWEN**, red | Qwen3 4B | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba | 89% | **24.7%** |
-| **DEEPSEEK**, purple | DeepSeek-R1 8B | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek | 70% | 23.9% |
-| **LLAMA**, green | Llama 3.2 3B | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta | 98% | 21.2% |
-| **GEMMA**, blue | Gemma 3 4B | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google | 76% | 20.5% |
+| **QWEN**, red | **24.7%** | 89% | Qwen3 4B | [Qwen3 0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) by Alibaba |
+| **DEEPSEEK**, purple | 23.9% | 70% | DeepSeek-R1 8B | [DeepSeek-R1 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B) by DeepSeek |
+| **LLAMA**, green | 21.2% | 98% | Llama 3.2 3B | [Llama 3.2 1B](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) by Meta |
+| **GEMMA**, blue | 20.5% | 76% | Gemma 3 4B | [Gemma 3 1B](https://huggingface.co/google/gemma-3-1b-it) by Google |
 
 The number in a name says roughly how many billion weights a model has. "Rounds won" comes from [a league of 57,330 rounds](HOW_IT_WORKS.md#which-team-wins), and one in ten has no winner.
 
