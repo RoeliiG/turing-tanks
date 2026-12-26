@@ -14,8 +14,8 @@ import sys
 import time
 
 import commander
-from sim import (ALWAYS, BLAST, BOMB, CHARGE, EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, GATLING, HAS_GATLING, HAS_LASER, HIDE, HOMING, HZ, LASER, LOADED, MANY_LEFT, ONE_LEFT,
-                 ROUND, RULES, RUSH, SNIPE, STEP, TANKS, Arena)
+from sim import (ALWAYS, BLAST, BOMB, CHARGE, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, GATLING, HAS_GATLING, HAS_LASER, HASTE, HIDE, HOMING, HZ, LASER, LOADED,
+                 MANY_LEFT, ONE_LEFT, ROUND, RULES, RUSH, SNIPE, STEP, TANKS, Arena)
 from tactics import DO, FILE, IF, bare, known, lines, odds, say, whole
 from train import FILE as DRIVER, Driver, np, torch
 
@@ -44,13 +44,13 @@ HOW THE GAME WORKS
 - Your tank has a trained driver. It aims, shoots and dodges on its own, but it does not shoot while the order is to hide.
 
 YOUR JOB
-You write the tactics: two to six rules. Every two to three seconds your tank gets a new order. The rules are read from top to bottom, and only the first one that fits counts. When none fits, your tank rushes the closest enemy.
+You write the tactics: two to six rules, with at least two different orders. Every two to three seconds your tank gets a new order. The rules are read from top to bottom, and only the first one that fits counts. When none fits, your tank rushes the closest enemy.
 A rule has one or two conditions:
 ''' + '\n'.join(f'- {c}' + {EMPTY: ' (it is loading)', FOE_NEAR: ' (at most three cells away by road)', FOE_FAR: ' (four cells or more)'}.get(n, '') for n, c in enumerate(IF)) + f'''
 and an order:
 - {DO[RUSH]}: drives up to it and shoots.
 - {DO[SNIPE]}: stays three to four cells away, where it can hit it, and shoots.
-- {DO[HIDE]}: drives to the spot farthest from all enemies, dodges and does not shoot.
+- {DO[HIDE]}: drives to the spot farthest from all enemies, dodges and does not shoot. Meanwhile its strong weapon loads {HASTE} times as fast.
 
 Write tactics that win as many rounds as possible.'''
 NONE_ELSE = 'nothing else'
@@ -80,20 +80,24 @@ def careless(tactic, often=0.1):
 
 def play(table, who, decisions, finds):
     """who[e, i]: which tactic of the table sits in seat i of game e. finds: the odds of its commander. Everybody has the same driver.
-    Returns per tactic: rounds won, rounds, kills, deaths, own goals, and by rule how long it was in force and the kills and deaths meanwhile."""
+    Returns per tactic: rounds won, rounds, kills, deaths, own goals, by rule how long it was in force and the kills and deaths meanwhile,
+    and by weapon the rounds won and the rounds."""
     a, drive = Arena(len(who)), load()
     a.tactic[:], a.finds[:] = np.array(table)[who], np.array(finds)[who]
     a.advance(np.zeros((*who.shape, 3), np.int64))
-    a.tally[:], a.used[:] = 0, 0
+    a.tally[:], a.used[:], armed = 0, 0, np.zeros((len(table), 4, 2))
     for _n in range(decisions):
         keys, live = np.zeros((*who.shape, 3), np.int64), a.alive > 0
         keys[live] = drive(a.obs[live])
+        weapon, before = a.gun[:, :, 1] - LASER, a.tally[:, :, 3:5].copy()  # the next round deals out others
         a.advance(keys)
+        over = a.tally[:, 0, 4] > before[:, 0, 1]
+        np.add.at(armed, (who[over], weapon[over]), np.stack([a.tally[over][:, :, 3] - before[over][:, :, 0], np.ones((over.sum(), TANKS))], -1))
     add = lambda x: np.bincount(who.ravel(), np.asarray(x).ravel(), len(table))
     kills, deaths, own, won = (add(a.tally[:, :, k]) for k in range(4))
     used = np.zeros((len(table), RULES, 3))
     np.add.at(used, who, a.used)
-    return won, add(np.repeat(a.tally[:, 0, 4], TANKS)), kills, deaths, own, used
+    return won, add(np.repeat(a.tally[:, 0, 4], TANKS)), kills, deaths, own, used, armed
 
 
 def share(s):
@@ -125,19 +129,29 @@ def result(s):
     return f"won {100 * share(s):.1f}% of the rounds\n" + '\n'.join(rows)
 
 
-def scout(partners):
-    """What a single rule is worth: a tank that always rushes the closest enemy, except in one situation."""
-    rules = [(c, order) for c in range(1, len(IF)) for order in (SNIPE, HIDE)]
-    plain, *how = practice([whole([]), *(whole([[c, ALWAYS, order]]) for c, order in rules)], partners, 6 * DECISIONS)
-    won = {rule: f'{DO[rule[1]]} {100 * share(s):.0f}%' for rule, s in zip(rules, how)}
-    return (f'WHAT PRACTICE HAS SHOWN. In each of these experiments a tank had one single rule and rushed the closest enemy otherwise. Without any rule it won {100 * share(plain):.0f}% '
-            'of the rounds. With one rule, by situation:\n' + '\n'.join(f'- {IF[c]}: ' + ', '.join(won[c, order] for order in (SNIPE, HIDE)) for c in range(1, len(IF))))
+def scout():
+    """What each order is worth in each situation. Every tank tells one thing apart, such as whether its weapon is empty, and has an order for either case.
+    All combinations meet in the same games, so every round says something about both, and the orders in one line of the report can be compared."""
+    splits, orders = ((EMPTY, LOADED), (FOE_NEAR, FOE_FAR), (FOE_EMPTY, FOE_LOADED), (ONE_LEFT, None), (MANY_LEFT, None)), range(len(DO))
+    tests = [(one, other, first, then) for one, other in splits for first in orders for then in orders]
+    table = [whole([[one, ALWAYS, first], [ALWAYS, ALWAYS, then]]) for one, _other, first, then in tests]
+    won, rounds, *_rest, armed = play(table, np.random.randint(0, len(table), (GAMES, TANKS)), 5 * DECISIONS, [odds(np.eye(2)) for _tactic in table])
+    worth = {}
+    for (one, other, first, then), w, r, by_weapon in zip(tests, won, rounds, armed):
+        for key, more in [((one, first), (w, r)), ((other, then), (w, r)), *(((HAS_LASER + k, first), by_weapon[k]) for k in range(4) if first == then)]:
+            worth[key] = np.add(worth.get(key, 0), more)
+    share = {key: 100 * w / r for key, (w, r) in worth.items() if key[0]}
+    best = {c: sorted(orders, key=lambda order: -share[c, order]) for c in range(1, len(IF))}
+    clear = sorted(best, key=lambda c: share[c, best[c][1]] - share[c, best[c][0]])  # they cannot compare numbers in a table either, so this comes in words and sorted
+    return ('WHAT PRACTICE HAS SHOWN. In thousands of rounds, tanks tried out every order in every situation. The clearest results first:\n'
+            + '\n'.join(f'- If {IF[c]}, the best is: {DO[best[c][0]]} (won {share[c, best[c][0]]:.0f}% of the rounds). Second best: {DO[best[c][1]]} ({share[c, best[c][1]]:.0f}%). '
+                        f'Worst: {DO[best[c][2]]} ({share[c, best[c][2]]:.0f}%).' for c in clear))
 
 
 def ask(model, tries, report, seed, heat):
     """New tactics from a coach and what it thinks."""
     text = f'{BRIEF}\n\n{report}\n\n' + (f'YOUR BEST TACTICS SO FAR, {result(best(tries))}\n\n' if tries else '') + (
-        'Now write better ones. Use what works in the experiments and leave out what does not. The order matters: when two rules fit, only the first one counts.\n'
+        'Now write better ones. Use what practice has shown. The order matters: when two rules fit, only the first one counts, so begin with the situations that decide a round.\n'
         'First one short sentence with your observation, then one short sentence with your idea, then the rules.')
     path, body = '/api/chat', {'model': model, 'messages': [{'role': 'user', 'content': text}], 'stream': False, 'format': SCHEMA, 'keep_alive': '5m',
                                'options': {'num_ctx': 4096, 'num_thread': 4, 'temperature': heat, 'seed': seed, 'num_predict': 700}}
@@ -164,7 +178,7 @@ def practice(tactics, partners, decisions=DECISIONS):
     who, seats = np.random.randint(some, len(table), (GAMES, TANKS)), np.random.random((GAMES, TANKS)).argsort(1)
     for k in range(2):  # two of the new ones in every game, and two partners
         who[np.arange(GAMES), seats[:, k]] = np.random.permutation(np.arange(GAMES) % some)
-    won, rounds, kills, deaths, _own, used = play(table, who, decisions, [careless(tactic) for tactic in table])
+    won, rounds, kills, deaths, _own, used, _armed = play(table, who, decisions, [careless(tactic) for tactic in table])
     return [{'rounds': int(rounds[n]), 'won': int(won[n]), 'kills': int(kills[n]), 'deaths': int(deaths[n]), 'used': used[n].astype(int).tolist()} for n in range(some)]
 
 
@@ -177,6 +191,9 @@ def hand_in(name, tries, report):
             thoughts, tactic = ('', roll()) if name == DICE else ask(COACHES[name], tries, report, 100 * len(tries) + attempt, 0.7 + 0.1 * attempt)
         except (ValueError, KeyError) as problem:  # the answer broke off in the middle
             print(f'  {name}: unusable answer, {problem}', flush=True)
+            continue
+        if len(lines(bare(tactic))) == 1:
+            print(f'  {name}: always the same order', flush=True)
             continue
         if say(tactic) in old:
             print(f'  {name}: the same tactics again', flush=True)
@@ -193,12 +210,13 @@ def hand_in(name, tries, report):
 def main(sessions):
     log = json.load(open(LOG)) if os.path.exists(LOG) else {name: [] for name in [*COACHES, DICE]}
     done = max((s['session'] for tries in log.values() for s in tries), default=0)
+    report = scout()
+    print(report, flush=True)
     for n in range(done + 1, done + sessions + 1):
         # the best of every coach so far. The new ones play against them, and these are tested along with the new ones.
         champions = {name: best(tries) for name, tries in log.items() if tries}
         partners = SPARRING + [s['tactic'] for name, s in champions.items() if name != DICE]
-        report, new = scout(partners), {}
-        print(report, flush=True)
+        new = {}
         for name, tries in log.items():
             began = time.time()
             new[name] = [s | {'session': n} for s in hand_in(name, tries, report)]
@@ -304,7 +322,7 @@ def league(decisions=10 * DECISIONS):  # 72,000 rounds, or the first two cannot 
     learned = known()
     teams = [learned[r['name']] for r in commander.ROSTER]
     who = np.random.random((GAMES, TANKS)).argsort(1)
-    won, rounds, kills, deaths, goals, used = play([whole(t['rules']) for t in teams], who, decisions, [odds(t['finds']) for t in teams])
+    won, rounds, kills, deaths, goals, used, _armed = play([whole(t['rules']) for t in teams], who, decisions, [odds(t['finds']) for t in teams])
     print(f'{rounds[0]:.0f} rounds, {GAMES * decisions / 10 / rounds[0]:.0f} s each, {100 * (1 - won.sum() / rounds[0]):.0f}% without a winner')
     for i, (r, t) in enumerate(zip(commander.ROSTER, teams)):
         t['league'] = {'won': round(won[i] / rounds[i], 4), 'rounds': int(rounds[i])}

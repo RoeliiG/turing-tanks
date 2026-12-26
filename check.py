@@ -69,6 +69,13 @@ for game in range(200):
         x, y, vx, vy = fly(a.v[0], a.h[0], x, y, vx, vy)
     assert np.allclose(ahead, (x, y, vx, vy), atol=1e-6), 'the prediction is off'
 
+# The arena builds up: open, then a few walls that look the same from both sides, then a maze. There is always a way from everywhere to everywhere.
+for field, least, most in ((0, 0, 0), (1, 2, 8), (2, 15, 60)):
+    for game in range(50):
+        a.reset(field=field); v, h = a.v[0], a.h[0]
+        assert least <= v[:, 1:-1].sum() + h[1:-1].sum() <= most and a.dist[0].max() < 99 and v[:, [0, -1]].all() and h[[0, -1]].all()
+        assert field == 2 or (v == v[::-1, ::-1]).all() and (h == h[::-1, ::-1]).all()
+
 # A shell a second, for as long as fire is held.
 flying = lambda a, k: ((a.shell[0, :, 4] > 0) & (a.kind[0] == k)).sum()
 a = alone(); a.tank[0, 0, 2] = 0.3
@@ -86,6 +93,8 @@ hold(a, 1 / HZ, fire=1); hold(a, (SPIN - 2) / HZ, turn=1); assert a.power[0, 0] 
 a.observe(); assert a.obs[0, 1, AT_DODGE] == min(1, 1 / DODGE) and a.obs[0, 1, AT_DODGE:AT_DODGE + 9].max() < 1, 'a lit laser is a danger that a driver sees'
 hold(a, 1 / HZ); assert a.power[0, 0] == NONE and not a.alive[0, 1]
 hold(a, (CHARGE[LASER] - 1) / HZ); assert a.power[0, 0] == NONE; hold(a, 1 / HZ); assert a.power[0, 0] == LASER
+a.power[0, 0], a.goal[0, 0, 0] = NONE, HIDE  # in hiding it charges faster
+hold(a, (CHARGE[LASER] // HASTE - 1) / HZ); assert a.power[0, 0] == NONE; hold(a, 1 / HZ); assert a.power[0, 0] == LASER
 
 # A destroyed tank takes its neighbours along, one after the other, but not through a wall and not from afar.
 def blast(at, walls=()):
@@ -129,5 +138,7 @@ for t in range(400):
         told, same, means = commander.look(a, i, rules, e)
         assert counts == same and means[counts][0] == tuple(a.answer[e, i]), (tactics.say(tactic), told, counts, same, means, a.answer[e, i])
         seen |= 1 << counts
+        if e == 0:
+            assert tactics.orders(tactics.bare(tactic)) == tactics.orders(tactic), 'tidied up, the tactics mean something else'
 assert seen > 7, seen  # not always the first one
-print('ok: speeds, walls, bounces, predictions, reloading, charging, blasts, bombs, missiles and the rules of the coaches all behave')
+print('ok: speeds, walls, arenas, bounces, predictions, reloading, charging, blasts, bombs, missiles and the rules of the coaches all behave')

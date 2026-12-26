@@ -34,11 +34,13 @@ def orders(rules):
 
 
 def bare(tactic):
-    """The same tactics without the rules that change nothing. Coaches like to write three in a row that all say the same."""
+    """The same tactics in as few rules as possible. Coaches like to write three in a row that all say the same, or one for "near" and one for "far"."""
     rules = lines(tactic)
-    for n in reversed(range(len(rules) - 1)):
-        if orders(rules[:n] + rules[n + 1:]) == orders(rules):
-            rules = rules[:n] + rules[n + 1:]
+    for n in reversed(range(len(rules) - 1)):  # can this one go, perhaps if another one drops a condition?
+        rest = rules[:n] + rules[n + 1:]
+        for fewer in [rest, *(rest[:m] + [[only, ALWAYS, order]] + rest[m + 1:] for m, (a, b, order) in enumerate(rest) for only in (a, b))]:
+            if orders(fewer) == orders(rules):
+                return bare(whole(fewer))
     return whole(rules)
 
 

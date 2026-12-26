@@ -29,9 +29,10 @@ KINDS = 7
 RADIUS = np.array([0.045, 0.045, 0.025, 0.045, 0.065, 0.03])
 SPIN, BURST, BULLET_V, BULLET_LIFE = 12, 15, 3.2 / HZ, 4 * HZ  # SPIN: ticks until a gatling is up to speed, and in which a laser lights up its line before it burns
 HOMING_AFTER, HOMING_LIFE, HOMING_TURN = int(2.1 * HZ), 10 * HZ, np.radians(220) / HZ
-SHARDS, SHARD_LIFE = 24, 3 * HZ
+SHARDS, SHARD_LIFE = 12, 3 * HZ
 LASER_STEPS = 150
-CHARGE = np.array([0, 360, 150, 120, 105, 0, 0])  # ticks until a tank's own weapon is ready again
+CHARGE = np.array([0, 360, 150, 120, 360, 0, 0])  # ticks until a tank's own weapon is ready again
+HASTE = 3  # and while the order is to hide, it loads so many times as fast. Without that, shooting is always the best plan and tactics hardly matter
 BLAST = 1.5  # a destroyed tank blows up, and everybody within so many cells goes with it, unless there is a wall between them
 RING = 3.5  # how far a tank stays from the one it snipes at
 ROUND, AFTER = 75 * HZ, 3 * HZ  # like AZ, play on after the last kill: the winner can still be caught
@@ -361,7 +362,7 @@ def lean(keys, i):
 
 
 @njit(cache=True)
-def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, own, kind, clock, gun, keys, killer, got, beam, beam_n):
+def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, own, kind, clock, gun, goal, keys, killer, got, beam, beam_n):
     """keys[i] = (0 idle, 1 forward, 2 back), (0 straight, 1 left, 2 right, 3 tap left, 4 tap right), fire.
 
     Keys are held for STEP ticks. A tap turns on the first of them only: 8 degrees instead of 25, which is what aiming takes.
@@ -399,7 +400,7 @@ def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, o
         move[i, 1] += 0.15 * (tank[i, 1] - y - move[i, 1])
         wait[i], gun[i, 0] = max(0, wait[i] - 1), max(0, gun[i, 0] - 1)
         if power[i] == NONE and burst[i] == 0:
-            gun[i, 2] -= 1
+            gun[i, 2] -= HASTE if goal[i, 0] == HIDE else 1
             if gun[i, 2] <= 0:
                 power[i] = got[i] = gun[i, 1]
                 gun[i, 2] = CHARGE[gun[i, 1]]
@@ -937,7 +938,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
         killer = np.full(TANKS, -1, np.int64)
         for _ in range(STEP):
             tick(v[e], h[e], nxt[e], dist[e], tank[e], alive[e], power[e], burst[e], wait[e], stuck[e], move[e], shell[e], own[e], kind[e],
-                 clock[e], gun[e], keys[e], killer, got, beam, beam_n)
+                 clock[e], gun[e], goal[e], keys[e], killer, got, beam, beam_n)
         for i in range(TANKS):
             if not was[i]:
                 continue
@@ -952,7 +953,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
             else:
                 done[e, i] = 1
                 k, what, bounces = killer[i] % TANKS, killer[i] // TANKS % KINDS, killer[i] // TANKS // KINDS
-                reward[e, i] -= 2.0 if k == i or goal[e, i, 0] == HIDE else 1.5
+                reward[e, i] -= 2.5 if k == i else 2.0 if goal[e, i, 0] == HIDE else 1.5
                 tally[e, i, 1] += 1
                 used[e, i, rule[e, i, 0], 2] += 1
                 if k == i:
@@ -962,7 +963,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
                     # Long shots and shots off a wall or two pay more: they are worth watching. More bounces than that are luck.
                     trick = bounces if bounces < 3 and what in (NONE, LASER, GATLING, BOMB) else 0
                     far = np.hypot(tank[e, k, 0] - tank[e, i, 0], tank[e, k, 1] - tank[e, i, 1])
-                    reward[e, k] += min(1.5, max(0.2, far + 0.4 * trick - 0.5)) * (1.5 if goal[e, k, 0] != HIDE and goal[e, k, 1] == i else 1.0)
+                    reward[e, k] += (min(1.5, max(0.2, far - 0.5)) + 0.3 * trick) * (1.5 if goal[e, k, 0] != HIDE and goal[e, k, 1] == i else 1.0)
                     tally[e, k, 0] += 1
                     tally[e, k, 6 + what] += 1
                     tally[e, k, 6 + 2 * KINDS] += trick > 0
@@ -976,7 +977,7 @@ def advance(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell
             for i in range(TANKS):
                 if alive[e, i]:
                     done[e, i] = 1
-                    reward[e, i] += 1.0 if left == 1 else -0.5
+                    reward[e, i] += 1.5 if left == 1 else -0.5
                     tally[e, i, 3] += left == 1
             tally[e, 0, 4] += 1
             tally[e, 0, 5] += clock[e, 0]
@@ -1046,7 +1047,7 @@ class Arena:
         killer, got = np.full(TANKS, -1, np.int64), np.zeros(TANKS, np.int64)
         beam, beam_n = np.empty((TANKS, 12, 2)), np.zeros(TANKS, np.int64)
         tick(self.v[e], self.h[e], self.nxt[e], self.dist[e], self.tank[e], self.alive[e], self.power[e], self.burst[e],
-             self.wait[e], self.stuck[e], self.move[e], self.shell[e], self.own[e], self.kind[e], self.clock[e], self.gun[e], keys,
+             self.wait[e], self.stuck[e], self.move[e], self.shell[e], self.own[e], self.kind[e], self.clock[e], self.gun[e], self.goal[e], keys,
              killer, got, beam, beam_n)
         return killer, got, [beam[i, :beam_n[i]] if beam_n[i] else None for i in range(TANKS)]
 

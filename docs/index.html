@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turing Tanks</title>
-<meta name="description" content="Four small language models fight each other in a tank maze. They give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop.">
+<meta name="description" content="Four small language models fight each other in a tank arena. They give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop.">
 <!-- What a chat or a social network shows when somebody shares the link. The picture needs its full address, the only one in here. -->
 <meta property="og:title" content="Turing Tanks">
-<meta property="og:description" content="Four small language models fight each other in a tank maze. They give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop.">
+<meta property="og:description" content="Four small language models fight each other in a tank arena. They give the orders, and a neural network that taught itself to drive presses the keys. All of it runs on one laptop.">
 <meta property="og:image" content="https://roeliig.github.io/turing-tanks/img/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f6bd27' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23d81f1f' stroke='%23000' stroke-width='2' d='M4 8h18v16H4z'/%3E%3Cpath fill='%23d81f1f' stroke='%23000' stroke-width='2' d='M14 13h15v6H14z'/%3E%3C/svg%3E">
@@ -166,7 +166,7 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
     </div>
   </header>
   <div id="stage">
-    <canvas id="maze" role="img" aria-label="Maze with four tanks. What each one is ordered to do is listed beside it."></canvas>
+    <canvas id="maze" role="img" aria-label="Arena with four tanks. What each one is ordered to do is listed beside it."></canvas>
     <p id="notice" role="status" hidden><span></span><q></q><small></small></p>
   </div>
   <section id="driver">
@@ -820,6 +820,7 @@ function frame(t) {
       if (!k || !a.w || a.w[i][1] >= 1) return;
       const [x, y] = place(i), top = y < 0.6 ? y + 0.36 : y - 0.42;
       box(x - 0.25, top, 0.5, 0.06, '#ffffff'); box(x - 0.25, top, 0.5 * a.w[i][1], 0.06, COLORS[i]); box(x - 0.25, top, 0.5, 0.06, null, 0.018);
+      if (seen?.[i]?.[0] === 2 && !film) for (const n of [0, 1]) { const left = x + (x > W - 0.6 ? -0.47 : 0.3) + n * 0.09; shape([[left, top - 0.04], [left + 0.09, top + 0.03], [left, top + 0.1]], COLORS[i], 0.018); } // hiding loads faster
     });
     if (xray && !film) drawSenses(a, ...mine);
     const next = new Map(z.s.map((s) => [s[0], s]));

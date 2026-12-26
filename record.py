@@ -15,6 +15,17 @@ def listen(port):
             yield line[6:].decode().strip(), json.loads(line[6:])
 
 
+def thin(m, senses, kept):
+    """The networks at work are three quarters of a recording. Every picture of them is used twice, because gzip packs a repeated one into nothing."""
+    kept['old'] = not kept.get('old', True)
+    for i, x in enumerate(m['x']):
+        if x:
+            if not (kept['old'] and i in kept):
+                kept[i] = x[4][senses:]
+            x[4] = x[4][:senses] + kept[i]
+    return json.dumps(m, separators=(',', ':'))
+
+
 def main():
     rounds, port = int(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else 4177
     for _, m in listen(port):
@@ -23,17 +34,18 @@ def main():
             print(setup or 'Every model is awake. Waiting for the next round.', flush=True)
         elif m['type'] == 'round' and not setup:
             break
-    messages, start, done, gap = [], None, 0, 0
+    messages, start, done, gap, kept = [], None, 0, 0, {}
     for data, m in listen(port):  # one more visitor, because what a page gets first is a hello
         start = start or time.perf_counter()
         at = round((time.perf_counter() - start) * 1000)
         if m['type'] == 'frame':
             gap, last = max(gap, at - last if m['t'] > 2 else 0), at  # after the first one a round waits for its orders
+            data = thin(m, senses, kept) if 'x' in m else data
         elif m['type'] == 'over':
             done += 1
             print(f'{done} of {rounds} rounds, {at // 1000} s', flush=True)
         elif m['type'] in ('hello', 'round'):
-            last = at
+            last, senses = at, m['brain']['sizes'][0] if m['type'] == 'hello' else senses
             if done == rounds:  # the break after the last round ends here
                 break
         messages.append([at, data])
