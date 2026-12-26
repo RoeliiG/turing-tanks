@@ -8,6 +8,7 @@ import json
 import math
 import os
 import queue
+import re
 import shutil
 import struct
 import subprocess
@@ -152,9 +153,12 @@ def start_ollama():
     """A private Ollama on its own port: the desktop app's default keeps only 3 models loaded, and we need all of them."""
     def up():
         try:
-            return urllib.request.urlopen(OLLAMA + '/api/version', timeout=2).status == 200
+            version = json.load(urllib.request.urlopen(OLLAMA + '/api/version', timeout=2))['version']
         except OSError:
             return False
+        if (0, 0, 0) < tuple(map(int, re.findall(r'\d+', version)[:3])) < (0, 12, 11):  # an older one does not tell the odds of an answer. One that somebody built at home is a 0.0.0
+            raise RuntimeError(f'Ollama {version} is too old for this game. Get the newest one free from ollama.com and start the game again')
+        return True
     if up():
         return
     installed = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'Ollama', 'ollama.exe')
@@ -493,6 +497,9 @@ def main():
     print('Getting the arena ready. The very first start takes about half a minute.', flush=True)
     driver(arena.observe())  # compiles the physics before anybody is watching
     arena.tick(np.zeros((TANKS, 3), np.int64))
+    futures(arena.v[0], arena.h[0], arena.tank[0], 0, 0, line9)
+    ahead_of_gun(0, HZ)
+    commander.look(arena, 0, known[0]['rules'])
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=wake, daemon=True).start()
     print(f'Turing Tanks: {URL}. Close this window to stop.', flush=True)
