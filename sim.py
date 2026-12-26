@@ -327,6 +327,8 @@ def steer(nxt, dist, tank, alive, x, y, vx, vy):
 @njit(cache=True)
 def reset(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, clock, gun, field):
     make_maze(v, h, nxt, dist, field)
+    while dist.max() == 99:  # a few walls can shut off a cell, and whoever starts in there never gets out
+        make_maze(v, h, nxt, dist, field)
     used = np.random.permutation(CELLS)
     n = 0
     for i in range(TANKS):
@@ -414,7 +416,7 @@ def tick(v, h, nxt, dist, tank, alive, power, burst, wait, stuck, move, shell, o
             if bomb >= 0:
                 explode(shell, own, kind, bomb)
                 wait[i] = RELOAD
-            elif power[i] or left == 0:
+            elif goal[i, 0] != HIDE and (power[i] or left == 0):  # the network cannot do it anyway, see CAN_FIRE, but a person could
                 wait[i], gun[i, 0] = RELOAD, QUICK
                 if power[i] == LASER:
                     burst[i] = SPIN

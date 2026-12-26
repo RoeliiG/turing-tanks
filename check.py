@@ -4,9 +4,9 @@ import numpy as np
 import commander
 import tactics
 from sim import *
-from sim import fly, glide, put, solid, tank_blocked, sees
 
 np.random.seed(1)
+njit(lambda: np.random.seed(1))()  # the rules roll dice of their own. Without this, a check that fails could not be repeated
 IDLE = np.zeros((TANKS, 3), np.int64)
 
 
@@ -70,8 +70,8 @@ for game in range(200):
     assert np.allclose(ahead, (x, y, vx, vy), atol=1e-6), 'the prediction is off'
 
 # The arena builds up: open, then a few walls that look the same from both sides, then a maze. There is always a way from everywhere to everywhere.
-for field, least, most in ((0, 0, 0), (1, 2, 8), (2, 15, 60)):
-    for game in range(50):
+for field, games, least, most in ((0, 1, 0, 0), (1, 5000, 2, 8), (2, 50, 10, 45)):  # so many with a few walls, because only one in 2,700 shuts off a cell
+    for game in range(games):
         a.reset(field=field); v, h = a.v[0], a.h[0]
         assert least <= v[:, 1:-1].sum() + h[1:-1].sum() <= most and a.dist[0].max() < 99 and v[:, [0, -1]].all() and h[[0, -1]].all()
         assert field == 2 or (v == v[::-1, ::-1]).all() and (h == h[::-1, ::-1]).all()
@@ -96,6 +96,10 @@ hold(a, (CHARGE[LASER] - 1) / HZ); assert a.power[0, 0] == NONE; hold(a, 1 / HZ)
 a.power[0, 0], a.goal[0, 0, 0] = NONE, HIDE  # in hiding it charges faster
 hold(a, (CHARGE[LASER] // HASTE - 1) / HZ); assert a.power[0, 0] == NONE; hold(a, 1 / HZ); assert a.power[0, 0] == LASER
 
+# Nobody opens fire in hiding, whoever drives. A bomb that is out already may still be burst.
+a = alone(); a.goal[0, 0, 0] = HIDE; hold(a, 2, fire=1); assert flying(a, NONE) == 0, 'fired while hiding'
+a = alone(); a.power[0, 0] = BOMB; hold(a, 1 / HZ, fire=1); hold(a, 1); a.goal[0, 0, 0] = HIDE; hold(a, 1 / HZ, fire=1); assert flying(a, SHARD) == SHARDS
+
 # A destroyed tank takes its neighbours along, one after the other, but not through a wall and not from afar.
 def blast(at, walls=()):
     a = alone(walls); a.alive[0] = 1; a.tank[0, :, 1:] = 2.5, 0; a.tank[0, :, 0] = at
@@ -117,7 +121,7 @@ for game in range(40):
 assert caught > 30, caught
 
 # Random driving never puts a tank in a wall, and shooting a wall point blank is suicide, as in AZ.
-a = Arena(); worst = 0
+a = Arena()
 for game in range(40):
     a.reset()
     for _ in range(300):
