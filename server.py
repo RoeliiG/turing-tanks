@@ -75,6 +75,10 @@ class Page(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
+    def handle(self):
+        with contextlib.suppress(ConnectionError):  # a browser that is closed may just hang up
+            super().handle()
+
     def do_GET(self):
         if self.path == '/events':
             return self.stream()

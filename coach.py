@@ -24,7 +24,7 @@ LOG = os.path.join(HERE, 'coaches.json')
 COACHES = {'QWEN': 'qwen3:4b', 'GEMMA': 'gemma3:4b', 'LLAMA': 'llama3.2:3b', 'DEEPSEEK': 'deepseek-r1:8b'}
 DICE = 'DICE'  # rolls its tactics. Whoever cannot beat it is not a good coach.
 SHOWN = 24  # examples for a commander
-GAMES, DECISIONS, MANY = 256, 6000, 3  # every coach hands in three proposals a session, and each is tested in about 900 rounds
+GAMES, DECISIONS, MANY = 256, 6000, 3  # every coach hands in three proposals a session, and each is tested in about 600 rounds
 
 SPARRING = [whole(rules) for rules in (
     [],
@@ -336,7 +336,7 @@ def store(learned):
     os.replace(FILE + '.tmp', FILE)
 
 
-def league(decisions=10 * DECISIONS):  # 72,000 rounds, or the first two cannot be told apart
+def league(decisions=10 * DECISIONS):  # 57,000 rounds, or the first two cannot be told apart
     learned = known()
     teams = [learned[r['name']] for r in commander.ROSTER]
     who = np.random.random((GAMES, TANKS)).argsort(1)
