@@ -200,7 +200,7 @@ let now = 0, last = 0, built = 0; // show time in ticks: a replay slows it down
 let arms = [], bits = [], fx = [], scorch = [], trails = new Map(), kick = [], fate = [], lines = [], minds = [], shake = 0;
 let seen = null, follow = 0, picked = null, xray = true, audio = null, master = null, hiss = null;
 let cam = { x: W / 2, y: H / 2, z: 1 };
-const ground = new OffscreenCanvas(W * 160, H * 160), dirt = ground.getContext('2d'); // the floor and the tracks left on it
+const ground = new OffscreenCanvas(W * 160, H * 160), dirt = ground.getContext('2d'); // the tracks on the floor, and nothing else: a browser that restarts its graphics, or a phone that switches apps, loses this picture
 
 // ---- connection. Closing it is also how pausing works: the match waits while nobody is watching.
 let tape = null; // a recorded match, for where no server runs: { length, messages: [[milliseconds, message], ...] } from record.py, and how far it has played
@@ -268,7 +268,7 @@ function startRound(m) {
     past = []; bits = []; fx = []; scorch = []; fate = []; lines = []; minds = []; film = lastKill = null;
     trails.clear();
     built = now; cam = { x: W / 2, y: H / 2, z: 1 };
-    dirt.fillStyle = FLOOR; dirt.fillRect(0, 0, ground.width, ground.height);
+    dirt.clearRect(0, 0, ground.width, ground.height);
     follow = seat ?? picked ?? follow; alike = [0, 0];
     rows().forEach((li, i) => fill(li, null, i));
   }
@@ -796,7 +796,7 @@ function frame(t) {
 
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = INK; g.fillRect(0, 0, px, py);
   g.lineJoin = 'miter'; g.lineCap = 'butt';
-  cells(); g.drawImage(ground, 0, 0, W, H);
+  cells(); g.fillStyle = FLOOR; g.fillRect(0, 0, W, H); g.drawImage(ground, 0, 0, W, H);
   for (const { x, y, t } of scorch) if (t <= reel.at) at(x, y, x * 5, () => { shape(star(9, 0.2, 0.42), '#00000024'); shape(star(7, 0.1, 0.28), '#00000024'); });
   for (const p of bits) if (p.life === Infinity) drawBit(p);
   drawWalls(unit, ox + Math.max(2, unit * 0.05), oy + Math.max(2, unit * 0.05), '#c9c9c9');
