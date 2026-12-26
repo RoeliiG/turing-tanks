@@ -1,4 +1,7 @@
-"""Teaches the driver by reinforcement learning (PPO self-play): python train.py <minutes> [--resume]
+"""Teaches the driver by reinforcement learning (PPO self-play): python train.py <minutes> [--new]
+
+It goes on with driver.npz. With --new it starts from random numbers instead, and driver.npz and drivers/ are
+replaced within seconds.
 
 All seats share one network. In a quarter of the games half of them are driven by an older copy of it, so the
 driver has to beat its past selves too instead of chasing its own latest habit. Writes driver.npz, and on the way
@@ -113,9 +116,9 @@ def duel(net, rival, games=96, seconds=60):
     return mine[0] / max(1, mine[0] + theirs[0]), mine[3] / max(1, mine[3] + theirs[3]), mine[2] / max(1, mine[1])
 
 
-def main(minutes, resume):
+def main(minutes, new):
     net, before, heat = Driver(), 0, 1.0
-    if resume:
+    if not new:
         saved = dict(np.load(FILE))
         before, heat = int(saved.pop('moves')), 0.7  # it knows a lot already, so it learns and tries things more carefully
         net.load_state_dict({k: torch.from_numpy(v) for k, v in saved.items()})
@@ -200,4 +203,4 @@ def main(minutes, resume):
 
 
 if __name__ == '__main__':
-    main(float(sys.argv[1]), '--resume' in sys.argv)
+    main(float(sys.argv[1]), '--new' in sys.argv)
