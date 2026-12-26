@@ -45,8 +45,9 @@ known = [tactics.known()[r['name']] for r in ROSTER]  # the tactics of each comm
 briefings = [commander.brief(k['rules'], k['examples']) for k in known]
 awake = []  # the models that are loaded and in command
 wheel = {}  # for every open page: None, or [the tank its person drives, the keys they hold, the keys they pressed since the last tick]
-# The round on the page, the one the commanders think about, which is already the next during the break, and what a page needs that is opened just now.
-state = {'round': 0, 'plan': 0, 'live': False, 'setup': '', 'frame': None, 'walls': {'v': arena.v[0].tolist(), 'h': arena.h[0].tolist()}}
+# The round on the page, the one the commanders think about, which is already the next during the break, whether the score starts over with the next one,
+# and what a page needs that is opened just now.
+state = {'round': 0, 'plan': 0, 'live': False, 'reset': False, 'setup': '', 'frame': None, 'walls': {'v': arena.v[0].tolist(), 'h': arena.h[0].tolist()}}
 
 
 # ---- streaming to the page
@@ -293,6 +294,7 @@ def wake():
                 continue
             awake.append(i)
             threading.Thread(target=command, args=(i,), daemon=True).start()
+        state['reset'] = True
         setup(f"{', '.join(missing)} can't join: {why}. Start the game again for another try" if missing else '')
         for how in ('lost', 'won'):  # they need this for their first lines, and to read it then would hold up everybody's orders for the next round
             for i in awake:
@@ -399,6 +401,10 @@ def lay_out():
 
 def play_round():
     with lock:
+        if state['reset']:  # everybody who can is in command now. Before, it was the same driver with the same order against itself
+            state['reset'] = False
+            for s in score:
+                s.update(dict.fromkeys(s, 0))
         state.update(round=state['plan'], live=True, frame=None, walls={'v': arena.v[0].tolist(), 'h': arena.h[0].tolist()})
         send('round', **scene())
     ending, hits, clock = None, [], time.perf_counter()

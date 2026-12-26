@@ -473,7 +473,7 @@ The internet is only needed once, to download the models.
 
 ## What the screen shows
 
-- **The cards** left and right of the arena, one per tank: the order, the tactics of the coach with the odds that the commander gives each rule, wins, kills, how often it obeyed, and how its team did in [the league](#which-team-wins). Click a card to follow that tank.
+- **The cards** left and right of the arena, one per tank: the order, the tactics of the coach with the odds that the commander gives each rule, wins, kills, how often it obeyed, and how its team did in [the league](#which-team-wins). Click a card to follow that tank. The score starts at zero with the first round that all four models play from the beginning.
 - **X-ray** (`X`) shows what the tank you follow sees. The dotted road leads to where the order sends it, and the line is where a shot would go right now. Small arrows show every direction in which a shot would reach somebody. When something is coming, you also see the nine ways out the driver is weighing. A way that ends in a square is safe. One that ends in a cross is not.
 - **The dark strip** below the arena: on the left the very text the commander is reading, on the right the network at work.
 - **The bar above a tank** shows how far its strong weapon has loaded.

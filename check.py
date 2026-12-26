@@ -1,9 +1,11 @@
 """Self-check for the rules, against the numbers measured in the real AZ: python check.py"""
+import queue
+
 import numpy as np
 
 import commander
+import server
 import tactics
-from server import ours
 from sim import *
 
 np.random.seed(1)
@@ -147,7 +149,20 @@ for t in range(400):
             assert tactics.orders(tactics.bare(tactic)) == tactics.orders(tactic), 'tidied up, the tactics mean something else'
 assert seen > 7, seen  # not always the first one
 # Only the game's own page may send keys, on whatever port Docker shows it. No other website that is open in the same browser may.
-assert ours('localhost:4177', 'http://localhost:4177') and ours('127.0.0.1:8080', 'http://127.0.0.1:8080')
-assert not any(ours(*x) for x in (('localhost:4177', 'http://localhost:3000'), ('evil.example:4177', 'http://evil.example:4177'), ('localhost:4177', None), ('', None)))
+assert server.ours('localhost:4177', 'http://localhost:4177') and server.ours('127.0.0.1:8080', 'http://127.0.0.1:8080')
+assert not any(server.ours(*x) for x in (('localhost:4177', 'http://localhost:3000'), ('evil.example:4177', 'http://evil.example:4177'), ('localhost:4177', None), ('', None)))
+
+# The score starts at zero with the first round that everybody plays under a commander.
+server.viewers.add(queue.Queue())  # somebody has to watch, or the match stands still
+server.wheel['me'] = [0, [0, 0, 0], [0, 0, 0]]  # at the wheel of tank 0, without touching a key. So it can't shoot itself
+server.READY, server.BREAK, server.HZ = (0, 0), 0, 1e9
+server.lay_out()
+def win():
+    server.arena.alive[0, 1:] = False
+    server.play_round()
+    return server.score[0]['wins']
+assert (win(), win()) == (1, 2)
+server.state['reset'] = True
+assert (win(), win()) == (1, 2), server.score
 
 print('ok: speeds, walls, arenas, bounces, predictions, reloading, charging, blasts, bombs, missiles and the rules of the coaches all behave')

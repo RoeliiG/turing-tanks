@@ -353,7 +353,7 @@ function notice() {
   text(aside, told ? told.aside : over && !lost && !paused ? verdict() : '');
   $('notice').hidden = !news.textContent;
   $('notice').classList.toggle('high', told ? told.y > H / 2 : !!over && lastKill?.y > H / 2); // out of the way of what the replay shows
-  text($('pitch').firstChild, setup ? `${setup}.${setup.includes('. ') ? '' : ' A tank without orders goes for the closest enemy.'}` : tape ? "Four language models give the orders, by their coaches' tactics. A self-taught neural network does the driving." : net ? `Four language models on this laptop give the orders, by ${roster[0]?.league ? "their coaches'" : 'trial'} tactics. A neural network${net.moves ? `, self-taught in ${millions(net.moves)} million moves,` : ' that has not learned anything yet'} does the driving.` : '');
+  text($('pitch').firstChild, setup ? `${setup}.${setup.includes('. ') ? '' : ' A tank without orders goes for the closest enemy. The score starts over when all four models are in command.'}` : tape ? "Four language models give the orders, by their coaches' tactics. A self-taught neural network does the driving." : net ? `Four language models on this laptop give the orders, by ${roster[0]?.league ? "their coaches'" : 'trial'} tactics. A neural network${net.moves ? `, self-taught in ${millions(net.moves)} million moves,` : ' that has not learned anything yet'} does the driving.` : '');
 }
 
 // ---- drawing, in maze cells. Straight edges and mitred corners throughout.

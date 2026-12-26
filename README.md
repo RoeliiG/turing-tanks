@@ -64,7 +64,7 @@ python server.py
 
 Then the game is at http://localhost:4177. It stops when you close the terminal or press `Ctrl+C`.
 
-On the first start it downloads the four small language models, 3.3 GB in all. You don't have to wait for that. The match begins at once, and until its commander is there, a driver goes for the nearest enemy. From then on nothing needs the internet.
+On the first start it downloads the four small language models, 3.3 GB in all. You don't have to wait for that. The match begins at once, and until its commander is there, a driver goes for the nearest enemy. When all four are in command, the score starts at zero. From then on nothing needs the internet.
 
 - **With Docker:** the models stay in a volume for the next time, and `docker volume rm turing-tanks` deletes them. Docker can't use the graphics chip of a Mac, so the second way should be faster there.
 - **With Python:** the very first start takes about half a minute longer, because the rules are turned into fast machine code. On Windows you can also double-click `start.bat`.
