@@ -65,7 +65,7 @@ h2 { font-size: 1.28em; line-height: 1.1; margin-bottom: 2px; }
 /* Two on each side of the arena, their tanks facing it. A card measures its text against its own size, so it fills any screen. */
 #fighters { grid-area: 2 / 1 / 4 / 4; min-height: 0; list-style: none; padding: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / subgrid; grid-auto-flow: column; }
 li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
-.card { font-size: max(12.5px, min(5.73cqi, 6.8cqh)); width: 100%; height: 100%; padding: .64em .8em .48em; overflow: hidden; background: none; border: 0; border-top: 3px solid var(--ink); text-align: left; display: grid; align-items: center;
+.card { font-size: max(12.5px, min(5.73cqi, 4.35cqh)); width: 100%; height: 100%; padding: .64em .8em .48em; overflow: hidden; background: none; border: 0; border-top: 3px solid var(--ink); text-align: left; display: grid; align-items: center;
   grid: "wins name tank" auto "wins model tank" auto "mind mind mind" 1fr "facts facts facts" auto / auto minmax(0, 1fr) 4em; gap: 0 .64em; }
 @media (min-width: 1001px) {
   li:nth-child(n+3) { grid-column: 3; }
@@ -86,26 +86,20 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
 .book { grid-area: mind; align-self: start; margin-top: .7em; display: grid; gap: calc(1.5 * var(--h)); }
 .order { font: italic 800 min(1.9em, 10.7cqi)/1.1 Display, sans-serif; } /* the longest one just fits */
 .by { color: var(--soft); line-height: 1.3; }
-.rule { display: grid; grid-template-columns: 1.15em 1fr; line-height: 1.2; color: var(--soft); }
-.rule b { font-weight: inherit; }
-.rule b, .rule i { grid-column: 2; }
-.rule i { height: .2em; margin-top: 1px; background: linear-gradient(var(--soft), var(--soft)) no-repeat 0 / calc(var(--p, 0) * 100%) var(--bar); transition: background-size .3s cubic-bezier(.16, 1, .3, 1); }
+.rule { display: grid; grid-template-columns: 1.15em minmax(0, 1fr) auto; line-height: 1.2; color: var(--soft); } /* one line each, or six of them don't fit */
+.when { text-wrap: balance; }
+.rule b { font-weight: inherit; align-self: end; }
+.rule i { grid-column: 2 / -1; height: .2em; margin-top: 1px; background: linear-gradient(var(--soft), var(--soft)) no-repeat 0 / calc(var(--p, 0) * 100%) var(--bar); transition: background-size .3s cubic-bezier(.16, 1, .3, 1); }
 .rule.on { color: var(--ink); }
 .rule.on i { height: .28em; background-image: linear-gradient(var(--ink), var(--ink)); }
 .rule.due > :first-child { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-@container (max-height: 275px) { .rule:not(.on) .when { display: none; } }
-@container (max-height: 330px) { /* two lines a rule fit three times, not four: from there on the order goes behind its condition */
-  .book:has(.rule:nth-last-of-type(4)) .rule { grid-template-columns: 1.15em minmax(0, 1fr) auto; }
-  .book:has(.rule:nth-last-of-type(4)) .rule .when { display: block; }
-  .book:has(.rule:nth-last-of-type(4)) .rule b { grid-column: 3; }
-  .book:has(.rule:nth-last-of-type(4)) .rule i { grid-column: 2 / -1; }
-}
 .end { grid-area: mind; align-self: center; }
 .fate { display: block; font: italic 800 1.28em/1.15 Display, sans-serif; text-wrap: balance; }
 .card q { display: block; margin-top: .2em; font-size: clamp(1em, 86 * var(--h) / sqrt(var(--n)), 2em); line-height: 1.2; text-wrap: pretty; } /* the shorter, the louder */
 .card q:empty { display: none; }
 .manned::after { content: 'Human at the wheel'; grid-area: mind; align-self: start; margin-top: .4em; padding: .1em 0 .15em; background: var(--ink); color: var(--page); line-height: 1.2; text-align: center; }
 .manned .book, .manned .end { margin-top: 1.9em; }
+@container (max-height: 340px) { .manned .by { display: none; } }
 @container (max-height: 230px) { .manned.says .facts { display: none; } } /* a long line needs the room */
 .facts { grid-area: facts; align-self: end; display: flex; flex-wrap: wrap; justify-content: space-between; }
 .league { width: 100%; }
@@ -113,7 +107,8 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
 .out svg { opacity: .55; }
 .on.out svg { stroke: var(--ink); }
 .out .name { opacity: .55; }
-.out .book, .says .book, .card:not(.out) .fate { display: none; }
+.out .book, .says .book { visibility: hidden; } /* but it keeps its place, or the cards would jump on a phone */
+.card:not(.out) .fate { display: none; }
 @container (min-height: 160px) { #driver div { width: 15em; } }
 @media (max-height: 620px) { .facts { display: none; } }
 @media (min-width: 1001px) and (max-width: 1180px) { #pitch span:first-child { display: none; } }
@@ -129,6 +124,7 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
   li { grid-column: auto; container-type: inline-size; --h: 2.1px; }
   .card { min-height: 210px; }
   .book, .end { padding: .6em 0; }
+  .end { align-self: start; }
   .facts { display: flex; }
 }
 @media (max-width: 600px), (min-width: 1001px) and (max-width: 1150px) and (min-height: 700px) { /* too narrow for the report beside the network */
@@ -187,8 +183,8 @@ const BODY_L = 0.235, BODY_W = 0.185, TIP = 0.34, BARREL_W = 0.05; // the same h
 const [SHELL, LASER, GATLING, MISSILE, BOMB, SHARD] = [0, 1, 2, 3, 4, 5], WEAPONS = ['', 'laser', 'gatling', 'missile', 'bomb'], ARMS = ['Unarmed', 'Laser', 'Gatling', 'Missile', 'Bomb'];
 const FATES = [['Shot itself', 'Shot by'], ['Lasered itself', 'Lasered by'], ['Ran into its own bullets', 'Gunned down by'], ['Caught by its own missile', 'Caught by a missile from'],
   ['Blew itself up', 'Blown up by'], ['Hit by its own shrapnel', 'Hit by shrapnel from'], ['Too close to its own victim', 'Caught in a blast by']];
-const WHEN = ['', 'weapon empty', 'weapon loaded', 'enemy near', 'enemy far', 'enemy empty', 'enemy loaded', 'one enemy left', 'three enemies left', 'with the laser', 'with the gatling', 'with the missile', 'with the bomb'];
-const THEN = ['rush the closest', 'snipe at the closest', 'hide'], BLAST = 1.5; // the tactics in short, numbered as in sim.py, and how far a blast reaches
+const WHEN = ['', 'weapon empty', 'weapon loaded', 'enemy near', 'enemy far', 'enemy empty', 'enemy loaded', 'one left', 'three left', 'laser', 'gatling', 'missile', 'bomb'];
+const THEN = ['rush', 'snipe', 'hide'], BLAST = 1.5; // the tactics in short, numbered as in sim.py, and how far a blast reaches
 const LAG = 3; // frames kept in hand, so a late one never shows
 const SLOW = 0.4, BEFORE = 45, AFTER = 26; // the replay: how slow, and which ticks around the kill
 const $ = (id) => document.getElementById(id);
