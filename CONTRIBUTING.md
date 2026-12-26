@@ -22,7 +22,7 @@ You don't need Ollama to work on the arena, the drivers or the page. Without it 
 
 - **`python check.py` has to pass.** GitHub runs it for every pull request, on Linux, Windows and macOS.
 - **A new or changed rule needs an assertion in `check.py`** that fails without your change.
-- **If you changed the page**, look at it on a desktop and at phone width (390 px). It is one HTML file without libraries, and it should stay that way. The look is sharp-edged on purpose: no rounded corners.
+- **If you changed the page**, look at it in Chrome and in Firefox, on a desktop and at phone width (390 px). It is one HTML file without libraries, and it should stay that way. The look is sharp-edged on purpose: no rounded corners.
 - **If you changed the tactics, a model or the driver**, say how you measured that it got better. A single match proves nothing, because luck decides many rounds. `python coach.py league` plays about 57,000.
 - Keep it to one topic.
 
