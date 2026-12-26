@@ -168,7 +168,7 @@ li { min-height: 0; grid-column: 1; container-type: size; --h: 1cqh; }
   <section id="driver">
     <div><h2></h2><p></p><p><b></b></p></div>
     <figure>
-      <p id="practice" hidden>Drivers after this many moves <span class="buttons"></span></p>
+      <p id="practice" title="Puts a driver with that much practice into all four tanks" hidden>Time machine: moves of practice <span class="buttons"></span></p>
       <canvas id="brain" role="img" aria-label="The driver network at work: what it senses, its neurons, and the keys it presses."></canvas>
     </figure>
   </section>
@@ -702,7 +702,7 @@ function drive() {
   if (seat === null) return;
   picked = seat;
   const tank = !over && live.list[0]?.k[seat];
-  tell(6, `You are the neural network ${tank ? 'now' : 'from the next round'}`, `${roster[seat].name} gives the orders. W A S D or arrows drive, Space fires, Enter hands back.`, tank?.[1]);
+  tell(6, `You are the neural network ${tank ? 'now' : 'from the next round'}`, `${roster[seat].name} gives the orders. W A S D or arrows drive, Space fires unless the order is to hide, Enter hands back.`, tank?.[1]);
 }
 function tell(seconds, news, aside, y) {
   const told = tip = { news, aside, y };

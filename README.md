@@ -95,7 +95,7 @@ They also talk. Whoever is hit, or wins, says something about it, and nobody wri
 
 ## Run it yourself
 
-You need Windows, about 5 GB of free memory, [Python](https://www.python.org) and [Ollama](https://ollama.com), the free program that runs the language models. Then, in the folder of this project:
+You need Windows, about 5 GB of free memory, [Python](https://www.python.org) and [Ollama](https://ollama.com) 0.12.11 or newer, the free program that runs the language models. Then, in the folder of this project:
 
 ```
 pip install numpy numba
@@ -116,11 +116,11 @@ Made and tested on Windows 11 with Python 3.13. It has a way to run on macOS and
 | `W` `A` `S` `D` or arrows, `Space` | drive and fire, while you have the wheel |
 | `M`, `F`, `P` | sound, full screen, pause |
 
-To train a driver of your own, `pip install torch` as well:
+And if you want to take it further (only `train.py` needs `pip install torch` as well):
 
 ```
-python train.py 180            # three hours from random numbers to a new driver, replaces driver.npz
-python train.py 60 --resume    # one more hour for the driver you have
+python train.py 60             # one more hour of practice for the driver
+python train.py 180 --new      # three hours from random numbers to a new driver, replaces driver.npz and drivers/
 python coach.py 1              # the coaches write new tactics and try them out (another 13 GB)
 python coach.py drill          # the commanders learn the best tactics of their coaches
 python coach.py league         # about 57,000 rounds between the four teams

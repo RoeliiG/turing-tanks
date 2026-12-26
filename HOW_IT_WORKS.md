@@ -538,7 +538,7 @@ The internet is needed once, to download the models. After that you can pull the
 - **The bar above a tank**: how far its strong weapon has loaded. It fills three times as fast while the tank hides.
 - **The replay**: after a round, the last kill once more in slow motion, while the commanders study the next arena.
 - **The start**: four tanks standing still for 1.5 seconds, or for up to 4 if an order is still missing.
-- **Drive** (`Enter`): take the wheel of the tank you are following, with `W` `A` `S` `D` or the arrow keys and the space bar. Its language model now gives its orders to you, in big letters on the floor, and beside your keys you see what the network would have pressed. `Enter` or `Esc` hands the wheel back.
+- **Drive** (`Enter`): take the wheel of the tank you are following, with `W` `A` `S` `D` or the arrow keys and the space bar. Its language model now gives its orders to you, in big letters on the floor, and beside your keys you see what the network would have pressed. The same rules count for you: while the order is to hide, you can't open fire. `Enter` or `Esc` hands the wheel back.
 - **The time machine**: drivers with less practice, [as above](#go-back-in-time).
 - **Sound** (`M`), **full screen** (`F`) and **pause** (`P`).
 
@@ -592,7 +592,7 @@ It gets help. The game calculates for it where shells are going to fly. In retur
 | how a commander finds its examples and loses its favourite number | `learn()` and `weigh()` in [coach.py](coach.py) |
 | how a rule is found and carried out | `facts()` and `command()` in [sim.py](sim.py) |
 | what the commanders are told | `brief()` and `look()` in [commander.py](commander.py) |
-| how an order is read from the odds | `ask()` and `likely()` in [commander.py](commander.py) |
+| how an order is read from the odds | `ask()` in [commander.py](commander.py) |
 | the trash talk | `LINES` and `react()` in [commander.py](commander.py) |
 | a match from start to end | `play_round()` in [server.py](server.py) |
 | the driver at work, in a few lines | `Driver` in [server.py](server.py) |
