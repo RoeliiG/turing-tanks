@@ -45,11 +45,15 @@ The arena changes every round, from an open field to a few walls to a maze. Ever
 
 ## Quick start
 
-You need
+You need about 5 GB of free memory, 4 GB of disk space, and one of these two:
 
-- [Python](https://www.python.org) 3.11 or newer
-- [Ollama](https://ollama.com) 0.12.11 or newer, the free program that runs the language models
-- about 5 GB of free memory and 4 GB of disk space
+**[Docker](https://www.docker.com).** One command, and everything else comes along:
+
+```
+docker run --rm -p 127.0.0.1:4177:4177 -v turing-tanks:/models ghcr.io/roeliig/turing-tanks
+```
+
+**[Python](https://www.python.org) 3.11 or newer and [Ollama](https://ollama.com) 0.12.11 or newer**, the free program that runs the language models:
 
 ```
 git clone https://github.com/RoeliiG/turing-tanks
@@ -58,11 +62,14 @@ pip install -r requirements.txt
 python server.py
 ```
 
-The game opens at http://localhost:4177. On Windows you can also double-click `start.bat`.
+Then the game is at http://localhost:4177. It stops when you close the terminal or press `Ctrl+C`.
 
-The very first start takes about half a minute, because the rules are turned into fast machine code. Then the game downloads the four small language models, 3.3 GB in all. You don't have to wait for that. The match begins at once, and until its commander is there, a driver goes for the nearest enemy. From then on nothing needs the internet.
+On the first start it downloads the four small language models, 3.3 GB in all. You don't have to wait for that. The match begins at once, and until its commander is there, a driver goes for the nearest enemy. From then on nothing needs the internet.
 
-Tested with all four models on Windows 11 and on Ubuntu. Nobody has tried it on a Mac yet.
+- **With Docker:** the models stay in a volume for the next time, and `docker volume rm turing-tanks` deletes them. Docker can't use the graphics chip of a Mac, so the second way should be faster there.
+- **With Python:** the very first start takes about half a minute longer, because the rules are turned into fast machine code. On Windows you can also double-click `start.bat`.
+
+Tested with all four models on Windows 11 and Ubuntu, and with Docker on Ubuntu, on normal PCs and on ARM. Nobody has tried it on a Mac yet.
 
 | Key | What it does |
 |---|---|
@@ -78,7 +85,7 @@ Tested with all four models on Windows 11 and on Ubuntu. Nobody has tried it on 
 | What you see | What to do |
 |---|---|
 | "Ollama is not installed" or "Ollama ... is too old" | Get the newest one from [ollama.com](https://ollama.com) and start the game again. |
-| A model "can't join" | Mostly there is too little free memory, or no internet for the first download. Close other programs and start the game again. The other tanks play on meanwhile. |
+| A model "can't join" | Mostly there is too little free memory, or no internet for the first download. Close other programs and start the game again. The other tanks play on meanwhile. Docker Desktop gets only half of the computer's memory, unless you change that in its settings. |
 | `pip` cannot install Numba | A brand-new Python version is often too new for it. Take the one before. |
 | `pip` says "externally managed environment" | Make a virtual environment first: `python3 -m venv .venv`, then `source .venv/bin/activate`. |
 | Orders come slowly, or the picture stutters | The four models need the processor. Close whatever else is busy, and plug the laptop in. |
@@ -134,6 +141,7 @@ python check.py                # checks that the rules still hold, after changin
 | [CONTRIBUTING.md](CONTRIBUTING.md) | how to work on the code |
 | [sim.py](sim.py) | the rules, the senses of the driver and the points it learns from |
 | [server.py](server.py) | runs a match and streams it to the page |
+| [Dockerfile](Dockerfile) | puts the game and Ollama into one image |
 | [docs/index.html](docs/index.html) | the page |
 | [commander.py](commander.py) | what the commanders read, and how their answer becomes an order |
 | [coach.py](coach.py), [coaches.json](coaches.json) | the coaches and their practice, and everything they wrote |
@@ -152,7 +160,8 @@ The code, the texts, the pictures and the trained driver are published under the
 
 Not covered by it:
 
-- **The language models** are not part of this repository. Ollama downloads them, and each comes with its own terms: Qwen3 ([Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)), DeepSeek-R1 ([MIT](https://github.com/deepseek-ai/DeepSeek-R1/blob/main/LICENSE)), Gemma 3 ([Gemma Terms of Use](https://ai.google.dev/gemma/terms)), Llama 3.2 ([Llama 3.2 Community License](https://www.llama.com/llama3_2/license/)). **Built with Llama.**
+- **The language models** are not part of this repository or of the Docker image. Ollama downloads them, and each comes with its own terms: Qwen3 ([Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)), DeepSeek-R1 ([MIT](https://github.com/deepseek-ai/DeepSeek-R1/blob/main/LICENSE)), Gemma 3 ([Gemma Terms of Use](https://ai.google.dev/gemma/terms)), Llama 3.2 ([Llama 3.2 Community License](https://www.llama.com/llama3_2/license/)). **Built with Llama.**
+- **Ollama**, which the Docker image brings along, has its own [MIT License](docs/OLLAMA_LICENSE.txt).
 - **The fonts** are [Kanit](https://github.com/cadsondemak/kanit) by Cadson Demak and [Barlow Semi Condensed](https://github.com/jpt/barlow) by Jeremy Tribby, both under the [SIL Open Font License](docs/OFL.txt).
 
 ## Credits
