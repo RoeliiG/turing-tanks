@@ -13,11 +13,15 @@ import re
 import sys
 import time
 
+os.environ['OMP_WAIT_POLICY'] = 'passive'  # or the threads of numba and numpy spin while they wait for each other
+
+import numpy as np
+
 import commander
+import server
 from sim import (ALWAYS, BLAST, BOMB, CHARGE, EMPTY, FOE_EMPTY, FOE_FAR, FOE_LOADED, FOE_NEAR, GATLING, HAS_GATLING, HAS_LASER, HASTE, HIDE, HOMING, HZ, LASER, LOADED,
                  MANY_LEFT, ONE_LEFT, ROUND, RULES, RUSH, SNIPE, STEP, TANKS, Arena)
 from tactics import DO, FILE, IF, bare, known, lines, odds, say, whole
-from train import FILE as DRIVER, Driver, np, torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, 'coaches.json')
@@ -61,17 +65,6 @@ SCHEMA = {'type': 'object', 'required': ['observation', 'idea', 'rules'], 'prope
     'rules': {'type': 'array', 'minItems': 2, 'maxItems': RULES - 1, 'items': {'type': 'object', 'required': [*RULE], 'properties': RULE}}}}
 
 
-def load(file=DRIVER):
-    """A driver as it plays in the game: a little chance in its fingers."""
-    net = Driver()
-    net.load_state_dict({k: torch.from_numpy(w) for k, w in np.load(file).items() if k != 'moves'})
-
-    @torch.no_grad()
-    def drive(obs):
-        return np.stack([(p.numpy() + 0.3 * np.random.gumbel(size=p.shape)).argmax(1) for p in net.heads(torch.from_numpy(obs))], 1)
-    return drive
-
-
 def careless(tactic, often=0.1):
     """The odds of a commander that takes any of its rules now and then instead of the one that counts."""
     k = len(lines(tactic))
@@ -79,16 +72,16 @@ def careless(tactic, often=0.1):
 
 
 def play(table, who, decisions, finds):
-    """who[e, i]: which tactic of the table sits in seat i of game e. finds: the odds of its commander. Everybody has the same driver.
+    """who[e, i]: which tactic of the table sits in seat i of game e. finds: the odds of its commander. Everybody has the driver of the match.
     Returns per tactic: rounds won, rounds, kills, deaths, own goals, by rule how long it was in force and the kills and deaths meanwhile,
     and by weapon the rounds won and the rounds."""
-    a, drive = Arena(len(who)), load()
+    a = Arena(len(who))
     a.tactic[:], a.finds[:] = np.array(table)[who], np.array(finds)[who]
     a.advance(np.zeros((*who.shape, 3), np.int64))
     a.tally[:], a.used[:], armed = 0, 0, np.zeros((len(table), 4, 2))
     for _n in range(decisions):
         keys, live = np.zeros((*who.shape, 3), np.int64), a.alive > 0
-        keys[live] = drive(a.obs[live])
+        keys[live] = server.driver(a.obs[live])
         weapon, before = a.gun[:, :, 1] - LASER, a.tally[:, :, 3:5].copy()  # the next round deals out others
         a.advance(keys)
         over = a.tally[:, 0, 4] > before[:, 0, 1]
@@ -249,11 +242,11 @@ def main(sessions):
 
 def situations(match, rules, i):
     """What commander i would read in practice matches, as often as it comes up, by the rule that counts there. With each what every rule would have its tank do."""
-    a, drive, found = Arena(64), load(), [[] for _rule in rules]
+    a, found = Arena(64), [[] for _rule in rules]
     a.tactic[:], a.finds[:] = match, [careless(tactic) for tactic in match]
     a.advance(np.zeros((64, TANKS, 3), np.int64))
     for n in range(4000):
-        a.advance(drive(a.obs.reshape(-1, a.obs.shape[-1])).reshape(64, TANKS, 3))
+        a.advance(server.driver(a.obs.reshape(-1, a.obs.shape[-1])).reshape(64, TANKS, 3))
         if n % 25 == 0:
             for e in np.flatnonzero((a.alive[:, i] > 0) & (a.alive.sum(1) > 1)):
                 told, counts, means = commander.look(a, i, rules, e)
@@ -353,10 +346,7 @@ def league(decisions=10 * DECISIONS):  # 57,000 rounds, or the first two cannot 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    if 'COACHES' in os.environ:  # an Ollama that is already running
-        commander.OLLAMA = os.environ['COACHES']
-    elif sys.argv[1] not in ('show', 'league'):
-        import server
+    if sys.argv[1] not in ('show', 'league'):
         server.start_ollama()
         for model in [r['model'] for r in commander.ROSTER] if sys.argv[1] == 'drill' else COACHES.values():
             server.pull(model, model)

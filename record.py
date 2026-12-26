@@ -1,4 +1,4 @@
-"""Records a match for the page on GitHub, where no server runs. While the game is on: python record.py <rounds> [port]"""
+"""Records a match for the page on GitHub, where no server runs. While the game is on: python record.py <rounds>"""
 import gzip
 import json
 import os
@@ -9,8 +9,8 @@ import urllib.request
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'match.json.gz')
 
 
-def listen(port):
-    for line in urllib.request.urlopen(f'http://127.0.0.1:{port}/events', timeout=300):  # the very first start of the game takes a while
+def listen():
+    for line in urllib.request.urlopen('http://127.0.0.1:4177/events', timeout=300):  # the very first start of the game takes a while
         if line.startswith(b'data: '):
             yield line[6:].decode().strip(), json.loads(line[6:])
 
@@ -27,15 +27,15 @@ def thin(m, senses, kept):
 
 
 def main():
-    rounds, port = int(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else 4177
-    for _, m in listen(port):
+    rounds = int(sys.argv[1])
+    for _, m in listen():
         if m['type'] in ('hello', 'setup'):
             setup = m['setup'] if m['type'] == 'hello' else m['text']
             print(setup or 'Every model is awake. Waiting for the next round.', flush=True)
         elif m['type'] == 'round' and not setup:
             break
     messages, start, done, gap, kept = [], None, 0, 0, {}
-    for data, m in listen(port):  # one more visitor, because what a page gets first is a hello
+    for data, m in listen():  # one more visitor, because what a page gets first is a hello
         start = start or time.perf_counter()
         at = round((time.perf_counter() - start) * 1000)
         if m['type'] == 'frame':

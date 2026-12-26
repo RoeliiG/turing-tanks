@@ -1,9 +1,0 @@
-{
-  "name": "turing-tanks",
-  "private": true,
-  "scripts": {
-    "start": "python server.py",
-    "train": "python train.py 60 --resume",
-    "check": "python check.py"
-  }
-}

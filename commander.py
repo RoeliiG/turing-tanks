@@ -64,18 +64,6 @@ def write_on(i, text, timeout=30, options={}, **more):
                                             'options': {'num_ctx': 2048, 'num_thread': 3, **options}, **more}, timeout))
 
 
-def likely(token, words):
-    """How likely the model finds each word, judging by its candidates for one token. That is often just a start ("DE"), which is enough."""
-    p = dict.fromkeys(words, 0.0)
-    for t in token['top_logprobs']:
-        start = t['token'].strip().lower()
-        fits = [w for w in words if start and w.lower().startswith(start)]
-        if len(fits) == 1:
-            p[fits[0]] += math.exp(t['logprob'])
-    total = sum(p.values())
-    return {w: v / total for w, v in p.items()} if total else {}
-
-
 def ask(i, briefing, told, weights, timeout=30):
     """Model i writes on after "Rule #". The next thing it writes is the number of the rule that counts.
     Returns how likely it finds each rule, or nothing when it gave no clear answer, and the seconds it took. The weights take out its favourite numbers."""
@@ -84,8 +72,9 @@ def ask(i, briefing, told, weights, timeout=30):
         tokens = write_on(i, briefing + told, timeout, {'num_predict': 1, 'temperature': 0}, logprobs=True, top_logprobs=20).get('logprobs', [])
     except OSError:  # too slow, or Ollama stumbled: no order this time, and it is asked again in a moment
         tokens = []
-    chances = [p * w for p, w in zip(likely(tokens[0], [str(n + 1) for n in range(len(weights))]).values(), weights)] if tokens else []
-    return [p / sum(chances) for p in chances], time.perf_counter() - started
+    said = [(t['token'].strip(), math.exp(t['logprob'])) for token in tokens for t in token['top_logprobs']]
+    chances = [w * sum(p for word, p in said if word == str(n)) for n, w in enumerate(weights, 1)]
+    return [p / sum(chances) for p in chances if any(chances)], time.perf_counter() - started
 
 
 # Trash talk. A tank that is knocked out has nothing left to command, so it says what it thinks of that, and so does the winner.
