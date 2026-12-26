@@ -62,7 +62,7 @@ The game opens at http://localhost:4177. On Windows you can also double-click `s
 
 The very first start takes about half a minute, because the rules are turned into fast machine code. Then the game downloads the four small language models, 3.3 GB in all. You don't have to wait for that. The match begins at once, and until its commander is there, a driver goes for the nearest enemy. From then on nothing needs the internet.
 
-It was made and tested on Windows 11. The self-check and a match without the language models run on Ubuntu too.
+Tested with all four models on Windows 11 and on Ubuntu. Nobody has tried it on a Mac yet.
 
 | Key | What it does |
 |---|---|
