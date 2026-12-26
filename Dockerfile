@@ -8,7 +8,6 @@ FROM python:3.13-slim
 LABEL org.opencontainers.image.source=https://github.com/RoeliiG/turing-tanks
 COPY --from=ollama /usr/bin/ollama /usr/bin/
 COPY --from=ollama /usr/lib/ollama /usr/lib/ollama
-ADD https://raw.githubusercontent.com/ollama/ollama/v0.40.26/LICENSE /usr/lib/ollama/
 
 WORKDIR /game
 COPY requirements.txt ./
@@ -16,7 +15,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # File by file, because a working copy also holds things that are nobody's business.
 COPY LICENSE *.py *.json *.npz ./
 COPY drivers drivers/
-COPY docs/index.html docs/*.woff2 docs/OFL.txt docs/
+COPY docs/index.html docs/*.woff2 docs/*.txt docs/
 
 # Numba compiles the rules here, so nobody has to wait for it: for any processor ("generic"), not only for the one that builds this image.
 # It compiles again when the time of sim.py has changed, and an image keeps no fractions of a second.
