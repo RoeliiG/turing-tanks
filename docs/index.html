@@ -17,7 +17,7 @@
 :root { --page: #f6bd27; --ink: #17140f; --soft: #55431a; --bar: #17140f24; }
 * { box-sizing: border-box; margin: 0; border-radius: 0; }
 ::selection { background: var(--ink); color: var(--page); }
-::-webkit-scrollbar { width: 12px; }
+::-webkit-scrollbar { width: 12px; background: var(--page); }
 ::-webkit-scrollbar-thumb { background: var(--ink); }
 body { background: var(--page); color: var(--ink); font: 600 15px/1.35 Text, sans-serif; font-variant-numeric: tabular-nums; }
 main { --side: clamp(214px, 17vw, max(300px, 14.5vw)); height: 100dvh; padding: 8px 20px 12px; display: grid; justify-content: center; align-content: start; gap: 8px 20px;
@@ -200,7 +200,7 @@ let now = 0, last = 0, built = 0; // show time in ticks: a replay slows it down
 let arms = [], bits = [], fx = [], scorch = [], trails = new Map(), kick = [], fate = [], lines = [], minds = [], shake = 0;
 let seen = null, follow = 0, picked = null, xray = true, audio = null, master = null, hiss = null;
 let cam = { x: W / 2, y: H / 2, z: 1 };
-const ground = new OffscreenCanvas(W * 160, H * 160), dirt = ground.getContext('2d'); // the tracks on the floor, and nothing else: a browser that restarts its graphics, or a phone that switches apps, loses this picture
+const ground = Object.assign(document.createElement('canvas'), { width: W * 160, height: H * 160 }), dirt = ground.getContext('2d'); // the tracks on the floor, and nothing else: a browser that restarts its graphics, or a phone that switches apps, loses this picture
 
 // ---- connection. Closing it is also how pausing works: the match waits while nobody is watching.
 let tape = null; // a recorded match, for where no server runs: { length, messages: [[milliseconds, message], ...] } from record.py, and how far it has played
@@ -368,12 +368,17 @@ const trace = (points, color, width, dash = []) => { path(points); g.setLineDash
 const ring = (corners, r) => Array.from({ length: corners }, (_, n) => [Math.cos((n + 0.5) * 2 * Math.PI / corners) * r, Math.sin((n + 0.5) * 2 * Math.PI / corners) * r]);
 const star = (points, inner, outer) => Array.from({ length: points * 2 }, (_, n) => { const r = n % 2 ? inner : outer, a = n * Math.PI / points; return [Math.cos(a) * r, Math.sin(a) * r]; });
 function at(x, y, a, draw) { g.save(); g.translate(x, y); g.rotate(a); draw(); g.restore(); }
+// Letters are measured in cells too. Firefox leaves out those below half a pixel, however far they are zoomed in, so they are written at 100 pixels and shrunk.
+const wide = (line) => { g.font = 'italic 800 100px Display'; return g.measureText(line).width / 100; };
+const write = (line, x, y, size, color, edge) => at(x, y, 0, () => {
+  g.scale(size / 100, size / 100); g.font = 'italic 800 100px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (edge) { g.strokeStyle = '#fff'; g.lineWidth = 26; g.strokeText(line, 0, 0); }
+  g.fillStyle = color; g.fillText(line, 0, 0);
+});
 function words(line, x, y, size, color) {
   size = Math.max(size, 10 * devicePixelRatio / g.getTransform().a); // on a phone too
-  g.font = `italic 800 ${size}px Display`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const half = g.measureText(line).width / 2 + size * 0.3; x = Math.min(W - half, Math.max(half, x)); y = Math.min(H - size * 0.8, Math.max(size * 0.8, y));
-  g.strokeStyle = '#fff'; g.lineWidth = size * 0.26; g.strokeText(line, x, y);
-  g.fillStyle = color; g.fillText(line, x, y);
+  const half = size * (wide(line) / 2 + 0.3); x = Math.min(W - half, Math.max(half, x)); y = Math.min(H - size * 0.8, Math.max(size * 0.8, y));
+  write(line, x, y, size, color, true);
 }
 
 function drawWalls(unit, ox, oy, fill) {
@@ -412,8 +417,8 @@ function drawTank(i, x, y, a, weapon, empty, gunless) {
     if (weapon !== MISSILE && !gunless) drawGun(i, weapon, empty);
     shape(ring(8, 0.125), c, 0.022); shape(ring(8, 0.09), '#ffffff2e');
     if (weapon === MISSILE) drawGun(i, weapon, empty);
-    g.rotate(-a); g.fillStyle = '#fff'; g.font = 'italic 800 0.16px Display'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (weapon !== MISSILE) g.fillText(roster[i].name[0], -0.006, 0.012);
+    g.rotate(-a);
+    if (weapon !== MISSILE) write(roster[i].name[0], -0.006, 0.012, 0.16, '#fff');
   });
 }
 
@@ -714,8 +719,7 @@ function compare(did, [go, turn, fire], first) { // a tap turns on the first tic
 }
 const verdict = () => (seat !== null && alike[1] ? `The network would have done the same ${Math.round(100 * alike[0] / alike[1])}% of the time.` : '');
 function paint(words, y, size, color, alpha) { // on the floor: there it can be as big as the arena and still cover nothing
-  g.font = 'italic 800 1px Display'; g.font = `italic 800 ${Math.min(size, 0.95 * W / g.measureText(words).width)}px Display`;
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.globalAlpha = alpha; g.fillText(words, W / 2, y); g.globalAlpha = 1;
+  g.globalAlpha = alpha; write(words, W / 2, y, Math.min(size, 0.95 * W / wide(words)), color); g.globalAlpha = 1;
 }
 function drawOrder(a) {
   const said = minds[seat] && (minds[seat].order ?? order?.said), [verb, what] = said?.split(' ') ?? [];
